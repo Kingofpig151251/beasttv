@@ -21,7 +21,7 @@ import vm from "node:vm";
 
 import { legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.js");
+const APP_JS = resolve(HERE, "..", "app.ts");
 const noop = () => {};
 
 /* ── 沙箱：把 app.js 載入，並保留一個可操控的 store ───────────────── */
@@ -180,7 +180,7 @@ before(() => {
   };
 });
 
-const mod = await import("../src/keys.js");
+const mod = await import("../src/keys.ts");
 
 /* ── 假的 Storage，可指定 getItem 回傳值或讓 setItem 拋錯 ─────────── */
 function fakeStore({ raw = null, throwOnGet = false, throwOnSet = false } = {}) {

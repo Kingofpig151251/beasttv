@@ -48,20 +48,26 @@ export const KEYS = Object.freeze({
   KEYS: "beasttv.keys",
   REPORTS: "beasttv.reports",
   BRAND: "beastbrand.v1",
-});
+} as const);
+
+export type Language = "zh" | "en";
+export interface BrandCache {
+  t?: string;
+  s?: string;
+}
 
 /** 問題回報保留筆數上限（原 app.js `arr.slice(-10)`）。 */
 export const REPORTS_LIMIT = 10;
 
 /** 合法語言值。 */
-export const LANGS = Object.freeze(["zh", "en"]);
+export const LANGS = Object.freeze(["zh", "en"] as const);
 
 /**
  * 取得 localStorage。
  * 取不到（Node、隱私模式、被 iframe 封鎖）時回 null，不拋錯。
  * @returns {Storage|null}
  */
-function store() {
+function store(): Storage | null {
   try {
     return globalThis.localStorage || null;
   } catch (_) {
@@ -74,7 +80,7 @@ function store() {
  * @param {string} key
  * @returns {string|null}
  */
-export function readRaw(key) {
+export function readRaw(key: string): string | null {
   try {
     const s = store();
     if (!s) return null;
@@ -90,7 +96,7 @@ export function readRaw(key) {
  * @param {string} value
  * @returns {boolean} 是否寫入成功（呼叫方通常不需要，供測試與除錯用）
  */
-export function writeRaw(key, value) {
+export function writeRaw(key: string, value: unknown): boolean {
   try {
     const s = store();
     if (!s) return false;
@@ -106,7 +112,7 @@ export function writeRaw(key, value) {
  * @param {string} key
  * @returns {boolean}
  */
-export function removeRaw(key) {
+export function removeRaw(key: string): boolean {
   try {
     const s = store();
     if (!s) return false;
@@ -125,10 +131,10 @@ export function removeRaw(key) {
  * @param {*} defaultValue
  * @returns {*}
  */
-export function readJson(key, defaultValue) {
+export function readJson<T>(key: string, defaultValue: T): T {
   try {
     const v = readRaw(key);
-    return v ? JSON.parse(v) : defaultValue;
+    return v ? JSON.parse(v) as T : defaultValue;
   } catch (_) {
     return defaultValue;
   }
@@ -141,7 +147,7 @@ export function readJson(key, defaultValue) {
  * @param {*} value
  * @returns {boolean}
  */
-export function writeJson(key, value) {
+export function writeJson(key: string, value: unknown): boolean {
   try {
     return writeRaw(key, JSON.stringify(value));
   } catch (_) {
@@ -157,7 +163,7 @@ export function writeJson(key, value) {
  * 任何非 "en" 的值（null、""、"xx"）都回 "zh"。
  * @returns {"zh"|"en"}
  */
-export function getLang() {
+export function getLang(): Language {
   return readRaw(KEYS.LANG) === "en" ? "en" : "zh";
 }
 
@@ -166,7 +172,7 @@ export function getLang() {
  * @param {"zh"|"en"} lang
  * @returns {"zh"|"en"} 實際存入的值
  */
-export function setLang(lang) {
+export function setLang(lang: string): Language {
   const v = lang === "en" ? "en" : "zh";
   writeRaw(KEYS.LANG, v);
   return v;
@@ -181,7 +187,7 @@ export function setLang(lang) {
  * 唯一差異：storage 拋錯時回空字串而非往上拋（見檔案頭「唯一一處刻意差異」）。
  * @returns {string}
  */
-export function getToken() {
+export function getToken(): string {
   return readRaw(KEYS.TOKEN) || "";
 }
 
@@ -190,7 +196,7 @@ export function getToken() {
  * @param {string} token
  * @returns {boolean}
  */
-export function setToken(token) {
+export function setToken(token: string): boolean {
   return writeRaw(KEYS.TOKEN, String(token ?? ""));
 }
 
@@ -198,7 +204,7 @@ export function setToken(token) {
  * 清除登入 token（登出、401、token 失效三處都用這個）。
  * @returns {boolean}
  */
-export function clearToken() {
+export function clearToken(): boolean {
   return removeRaw(KEYS.TOKEN);
 }
 
@@ -212,8 +218,8 @@ export function clearToken() {
  * 回傳值可能是任何 JSON 型別（若用戶手改過 storage），呼叫方要自行檢查。
  * @returns {object} 解析失敗或不存在時回空物件
  */
-export function getKeysRaw() {
-  return readJson(KEYS.KEYS, {});
+export function getKeysRaw(): unknown {
+  return readJson<unknown>(KEYS.KEYS, {});
 }
 
 /**
@@ -221,7 +227,7 @@ export function getKeysRaw() {
  * @param {object} keys
  * @returns {boolean}
  */
-export function setKeysRaw(keys) {
+export function setKeysRaw(keys: unknown): boolean {
   return writeJson(KEYS.KEYS, keys);
 }
 
@@ -232,8 +238,8 @@ export function setKeysRaw(keys) {
  * 不存在或損壞都回 null（原版用 `if(c && c.t)` 判空）。
  * @returns {{t?:string,s?:string}|null}
  */
-export function getBrand() {
-  return readJson(KEYS.BRAND, null);
+export function getBrand(): BrandCache | null {
+  return readJson<BrandCache | null>(KEYS.BRAND, null);
 }
 
 /**
@@ -241,7 +247,7 @@ export function getBrand() {
  * @param {{t?:string,s?:string}} brand
  * @returns {boolean}
  */
-export function setBrand(brand) {
+export function setBrand(brand: BrandCache): boolean {
   return writeJson(KEYS.BRAND, brand);
 }
 
@@ -249,7 +255,7 @@ export function setBrand(brand) {
  * 清除品牌快取。
  * @returns {boolean}
  */
-export function clearBrand() {
+export function clearBrand(): boolean {
   return removeRaw(KEYS.BRAND);
 }
 
@@ -260,8 +266,8 @@ export function clearBrand() {
  * 損壞時回空陣列。
  * @returns {Array} 解析失敗、不存在、或存的不是陣列時回空陣列
  */
-export function getReports() {
-  const v = readJson(KEYS.REPORTS, []);
+export function getReports(): unknown[] {
+  const v = readJson<unknown>(KEYS.REPORTS, []);
   return Array.isArray(v) ? v : [];
 }
 
@@ -283,7 +289,7 @@ export function getReports() {
  * @param {*} entry
  * @returns {boolean} 是否寫入成功
  */
-export function addReport(entry) {
+export function addReport(entry: unknown): boolean {
   try {
     /* 刻意不用 readRaw()／readJson()：兩者都會把「getItem 拋錯」降級成 null／[]，
        然後照常寫入成功。原版 L1168 是直接 localStorage.getItem(k)，
@@ -304,7 +310,7 @@ export function addReport(entry) {
  * 清除全部問題回報。
  * @returns {boolean}
  */
-export function clearReports() {
+export function clearReports(): boolean {
   return removeRaw(KEYS.REPORTS);
 }
 

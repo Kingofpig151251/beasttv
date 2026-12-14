@@ -30,10 +30,10 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+          cache: npm
 
-      - name: 3. 跑邏輯測試
-        # 用 glob 而非逐個列出：新增測試檔會自動納入，不會因為忘記加而漏測。
-        run: node --test "tests/*.test.js"
+      - name: 3. 安裝前端依賴
+        run: npm ci --ignore-scripts
 
       - name: 4. 安裝 Python
         uses: actions/setup-python@v5
@@ -42,10 +42,10 @@ jobs:
           cache: pip
           cache-dependency-path: requirements.txt
 
-      - name: 5. 靜態檢查（HTML 標籤／重複 id／站內連結）
-        run: python tests/ci/static_check.py
+      - name: 5. 執行前端質量檢查（測試／lint／靜態檢查／建置）
+        run: npm run check
 
-      - name: 6. 安裝依賴
+      - name: 6. 安裝測試依賴
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt playwright

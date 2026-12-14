@@ -155,13 +155,25 @@ PUT  /api/text      整份取代（開放寫入，/edit 用）
 
 ## 開發：smoke test
 
+前端質量檢查（Node.js 22、Python 3.12）：
+
 ```bash
-python3 -m http.server 8899 --bind 0.0.0.0      # 先開預覽
-python3 tests/smoke.py                           # 24 項斷言（首頁→設定→8 隊→一回合→結果頁）
-cd tests && python3 edge.py                      # 65 項邊界（暫停、退出、最短局、跳過 ∞、全員同分、撤回、結算覆核）
+npm ci
+npm run check
 ```
 
-用 headless Chrome + CDP；`fetch` 在頁面載入前打樁，**不會碰 production 題庫**。改動前後各跑一次。
+`check` 會依序執行行為測試、`app.ts` 與 `src/` TypeScript ESLint、HTML／站內連結檢查、嚴格 TypeScript 型別檢查及 Vite production build。
+GitHub Actions 會在 push／pull request 自動執行相同檢查及瀏覽器冒煙測試。
+
+瀏覽器冒煙測試會開啟剛建置的 `dist/`，確認 production bundle 的實際主流程：
+
+```bash
+npm run build
+python3 tests/ci/smoke.py                        # 首頁→設定→準備→遊戲
+python3 tests/ci/smoke.py --headed --slow-mo 100 # 可視化除錯
+```
+
+需安裝 Playwright 與 Chromium（`python -m pip install playwright`、`python -m playwright install chromium`）。API 由 smoke server 打樁，**不會連 production 題庫**。
 
 ## 安裝成 App（PWA）
 
@@ -190,7 +202,7 @@ cd tests && python3 edge.py                      # 65 項邊界（暫停、退�
 
 - 明亮系統風格（參考 iOS 排版慣例，與 Apple 無隸屬）：底色 `#F2F2F7`、卡面 `#FFFFFF`、系統藍 `#0071E3`、圓角 12／16／22、髮絲線分隔
 - 字階嚴格遞減：頁面標題 30–34 · 卡片 22 · 數值 20 · 內文 17 · 次要 15 · 註腳 13
-- 只用 `system-ui`，沒有網絡字體；三個前端檔（index.html／styles.css／app.js）各自一份，沒有 build step
+- 只用 `system-ui`，沒有網絡字體；瀏覽器端以原生 DOM、TypeScript 與 Vite 建置，沒有前端框架
 - 舞台優先：出題畫面只有一個大字
 - 動效：步進 420ms `cubic-bezier(.32,.72,0,1)`、開場幕 460ms、`translateY` 夾合（上下兩塊藍幕向中合攏）、倒數每拍 1s、回合結算卡停住等「繼續」（結算停留 1250ms 後才允許開幕）
 - 落閘、倒數、結算共用同一套藍幕 `translateY`／位移語言：幕合 → 幕上出字 → 幕開
@@ -206,43 +218,40 @@ cd tests && python3 edge.py                      # 65 項邊界（暫停、退�
 
 ## 檔案
 
-三個前端檔，無 build step、無打包：結構、樣式、行為各自一份。修改時只讀對應檔案即可，不必通讀全部。
+前端由 TypeScript 模組與 Vite 建置；FastAPI 後端及既有 API／PWA URL 契約保持不變。
 
 ```
 index.html    15KB   全部畫面結構（含內嵌 SVG 圖示）＋兩段極短 inline script（js class、SW 註冊）
 styles.css    56KB   全部樣式；窄屏／矮屏／橫向靠 @media 覆寫
-app.js        71KB   全部行為；以 /* ==== 段名 ==== */ 分段
+app.ts                UI 與遊戲流程協調入口
+src/*.ts              DOM、API、音效、格式、i18n、鍵位、狀態、儲存等獨立模組
+vite.config.js        正式建置、PWA assets 與 Service Worker precache rewrite
+package.json          test／lint／typecheck／build／check 命令
 sw.js                Service Worker（CACHE 版號改動即換快取）
 edit.html           獨立 utility screen（設定頁：標題／副標題／題目，一個 textarea + 自動儲存），不載 styles.css、自帶 inline `<style>`，與主持台分工互不依賴
 credits.html        獨立 utility screen（版權與素材鳴謝，唯一維護點），同上自帶 inline `<style>`
 api/_app.py         Vercel 後端（FastAPI + Postgres）
 api/[...path].py    路由入口
 vercel.json         rewrites、function 設定
-tests/smoke.py      24 項主流程（需先開 preview :8899）
-tests/edge.py       65 項邊界（版面溢出、鍵位、落閘、i18n）
-tests/lint.sh       sloplint 全部前端檔
+tests/ci/smoke.py   production build 的瀏覽器主流程
+tests/*.test.js     API、遊戲狀態、回合、音效、儲存等回歸測試
 art/team/*.webp     八個隊伍圖示
 samples/            seed 題庫
 ```
 
-### app.js 段落（亦是載入依賴順序，勿調換）
+### 前端模組
 
 ```
-語言      EN 字典、T()、translateTree()、setLang()        ← 字典最長，改文案只需看第一段
-狀態      cfg、store、lines、G、BANK
-動物      ANIMALS：名稱／圖示／顏色三者綁定
-品牌後端  renderBrand()、apiGet()／apiPut()
-主頁設定  renderHome()、renderSetup()、六步流程
-遊戲流程  startGame()、enterReady()、倒數、renderPlay()
-音效      SFX_SRC、loadSfx()、sfx()、bgm()
-判定      judge()、act()、undoJudge()、DIAG
-落閘結算  slamGate()、settleAdjust()
-結果冠軍  endGame()、startReveal()、彩帶
-事件鍵盤  綁定、KEY_DEF、第六步鍵位
-啟動      boot()
+api.ts       後端 API 路徑、題庫、登入、回報及 HTTP 錯誤
+game.ts      遊戲狀態模型、隊伍輪替與題目抽取
+state.ts     遊戲流程狀態機與合法轉移
+sfx.ts       音效載入／播放、鼓聲與 BGM
+storage.ts   localStorage、登入憑證、品牌及回報儲存
+其他模組     DOM、格式、i18n、鍵位、診斷與常亮螢幕
+app.ts       頁面組裝、畫面呈現及各模組之間的流程協調
 ```
 
-定位方法：`grep -n "^/\* ===" app.js` 直接得出上面這份目錄。
+`npm run check` 是本機與 CI 共用的品質入口。
 
 ### 音效（`sfx/`，12 個，304KB）
 

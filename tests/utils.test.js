@@ -19,7 +19,7 @@ import vm from "node:vm";
 
 import { runnableAppCode, injectedGlobals, legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.js");
+const APP_JS = resolve(HERE, "..", "app.ts");
 
 // ── 最小瀏覽器環境 stub（與 real-app.test.js 同構）────────────────
 function makeEnv() {

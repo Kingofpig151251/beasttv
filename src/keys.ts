@@ -28,10 +28,13 @@ export const KEY_DEF = Object.freeze({
   skip: "ArrowDown",
   ok: "ArrowRight",
   undo: "ArrowUp",
-});
+} as const);
+
+export type KeyAction = keyof typeof KEY_DEF;
+export type KeyBindings = Record<KeyAction, string>;
 
 /** 四個動作的中文名稱（renderKeyRows 會再過 T() 翻譯） */
-export const KEY_WHAT = Object.freeze({
+export const KEY_WHAT: Readonly<Record<KeyAction, string>> = Object.freeze({
   foul: "犯規",
   skip: "跳過",
   ok: "正確",
@@ -39,7 +42,7 @@ export const KEY_WHAT = Object.freeze({
 });
 
 /** 固定顯示順序：犯規／跳過／正確／撤回 */
-export const KEY_ORDER = Object.freeze(["foul", "skip", "ok", "undo"]);
+export const KEY_ORDER = Object.freeze(["foul", "skip", "ok", "undo"] as const satisfies readonly KeyAction[]);
 
 /** localStorage 鍵名。這是外部契約，改了會令舊用戶的按鍵設定讀不到。 */
 export const KEYS_STORAGE_KEY = "beasttv.keys";
@@ -49,7 +52,7 @@ export const KEYS_STORAGE_KEY = "beasttv.keys";
  * 瀏覽器裡就是 localStorage；測試可以注入假的，不必汙染全域。
  * @param {Storage} [store]
  */
-function resolveStore(store) {
+function resolveStore(store?: Storage): Storage | null {
   if (store) return store;
   return typeof localStorage !== "undefined" ? localStorage : null;
 }
@@ -59,13 +62,16 @@ function resolveStore(store) {
  * @param {Storage} [store] 可注入的 storage（預設 localStorage）
  * @returns {{foul:string, skip:string, ok:string, undo:string}}
  */
-export function loadKeys(store) {
-  const out = { ...KEY_DEF };
+export function loadKeys(store?: Storage): KeyBindings {
+  const out: KeyBindings = { ...KEY_DEF };
   try {
     const s = resolveStore(store);
     if (!s) return out;
-    const j = JSON.parse(s.getItem(KEYS_STORAGE_KEY) || "{}");
-    for (const k of KEY_ORDER) if (j && typeof j[k] === "string" && j[k]) out[k] = j[k];
+    const j: unknown = JSON.parse(s.getItem(KEYS_STORAGE_KEY) || "{}");
+    const values = j && typeof j === "object" ? j as Record<string, unknown> : null;
+    for (const k of KEY_ORDER) {
+      if (values && typeof values[k] === "string" && values[k]) out[k] = values[k] as string;
+    }
   } catch (e) {
     /* 壞 JSON、storage 被封鎖：一律回預設 */
   }
@@ -78,7 +84,7 @@ export function loadKeys(store) {
  * @param {Storage} [store]
  * @returns {boolean} 是否寫入成功（原版沒有回傳值，這裡只為測試方便）
  */
-export function saveKeys(keys, store) {
+export function saveKeys(keys: unknown, store?: Storage): boolean {
   try {
     const s = resolveStore(store);
     if (!s) return false;
@@ -90,7 +96,7 @@ export function saveKeys(keys, store) {
 }
 
 /** 特殊鍵的顯示文字 */
-const LABELS = Object.freeze({
+const LABELS: Readonly<Record<string, string>> = Object.freeze({
   ArrowLeft: "←",
   ArrowRight: "→",
   ArrowUp: "↑",
@@ -113,7 +119,7 @@ const LABELS = Object.freeze({
  * @param {string} code
  * @returns {string}
  */
-export function keyLabel(code) {
+export function keyLabel(code: string): string {
   if (LABELS[code]) return LABELS[code];
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
   if (/^Digit\d$/.test(code)) return code.slice(5);
@@ -128,7 +134,7 @@ export function keyLabel(code) {
  * @param {{code?:string, key?:string}} e
  * @returns {string}
  */
-export function codeOf(e) {
+export function codeOf(e: { code?: string; key?: string }): string {
   if (e.code) return e.code;
   const k = e.key || "";
   if (/^Arrow(Left|Right|Up|Down)$/.test(k)) return k;

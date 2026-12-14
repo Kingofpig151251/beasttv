@@ -181,8 +181,8 @@ export const CLS = Object.freeze({
  * @param {ParentNode} [root=document] 查找根
  * @returns {Element|null}
  */
-export function $(sel, root) {
-  return (root || document).querySelector(sel);
+export function $<T extends Element = HTMLElement>(sel: string, root: ParentNode = document): T | null {
+  return root.querySelector<T>(sel);
 }
 
 /**
@@ -191,8 +191,8 @@ export function $(sel, root) {
  * @param {ParentNode} [root=document]
  * @returns {Element[]}
  */
-export function $$(sel, root) {
-  return Array.from((root || document).querySelectorAll(sel));
+export function $$<T extends Element = HTMLElement>(sel: string, root: ParentNode = document): T[] {
+  return Array.from(root.querySelectorAll<T>(sel));
 }
 
 /**
@@ -202,12 +202,12 @@ export function $$(sel, root) {
  * @param {ParentNode} [root=document]
  * @returns {Element|null}
  */
-export function byId(id, root) {
+export function byId(id: string, root: ParentNode = document): Element | null {
   return $("#" + id, root);
 }
 
 /** 全部 id 的字串清單，供靜態檢查比對 HTML。 */
-export function allIds() {
+export function allIds(): string[] {
   return Object.values(ID);
 }
 

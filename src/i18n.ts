@@ -16,7 +16,9 @@
 
 export const LANG_KEY = "beasttv.lang";
 
-let LANG = (() => {
+export type Language = "zh" | "en";
+
+let LANG: Language = (() => {
   try {
     return localStorage.getItem(LANG_KEY) === "en" ? "en" : "zh";
   } catch (_) {
@@ -25,12 +27,12 @@ let LANG = (() => {
 })();
 
 /** 取得目前語言 */
-export function getLang() {
+export function getLang(): Language {
   return LANG;
 }
 
 /** 設定語言並持久化 */
-export function setLang(lang) {
+export function setLang(lang: string): Language {
   LANG = lang === "en" ? "en" : "zh";
   try {
     localStorage.setItem(LANG_KEY, LANG);
@@ -39,7 +41,7 @@ export function setLang(lang) {
 }
 
 /** 切換語言，回傳新語言 */
-export function toggleLang() {
+export function toggleLang(): Language {
   return setLang(LANG === "en" ? "zh" : "en");
 }
 
@@ -48,12 +50,12 @@ export function toggleLang() {
  * 用函式而非 getter，是因為呼叫方常寫 `LANG === "en"`，
  * 用函式能保持呼叫點意圖清楚。
  */
-export function isEn() {
+export function isEn(): boolean {
   return LANG === "en";
 }
 
 /** 中英字典。key 為中文原文，值為英文。 */
-export const EN = {
+export const EN: Readonly<Record<string, string>> = Object.freeze({
   "百獸台": "Beast TV",
   "派對猜詞主持台": "Party word-guessing game",
   "開始": "Start",
@@ -150,7 +152,6 @@ export const EN = {
   "時間到！": "Time's up!",
   "切換語言": "Switch language",
   "撤回": "Undo",
-  "撤回上一個判定": "Undo last call",
   "鍵盤快捷鍵": "Keyboard shortcuts",
   "更改": "Change",
   "按鍵…": "Press a key",
@@ -164,14 +165,14 @@ export const EN = {
   "隊名": "Team name",
   "用完之後不能再跳：「": "No more skips after these run out",
   "全場答對": "Correct"
-};
+});
 
 /**
  * 翻譯單一字串。
  * @param {string} zh 中文原文
  * @returns {string} 英文模式下查字典，查不到或中文模式回原文
  */
-export function T(zh) {
+export function T(zh: string): string {
   return LANG === "en" ? EN[zh] || zh : zh;
 }
 
@@ -179,11 +180,21 @@ export function T(zh) {
  * 走訪 DOM 樹，把文字節點與屬性換成對應語言。
  * 題目本身（#pText 內）不翻譯。
  */
-export function translateTree(root) {
+interface TranslatableText extends Text {
+  __zh?: string | null;
+  __applied?: string | null;
+}
+
+interface TranslatableElement extends Element {
+  __zh_attr?: Record<string, string>;
+  __applied_attr?: Record<string, string>;
+}
+
+export function translateTree(root: ParentNode | null = document): void {
   if (!root) return;
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const nodes: TranslatableText[] = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode as TranslatableText);
   for (const n of nodes) {
     const p = n.parentElement;
     if (p && p.closest("#pText,script,style")) continue; // 題目本身唔翻譯
@@ -196,26 +207,27 @@ export function translateTree(root) {
       continue;
     }
     const en = EN[key];
-    n.nodeValue = LANG === "en" && en ? n.__zh.replace(key, en) : n.__zh;
+    n.nodeValue = LANG === "en" && en ? n.__zh!.replace(key, en) : n.__zh;
     n.__applied = n.nodeValue;
   }
   if (!root.querySelectorAll) return;
-  const attrMap = { title: "title", "aria-label": "aria-label", placeholder: "placeholder" };
+  const attrMap: Record<string, string> = { title: "title", "aria-label": "aria-label", placeholder: "placeholder" };
   for (const sel of ["[title]", "[aria-label]", "[placeholder]"]) {
     for (const el of root.querySelectorAll(sel)) {
+      const translatable = el as TranslatableElement;
       for (const attr of Object.keys(attrMap)) {
-        const v = el.getAttribute(attr);
+        const v = translatable.getAttribute(attr);
         if (!v) continue;
-        if (el.__zh_attr === undefined) el.__zh_attr = {};
-        if (el.__zh_attr[attr] === undefined || v !== el.__applied_attr?.[attr]) {
-          el.__zh_attr[attr] = v;
+        if (translatable.__zh_attr === undefined) translatable.__zh_attr = {};
+        if (translatable.__zh_attr[attr] === undefined || v !== translatable.__applied_attr?.[attr]) {
+          translatable.__zh_attr[attr] = v;
         }
-        const key = String(el.__zh_attr[attr]).trim();
+        const key = String(translatable.__zh_attr[attr]).trim();
         const en = EN[key];
         if (en) {
-          if (!el.__applied_attr) el.__applied_attr = {};
-          el.setAttribute(attr, LANG === "en" ? en : el.__zh_attr[attr]);
-          el.__applied_attr[attr] = el.getAttribute(attr);
+          if (!translatable.__applied_attr) translatable.__applied_attr = {};
+          translatable.setAttribute(attr, LANG === "en" ? en : translatable.__zh_attr[attr]!);
+          translatable.__applied_attr[attr] = translatable.getAttribute(attr) || "";
         }
       }
     }

@@ -1,29 +1,80 @@
 "use strict";
 
 /* ================= 模組引入 =================
- * app.js 原本是 classic script，所有函式都擠在同一個檔案。
- * 現在逐步改成 module：把已抽出、並經「與原版逐項比對」測試驗證過的
- * 純函式與狀態機，改由 src/ 提供。
- *
- * 注意（重要）：一旦加上 import，index.html 的 script 標籤必須改成
- * type="module"，且必須經過 Vite 打包（見 vite.config.js）。
- * 這一步只在 rewrite/modular 分支做，尚未上線。
+ * 此檔是 Vite 的 TypeScript 瀏覽器入口；通用邏輯與外部服務放在 src/。
+ * index.html 由 Vite 編譯此模組，部署輸出由 vite.config.js 管理。
  */
-import { esc, fmtScore, statLine } from "./src/format.js";
-import { State, GameStateMachine, StateError } from "./src/state.js";
-import { $, $$ } from "./src/dom.js";
-import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./src/i18n.js";
-import { loadSfx, sfx, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted } from "./src/sfx.js";
-import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf } from "./src/keys.js";
-import { KEYS as STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.js";
-import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.js";
-import { diagPush, getDiag, getDiagLog } from "./src/diag.js";
+import { esc, fmtScore, statLine } from "./src/format.ts";
+import { State } from "./src/state.ts";
+import {
+  createGame, drawQuestion, currentTeam,
+  type Game, type GameTeam as Team, type Question, type RoundStats,
+} from "./src/game.ts";
+import { $ as queryElement, $$ as queryElements } from "./src/dom.ts";
+import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./src/i18n.ts";
+import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted } from "./src/sfx.ts";
+import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf, type KeyAction, type KeyBindings } from "./src/keys.ts";
+import { readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.ts";
+import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
+import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
+import { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport, type AccountResponse } from "./src/api.ts";
 
-/* 語言狀態與字典由 ./src/i18n.js 提供；app.js 只保留切語言時的畫面編排。 */
-function setLang(next){
+type AppElement = HTMLElement & {
+  value: string;
+  disabled: boolean;
+  __tapAt?: number;
+  dataset: Record<string, string>;
+};
+type Language = "zh" | "en";
+
+interface AppConfig {
+  teams: number;
+  names: string[];
+  animals: string[];
+  custom: boolean[];
+  sec: number;
+  allowSkip: boolean;
+  skipPenalty: boolean;
+  foulPenalty: boolean;
+  roundsPer: number;
+  skipCap: number;
+}
+
+interface Animal {
+  id: string;
+  name: string;
+  color: string;
+}
+
+interface RankedTeam extends Team {
+  i: number;
+  rank: number;
+}
+
+interface RevealState {
+  rows: HTMLElement[];
+  ranked: RankedTeam[];
+  champs: HTMLElement[];
+  timers: number[];
+  done: boolean;
+}
+
+declare global {
+  interface Window {
+    __bigtv?: Record<string, unknown>;
+  }
+}
+
+const $ = (selector: string, root?: ParentNode): AppElement =>
+  queryElement<AppElement>(selector, root)!;
+const $$ = (selector: string, root?: ParentNode): AppElement[] =>
+  queryElements<AppElement>(selector, root);
+
+/* 語言狀態與字典由 ./src/i18n.ts 提供；此處只保留切語言時的畫面編排。 */
+function setLang(next: Language): void {
   const cur = setI18nLang(next);              // 更新模組內的語言狀態並持久化
   document.documentElement.lang = cur === "en" ? "en" : "zh-Hant-HK";
-  const lb = document.getElementById("btnLang");
+  const lb = $("#btnLang");
   if(lb) lb.textContent = isEn() ? "中文" : "English";
   applyBrand(BRAND_RAW.t, BRAND_RAW.s, false);   // 品牌名按語言重譯
   translateTree(document.body);
@@ -35,7 +86,7 @@ function setLang(next){
 }
 const btnLang = document.getElementById("btnLang");
 if(btnLang) btnLang.addEventListener("click", ()=>{
-  const b = document.getElementById("btnLang");
+  const b = $("#btnLang");
   b.__tapAt = 0;                                  // 語言鍵唔受 260ms 防連按影響
   setLang(getLang() === "en" ? "zh" : "en");
 });
@@ -43,18 +94,18 @@ if(btnLang) btnLang.addEventListener("click", ()=>{
 
 /* ================= 狀態 ================= */
 const K_CFG="beaststage.cfg.v3", K_CFG_OLD=["baishoutai.cfg.v3","bigtv.cfg.v3"];   // 題目不存本機，只存雲端
-/* store 由 ./src/storage.js 提供（readJson / writeJson），保留介面給現有呼叫點 */
+/* store 由 ./src/storage.ts 提供（readJson / writeJson），保留介面給現有呼叫點 */
 const store = { get: readJson, set: writeJson };
 
-let lines = [];                                  // 題目：一行一題
+let lines: string[] = [];                        // 題目：一行一題
 /* 8 個動物 SVG（單色，跟 currentColor；唔靠 emoji 字型） */
 /* 8 個動物圖示：Twemoji（CC-BY 4.0, github.com/jdecked/twemoji）— 內嵌 SVG，唔靠字型 */
 const TEAM_IDS = ["turtle","fox","whale","octopus","bee","flamingo","dolphin","bear"];
-const ICONS = Object.fromEntries(TEAM_IDS.map(id =>
+const ICONS: Record<string, string> = Object.fromEntries(TEAM_IDS.map(id =>
   [id, `<img class="mark-img" src="/art/team/${id}.webp" alt="" decoding="async">`]));
 
 /* 隊伍動物：名稱、圖示、顏色三者綁定；改動物＝改色，但唔會覆蓋自己改過嘅隊名 */
-const ANIMALS = [
+const ANIMALS: Animal[] = [
   { id:"turtle", name:"烏龜隊", color:"#34C759" },
   { id:"fox", name:"狐狸隊", color:"#FF9500" },
   { id:"whale", name:"鯨魚隊", color:"#0071E3" },
@@ -64,29 +115,31 @@ const ANIMALS = [
   { id:"dolphin", name:"海豚隊", color:"#30B0C7" },
   { id:"bear", name:"棕熊隊", color:"#A2845E" }
 ];
-const animalById = id => ANIMALS.find(a=>a.id===id) || ANIMALS[0];
-const animalLabel = a => T(a.name);              // 顯示時才翻譯，切語言即刻跟
-const animalAt = i => animalById((cfg.animals && cfg.animals[i]) || ANIMALS[i % ANIMALS.length].id);
-const teamName = i => (cfg.custom && cfg.custom[i] && cfg.names[i])
+const animalById = (id: string): Animal => ANIMALS.find(a=>a.id===id) || ANIMALS[0]!;
+const animalLabel = (a: Animal): string => T(a.name);              // 顯示時才翻譯，切語言即刻跟
+const animalAt = (i: number): Animal => animalById((cfg.animals && cfg.animals[i]) || ANIMALS[i % ANIMALS.length]!.id);
+const teamName = (i: number): string => (cfg.custom && cfg.custom[i] && cfg.names[i])
   ? cfg.names[i] : animalLabel(animalAt(i));
 
-let cfg  = Object.assign({
+const cfg: AppConfig = Object.assign({
   teams:4,
   names:ANIMALS.slice(0,8).map(a=>a.name),
   animals:ANIMALS.map(a=>a.id),
+  custom:[],
   sec:90,
   allowSkip:true,      // 可否跳過
   skipPenalty:false,   // 跳過扣 1 分
   foulPenalty:true,    // 犯規扣 1 分（預設開，符合賽例）
   roundsPer:2,         // 每隊出場回合數
   skipCap:3            // 每回合最多跳幾條
-}, store.get(K_CFG, K_CFG_OLD.reduce((acc,k)=>acc || store.get(k, null), null) || {}));
+}, store.get<Partial<AppConfig> & { skipCap?: number | string }>(K_CFG, K_CFG_OLD.reduce((acc,k)=>acc || store.get(k, null), null) || {}));
 cfg.allowSkip = cfg.allowSkip !== false;
 cfg.skipPenalty = !!cfg.skipPenalty;
 cfg.foulPenalty = !!cfg.foulPenalty;
 cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+cfg.roundsPer || 2)));
-cfg.skipCap = (cfg.skipCap === 0 || cfg.skipCap === "0") ? 0
-  : Math.max(1, Math.min(10, Math.round(+cfg.skipCap || 3)));   // 0 = 無限
+const savedSkipCap = cfg.skipCap as number | string;
+cfg.skipCap = (savedSkipCap === 0 || savedSkipCap === "0") ? 0
+  : Math.max(1, Math.min(10, Math.round(+savedSkipCap || 3)));   // 0 = 無限
 
 cfg.teams = Math.max(2, Math.min(8, Math.round(+cfg.teams || 2)));
 if(!Array.isArray(cfg.names)) cfg.names = ANIMALS.slice(0,8).map(a=>a.name);
@@ -95,31 +148,35 @@ if(!Array.isArray(cfg.custom)) cfg.custom = [];
 ANIMALS.forEach((a,i)=>{ if(!cfg.animals[i]) cfg.animals[i] = a.id; });
 
 /* 動物不可重複：只計現役隊伍；未上場嘅槽位自動補位 */
-function ensureUniqueAnimals(){
+function ensureUniqueAnimals(): void {
   const used = new Set();
   for(let i=0;i<cfg.teams;i++){
     let id = cfg.animals[i];
-    if(!id || used.has(id)) id = ANIMALS.find(a=>!used.has(a.id)).id;
+    if(!id || used.has(id)) id = ANIMALS.find(a=>!used.has(a.id))!.id;
     cfg.animals[i] = id; used.add(id);
   }
   for(let i=cfg.teams;i<ANIMALS.length;i++){
-    if(!cfg.animals[i] || used.has(cfg.animals[i])) cfg.animals[i] = ANIMALS.find(a=>!used.has(a.id)).id;
+    if(!cfg.animals[i] || used.has(cfg.animals[i])) cfg.animals[i] = ANIMALS.find(a=>!used.has(a.id))!.id;
     used.add(cfg.animals[i]);
   }
 }
 ensureUniqueAnimals();
 
-let G = null;
-let REMOTE = { ok:false };
+let G: Game | null = null;
+function currentGame(): Game {
+  if (!G) throw new Error("Game state is not active");
+  return G;
+}
+const REMOTE = { ok:false };
 
-/* $ / $$ 由 ./src/dom.js 提供（簽名與原本完全一致） */
+/* $ / $$ 由 ./src/dom.ts 提供（簽名與原本完全一致） */
 
-/* esc 由 ./src/format.js 提供（已與原版逐項比對） */
+/* esc 由 ./src/format.ts 提供（已與原版逐項比對） */
 
 /* 題目一律以 {t:"..."} 存；舊格式（字串 / {t,ban}）都食得住 */
 /* 題庫 slug：/b/<slug> 或 ?b=<slug>，默認 default */
 /* 帳號：登入後每個人都係自己一份題庫；/b/<slug> 只係「玩某人嘅題庫」嘅公開連結 */
-const TOKEN = ()=> getToken();   // 由 ./src/storage.js 提供
+const TOKEN = (): string => getToken();   // 由 ./src/storage.ts 提供
 const URL_BANK = (()=>{
   const m = location.pathname.match(/^\/b\/([a-z0-9][a-z0-9-]{1,31})\/?$/i);
   const q = new URLSearchParams(location.search).get("b");
@@ -127,10 +184,9 @@ const URL_BANK = (()=>{
   return /^[a-z0-9][a-z0-9-]{1,31}$/.test(v) ? v : "";
 })();
 let BANK = URL_BANK || "default";
-let ME = null;                                  // {username, bank:{slug,name}}
-const apiUrl = (p)=> p + (p.includes("?") ? "&" : "?") + "b=" + encodeURIComponent(BANK);
+let ME: AccountResponse | null = null;          // {username, bank:{slug,name}}
 
-function parseText(raw){
+function parseText(raw: unknown): string[]{
   const seen = new Set();
   return String(raw || "").split(/\r?\n/)
     .map(l => l.trim())
@@ -142,28 +198,25 @@ function parseText(raw){
     })
     .map(l => l.slice(0,60));
 }
-function saveCfg(){ store.set(K_CFG, cfg); }
+function saveCfg(): void { store.set(K_CFG, cfg); }
 
-function showView(id){
+function showView(id: string): void {
   $$(".view").forEach(v=>v.classList.toggle("active", v.id===id));
   document.body.dataset.view = id.replace(/^v-/, "");
   window.scrollTo(0,0);
 }
-let toastT=null;
-function toast(msg, ms=1800){
+let toastT: number | null = null;
+function toast(msg: string, ms=1800): void {
   const el=$("#toast");
   el.textContent=msg;
   el.classList.toggle("multi", String(msg).includes("\n"));
   el.classList.add("on");
-  clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove("on"), ms);
+  clearTimeout(toastT ?? undefined); toastT=setTimeout(()=>el.classList.remove("on"), ms);
 }
 /* 吐司唔攔截觸控：以前 pointer-events:auto 會蓋住正中嘅「跳過」鍵 */
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
-
 /* ================= 品牌（可由 /edit 自訂） ================= */
 const BRAND_DEF = { title: "百獸台", sub: "派對猜詞主持台" };   // 預設品牌（按語言翻譯）
 let BRAND_RAW = { t: "", s: "" };                                // 伺服器／自訂品牌，空＝用預設
-const BRAND_KEY = STORAGE_KEYS.BRAND;
 
 /* 開頁即用上次的品牌（冇快取就暫時收埋標題，避免先閃「百獸台」再變） */
 (function(){
@@ -175,9 +228,9 @@ const BRAND_KEY = STORAGE_KEYS.BRAND;
   applyBrand("", "", false);                       // 先用預設品牌寫好分頁標題，唔好等題庫
 })();
 
-function applyBrand(title, sub, save){
-  const h = document.querySelector(".landing-title");
-  const p = document.querySelector(".landing-sub");
+function applyBrand(title: unknown, sub: unknown, save: boolean): void {
+  const h = $(".landing-title");
+  const p = $(".landing-sub");
   if(!h || !p) return;
   const rawT = String(title ?? BRAND_RAW.t ?? "").trim();
   const rawS = String(sub ?? BRAND_RAW.s ?? "").trim();
@@ -196,11 +249,9 @@ function applyBrand(title, sub, save){
 }
 
 /* ================= 後端 ================= */
-async function pullText(){
+async function pullText(): Promise<void> {
   try{
-    const r = await fetch(apiUrl("/api/text"), {cache:"no-store"});
-    if(!r.ok) throw new Error("bad status");
-    const d = await r.json();
+    const d = await fetchBankText(BANK);
     lines = parseText(d.text);
     applyBrand(d.title, d.subtitle, true);
     REMOTE.ok = true;
@@ -213,35 +264,35 @@ async function pullText(){
 }
 
 /* ================= VFX ================= */
-function fxOk(){
-  const q = document.querySelector(".question");
+function fxOk(): void {
+  const q = $(".question");
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
   q.classList.add("fx-right");                 // 放大淡出（CSS: wordOutZoom）
 }
 
 /* +1 / −1 分數浮字 */
-function fxScore(delta){
-  const q = document.querySelector(".question"); if(!q) return;
+function fxScore(delta: number): void {
+  const q = $(".question"); if(!q) return;
   const el = document.createElement("span");
   el.className = "fx-score " + (delta < 0 ? "minus" : "plus");
   el.textContent = (delta < 0 ? "−" : "+") + Math.abs(delta);
   q.appendChild(el);
   setTimeout(()=>el.remove(), 900);
 }
-function fxFoul(bad){
-  const q = document.querySelector(".question");
+function fxFoul(bad: boolean): void {
+  const q = $(".question");
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
   q.classList.add("fx-left");                  // 震動（CSS: fxShake）
   if(bad) q.classList.add("fx-bad");
 }
-function fxSkipDown(){
-  const q = document.querySelector(".question");
+function fxSkipDown(): void {
+  const q = $(".question");
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
   q.classList.add("fx-down");
 }
 
 /* ================= 主頁 / 設定流程 ================= */
-const SETUP = { i:0 };
+const SETUP: { i: number; busy: boolean } = { i:0, busy:false };
 const LAST_STEP = 5;
 
 function renderHome(){
@@ -271,12 +322,12 @@ function renderSetup(){
   if(qc) qc.innerHTML = lines.length ? `${lines.length}<span class="unit">${isEn()?"questions":"題"}</span>` : "";
   const qh = $("#qHint");
   if(qh) qh.textContent = lines.length ? T("一行一題，任何人皆可修改") : T("題目尚未連線，正在重試…");
-  $("#teamInput").value = cfg.teams;
+  $("#teamInput").value = String(cfg.teams);
   $("#teamMinus").disabled = cfg.teams <= 2;
   $("#teamPlus").disabled  = cfg.teams >= 8;
   const rp = $("#rpInput");
   if(rp){
-    rp.value = cfg.roundsPer;
+    rp.value = String(cfg.roundsPer);
     $("#rpMinus").disabled = cfg.roundsPer <= 1;
     $("#rpPlus").disabled  = cfg.roundsPer >= 5;
   }
@@ -304,7 +355,7 @@ function renderSetup(){
   });
   $$("#nameList .animal-btn").forEach(btn=>btn.onclick=()=>openAnimals(+btn.dataset.animal));
 
-  $("#secInput").value = cfg.sec;
+  $("#secInput").value = String(cfg.sec);
   $$("#secChips button").forEach(b=>b.setAttribute("aria-pressed", String(+b.dataset.sec === +cfg.sec)));
   syncNext();
 }
@@ -324,7 +375,7 @@ function renderVsBoard(){
       <span class="vs-label">${esc(teamName(i))}</span>
     </div>`;
   }).join("");
-  board.dataset.count = n;
+  board.dataset.count = String(n);
 }
 
 let animalTarget = 0;
@@ -344,12 +395,12 @@ function renderAnimalGrid(){
     b.onclick = ()=>selectAnimal(b.dataset.id);
   });
 }
-let TRAP = null;                                // F-05/F-08：當前焦點陷阱所屬 panel
-function setTrap(el){ TRAP = el; }
-function clearTrap(){ TRAP = null; }
-function trapFocusables(root){
-  return Array.from(root.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
-    .filter(el=>!el.disabled && el.offsetParent !== null);
+let TRAP: HTMLElement | null = null;            // F-05/F-08：當前焦點陷阱所屬 panel
+function setTrap(el: HTMLElement): void { TRAP = el; }
+function clearTrap(): void { TRAP = null; }
+function trapFocusables(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'))
+    .filter(el=>!("disabled" in el && (el as HTMLButtonElement).disabled) && el.offsetParent !== null);
 }
 document.addEventListener("keydown", e=>{        // F-05/F-08：覆蓋層內 Tab 限制
   if(!TRAP || e.key !== "Tab") return;
@@ -359,13 +410,13 @@ document.addEventListener("keydown", e=>{        // F-05/F-08：覆蓋層內 Tab
   if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 }, true);
-function inertBackground(on){
+function inertBackground(on: boolean): void {
   ["v-play","v-setup"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.toggleAttribute("inert", on);
   });
 }
-function openAnimals(i){
+function openAnimals(i: number): void {
   animalTarget = i;
   renderAnimalGrid();
   const sheet = $("#animalSheet");
@@ -375,12 +426,12 @@ function openAnimals(i){
   const first = $("#animalGrid .animal-opt:not([aria-disabled='true'])");
   if(first) setTimeout(()=>first.focus({preventScroll:true}), 40);   // F-05：初始焦點
 }
-function closeAnimals(){ const sheet = $("#animalSheet"); sheet.classList.remove("on"); inertBackground(false); clearTrap(); }
-function animalOwner(id, except){
+function closeAnimals(): void { const sheet = $("#animalSheet"); sheet.classList.remove("on"); inertBackground(false); clearTrap(); }
+function animalOwner(id: string, except: number): number {
   for(let i=0;i<cfg.teams;i++) if(i !== except && cfg.animals[i] === id) return i;
   return -1;
 }
-function selectAnimal(id){
+function selectAnimal(id: string): void {
   const i = animalTarget;
   if(animalOwner(id, i) >= 0) return;            // 已被其他隊用，唔准重複
   const next = animalById(id);
@@ -397,7 +448,7 @@ function syncNext(){
   next.textContent = ok ? (SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲")) : T("重試載入");
 }
 
-function goStep(i, dir){
+function goStep(i: number, dir: number): void {
   SETUP.i = Math.max(0, Math.min(LAST_STEP, i));
   $$(".sstep").forEach(el=>{
     const k = +el.dataset.step;
@@ -433,7 +484,7 @@ function startSetup(){
   }, 300);
 }
 
-const LAUNCH_TIMERS = [];
+const LAUNCH_TIMERS: number[] = [];
 function clearLaunch(){
   LAUNCH_TIMERS.forEach(clearTimeout);
   LAUNCH_TIMERS.length = 0;
@@ -476,42 +527,27 @@ function launchGame(){
 
 /* ================= 題庫管理（離線用） ================= */
 /* ================= 遊戲流程 ================= */
-/* 螢幕常亮由 ./src/audio-ui.js 提供（wakeOn / wakeOff / installWakeVisibility） */
+/* 螢幕常亮由 ./src/audio-ui.ts 提供（wakeOn / wakeOff / installWakeVisibility） */
 installWakeVisibility(() => (typeof G !== "undefined" ? G : null));
 
 function startGame(){
-  wakeOn();
+  void wakeOn();
   stopBgm();
-  if(G){ clearInterval(G.timerId); G.timerToken++; }   // 清除上一局殘留的計時器
+  if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; }   // 清除上一局殘留的計時器
   const names = Array.from({length:cfg.teams},(_,i)=> teamName(i));
-  const looks = Array.from({length:cfg.teams},(_,i)=>{ const a = animalAt(i); return { id:a.id, color:a.color }; });
-  const pool = lines.map(t=>({ t }));
-  if(!pool.length){ toast(T("題目尚未載入")); return; }
-
-  const order = [];                                  // 每隊出場 2 次：A B C D → A B C D
-  for(let r = 0; r < cfg.roundsPer; r++) for(let i = 0; i < names.length; i++) order.push(i);
-  const sm = new GameStateMachine();
-  sm.force(State.READY);                             // 開局即進入準備階段
-  G = {
+  if(!lines.length){ toast(T("題目尚未載入")); return; }
+  const profiles = names.map((name, i)=>{
+    const animal = animalAt(i);
+    return { name, id: animal.id, color: animal.color };
+  });
+  G = createGame({
     sec: Math.max(5, Number(cfg.sec)||90),
-    teams: names.map((n,i)=>({name:n, id:looks[i].id, color:looks[i].color, score:0, ok:0, skip:0, foul:0})),
-    allowSkip: cfg.allowSkip, skipPenalty: cfg.skipPenalty, foulPenalty: cfg.foulPenalty,
-    order, rounds: order.length,                 // turn = 第幾回合，隊伍 = order[turn]
-    turn:0, skipCap: cfg.skipCap, skipLeft: cfg.skipCap,
-    pool: shuffle(pool.slice()), used: [], cur:null,
-    judged:0, remaining:0, timerId:null, timerToken:0,
-    sm,                                          // 狀態機：phase 與 paused 都由它推算
-    /* phase / paused 為唯讀鏡像，寫入會被忽略並在 dev 下警告，避免新舊狀態分叉 */
-    get phase(){ return this.sm.phase; },
-    set phase(v){ warnLegacyState("phase", v); },
-    get paused(){ return this.sm.paused; },
-    set paused(v){ warnLegacyState("paused", v); },
-    /* 判定／撤回／暫停閘門統一走狀態機，呼叫方不必自己組合條件 */
-    canJudge(){ return this.sm.canJudge(); },
-    canUndo(){ return this.sm.canUndo(); },
-    canResume(){ return this.sm.canResume(); },
-    canPause(){ return this.sm.canPause(); }
-  };
+    allowSkip: cfg.allowSkip,
+    skipPenalty: cfg.skipPenalty,
+    foulPenalty: cfg.foulPenalty,
+    roundsPer: cfg.roundsPer,
+    skipCap: cfg.skipCap,
+  }, profiles, lines, warnLegacyState);
   const hud = $("#hud");
   if(hud){
     hud.classList.toggle("no-skip", !cfg.allowSkip);
@@ -524,22 +560,22 @@ function startGame(){
 }
 
 const SKIP_CAP = 3;                                  // 每回合最多跳 3 條
-const curTeam = ()=> G.teams[G.order[G.turn]];
+const curTeam = (): Team => currentTeam(G!);
 
 /* 舊程式若仍直接寫 G.phase / G.paused，這裡會攔下來並提示改用狀態機。
    保留這層是因為完全禁止寫入會令遺漏的呼叫點靜默失效；
    警告可在 console 看到，方便逐步清理。 */
-let LEGACY_WARNED = Object.create(null);
-function warnLegacyState(field, value){
+const LEGACY_WARNED: Record<string, boolean> = Object.create(null);
+function warnLegacyState(field: string, value: unknown): void {
   const k = field + ":" + value;
   if(LEGACY_WARNED[k]) return;
-  LEGACY_WARNED[k] = 1;
+  LEGACY_WARNED[k] = true;
   try{ console.warn(`[state] 忽略對 G.${field} 的直接寫入（${value}）；請改用 G.sm.*`); }catch(_){}
 }
 
 /* 跳過掣顯示剩餘次數；用完即變灰 */
 function syncSkipBtn(){
-  const b = document.querySelector('[data-judge="skip"]');
+  const b = $('[data-judge="skip"]');
   if(!b) return;
   const cap = G ? G.skipCap : SKIP_CAP;
   const left = G ? Math.max(0, G.skipLeft) : cap;
@@ -579,7 +615,8 @@ function syncExitLabel(){
 }
 
 function enterReady(){
-  clearInterval(G.timerId);
+  const G = currentGame();
+  clearInterval(G.timerId ?? undefined);
   G.timerToken++;
   /* enterReady 是「回到準備」的統一入口：
      從 SCORE 卡按繼續是 INTERSTITIAL → READY；
@@ -614,11 +651,17 @@ function hideReady(){
   document.body.classList.remove("is-ready");
 }
 
-/* 音效由 ./src/sfx.js 提供。
-   visibilitychange 的 BGM resume 邏輯也已搬進模組，app.js 不再碰私有狀態。 */
-loadSfx(SFX_CORE);                                    // 判定四聲即刻備好（唔需要手勢都 decode 得）
-document.addEventListener("pointerdown", ()=>loadSfx(SFX_REST), {once:true});
-document.addEventListener("keydown", ()=>loadSfx(SFX_REST), {once:true});
+/* 音效由 ./src/sfx.ts 提供。
+   visibilitychange 的 BGM resume 邏輯也已搬進模組，此處不再碰私有狀態。 */
+function preloadSfx(keys: readonly string[]): void {
+  void loadSfx(keys).catch((error: unknown) => {
+    console.warn("Unable to preload audio", error);
+  });
+}
+
+preloadSfx(SFX_CORE);                                 // 判定四聲即刻備好（唔需要手勢都 decode 得）
+document.addEventListener("pointerdown", ()=>preloadSfx(SFX_REST), {once:true});
+document.addEventListener("keydown", ()=>preloadSfx(SFX_REST), {once:true});
 
 /* 按「準備好」→ 獨立倒數過場（3、2、1、開始）→ 出題兼起錶 */
 const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -637,8 +680,8 @@ function startRound(){
   team.innerHTML = `<span class="cd-mark">${ICONS[t.id] || ""}</span><span>${esc(t.name)}</span>`;
   box.classList.add("on");
   const BEAT = REDUCE ? 700 : 1000;
-  const paint = v => {
-    num.textContent = v;
+  const paint = (v: number | string): void => {
+    num.textContent = String(v);
     num.classList.toggle("word", typeof v === "string");   // 文字（開始）用細字級，避免撐出圓圈
     num.classList.remove("beat"); void num.offsetWidth; num.classList.add("beat");
     prog.style.transition = "none";
@@ -678,27 +721,19 @@ function beginRunning(){
   renderPlay();
 }
 
-function drawItem(){
-  if(!G.pool.length){
-    G.pool = shuffle(G.used.filter(x => x !== G.cur));     // 唔好即刻再出同一題
-    G.used = G.cur ? [G.cur] : [];
-    toast(T("題目已用完，正在重新洗牌"));
-  }
-  let it = G.pool.pop();
-  while(it && !String(it.t || "").trim() && G.pool.length) it = G.pool.pop();   // 跳過空白題，唔好交出嚟
-  if(!it || !String(it.t || "").trim()) it = { t: (lines.find(x=>x && x.trim()) || "（題庫為空）") };
-  G.used.push(it);
-  return it;
+function drawItem(): Question {
+  return drawQuestion(currentGame(), lines, ()=>toast(T("題目已用完，正在重新洗牌")));
 }
 
 function startTimer(){
-  clearInterval(G.timerId);
-  if(!G.sec){ renderTimer(); return; }
-  const token = ++G.timerToken;
+  const game = currentGame();
+  clearInterval(game.timerId ?? undefined);
+  if(!game.sec){ renderTimer(); return; }
+  const token = ++game.timerToken;
   const id = setInterval(()=>{
-    if(token !== G.timerToken){ clearInterval(id); return; }   // 舊局的計時器不得影響新局
+    if(!G || token !== G.timerToken){ clearInterval(id); return; }   // 舊局的計時器不得影響新局
     if(G.paused) return;
-    G.remaining = Math.max(0, (G.endsAt - Date.now()) / 1000);  // 用時鐘差值，唔累積漂移
+    G.remaining = Math.max(0, ((G.endsAt ?? Date.now()) - Date.now()) / 1000);  // 用時鐘差值，唔累積漂移
     renderTimer();
     const secLeft = Math.ceil(G.remaining);
     if(secLeft !== G.tickAt && secLeft <= 10 && secLeft > 0){
@@ -709,14 +744,15 @@ function startTimer(){
     }
     if(G.remaining <= 0){ clearInterval(id); endTurn(); }
   },100);
-  G.timerId = id;
+  game.timerId = id;
 }
 
 const RING_LEN = 2 * Math.PI * 16;   // r=16（與邊框之間留出空隙）
 function renderTimer(){
+  const G = currentGame();
   const el=$("#pClock"), ring=$("#btnPause"), prog=$("#ringProg");
   if(!ring) return;
-  el.textContent = G.paused ? "▶" : Math.ceil(G.remaining);
+  el.textContent = G.paused ? "▶" : String(Math.ceil(G.remaining));
   const pct = Math.max(0, Math.min(1, G.remaining / G.sec));
   prog.style.strokeDashoffset = (RING_LEN * (1 - pct)).toFixed(1);
   ring.classList.toggle("warn", G.remaining <= 10 && G.remaining > 3);
@@ -725,11 +761,12 @@ function renderTimer(){
 }
 
 // 題目字自動撐滿字卡：優先單行（避免詞語被切開），字體過小時才容許斷行
-function fitWord(text){
+function fitWord(): void {
   const el=$("#pText"), card=el.parentElement;
+  if(!card) return;
   const cs=getComputedStyle(card);
-  const padW=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
-  const padH=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+  const padW=(Number.parseFloat(cs.paddingLeft)||0)+(Number.parseFloat(cs.paddingRight)||0);
+  const padH=(Number.parseFloat(cs.paddingTop)||0)+(Number.parseFloat(cs.paddingBottom)||0);
   // 用真正可用寬度（扣 padding），否則手機直向會算出過大、文字被切
   // ⚠️ 唔可以用 el.clientWidth：#pText 係 flex 子項（shrink-to-fit），clientWidth 等於內容寬，
   // 自己比自己永遠通過 → 字級只受高度限制，長題目會超出卡片被裁走（睇落似「冇題目」）。
@@ -737,7 +774,7 @@ function fitWord(text){
   const boxH=card.clientHeight-padH-40;
   if(boxW<=40 || boxH<=40){ el.style.fontSize=""; return; }   // 版面未就緒：清走舊字級，唔留殘影
   el.style.maxWidth = boxW+"px";
-  const fit = (oneLine)=>{
+  const fit = (oneLine: boolean): number=>{
     el.style.whiteSpace = oneLine ? "nowrap" : "normal";
     el.style.wordBreak  = oneLine ? "keep-all" : "break-word";
     let lo=24, hi=Math.min(360, boxH);
@@ -753,13 +790,14 @@ function fitWord(text){
   const one = fit(true);
   if(one < 64) fit(false);          // 一行太細 → 寧願斷行做大
 }
-addEventListener("resize", ()=>{ if(G && G.phase==="running") fitWord($("#pText").textContent); });
+addEventListener("resize", ()=>{ if(G && G.phase==="running") fitWord(); });
 
 /* 卡片本身尺寸變咗（HUD 出現、轉向、Safari 工具列收合）而視窗冇 resize 事件時，
    字級會停留在上一個版面算出的值而超出卡片 → 題目被裁走。用 ResizeObserver 補一次。 */
 let FITTING = false;
 if("ResizeObserver" in window){
   const card = $("#pText").parentElement;
+  if(!card) throw new Error("Question card is missing");
   let lw = card.clientWidth, lh = card.clientHeight;
   new ResizeObserver(()=>{
     if(FITTING || !G || G.phase !== "running") return;
@@ -767,12 +805,13 @@ if("ResizeObserver" in window){
     if(Math.abs(w-lw) < 3 && Math.abs(h-lh) < 3) return;    // 只理真正變形，避免字級變化自己觸發自己
     lw = w; lh = h;
     FITTING = true;
-    fitWord($("#pText").textContent);
+    fitWord();
     FITTING = false;
   }).observe(card);
 }
 
 function renderPlay(){
+  const G = currentGame();
   syncExitLabel();
   translateTree(document.body);
   paintUndo();
@@ -791,7 +830,7 @@ function renderPlay(){
   el.style.animation = "none";
   void el.offsetWidth;
   el.style.animation = "";
-  fitWord(it.t);
+  fitWord();
   diagPush(it.t, el, {
     team: G ? ((curTeam() || {}).name || "") : "",
     turn: G ? G.turn : -1,
@@ -801,17 +840,17 @@ function renderPlay(){
   renderTimer();
 }
 
-/* fmtScore / statLine 由 ./src/format.js 提供。
+/* fmtScore / statLine 由 ./src/format.ts 提供。
    原本 statLine 讀全域 LANG 與 G.skipPenalty，模組版改成可注入參數，
    所以呼叫點必須明確帶上 lang 與 skipPenalty，行為才與原版一致。 */
 
 /* 動作層：所有輸入來源（鍵盤／觸控／將來陀螺儀）都經 act() 入 judge() */
-const ACTIONS = {
+const ACTIONS: Record<string, { key: string; dir: string }> = {
   foul: { key: "ArrowLeft",  dir: "left"  },   // 犯規
   skip: { key: "ArrowDown",  dir: "down"  },   // 跳過
   ok:   { key: "ArrowRight", dir: "right" }    // 正確
 };
-function act(name){
+function act(name: string): boolean {
   if(!ACTIONS[name]) return false;
   /* 判定閘門只看 canJudge()（＝ state === PLAYING）。
      舊版寫 G.phase !== "running" || G.paused，兩個條件各自維護，
@@ -823,17 +862,17 @@ function act(name){
   return true;
 }
 
-/* 診斷環形緩衝由 ./src/diag.js 提供（diagPush / getDiag / getDiagLog） */
+/* 診斷環形緩衝由 ./src/diag.ts 提供（diagPush / getDiag / getDiagLog） */
 
-function saveReportLocal(p){ addReport(p); }   // 由 ./src/storage.js 提供
+function saveReportLocal(p: unknown): void { addReport(p); }   // 由 ./src/storage.ts 提供
 
-async function reportProblem(kind){
+async function reportProblem(kind: string): Promise<void> {
   const p = {
     kind: kind || "blank-question",
     ts: new Date().toISOString(),
     ua: navigator.userAgent,
     vw: innerWidth, vh: innerHeight, dpr: devicePixelRatio || 1,
-    standalone: !!(navigator.standalone || matchMedia("(display-mode:standalone)").matches),
+    standalone: !!((navigator as Navigator & { standalone?: boolean }).standalone || matchMedia("(display-mode:standalone)").matches),
     cfg: { teams: cfg.teams, sec: cfg.sec, roundsPer: cfg.roundsPer, skipCap: cfg.skipCap,
            allowSkip: cfg.allowSkip, skipPenalty: cfg.skipPenalty, foulPenalty: cfg.foulPenalty },
     state: G ? { phase: G.phase, turn: G.turn, cur: G.cur && G.cur.t, judged: G.judged,
@@ -842,9 +881,8 @@ async function reportProblem(kind){
   };
   saveReportLocal(p);
   try{
-    const r = await fetch("/api/report", { method: "POST",
-      headers: { "content-type": "application/json" }, body: JSON.stringify(p) });
-    toast(r && r.ok ? T("已回報，多謝") : T("回報未送出，已存本機"), 1900);
+    await submitReport(p);
+    toast(T("已回報，多謝"), 1900);
   }catch(e){
     toast(T("回報未送出，已存本機"), 1900);
   }
@@ -877,7 +915,7 @@ function undoJudge(){
   G.lastUndo = null;
   G.qToken = (G.qToken||0) + 1;            // 取消仲未畫出嚟嘅下一題
   G.cur = snap.item;
-  const q = document.querySelector(".question");
+  const q = $(".question");
   if(q) q.classList.remove("fx-down","fx-left","fx-right","fx-ok","fx-bad");
   syncSkipBtn();
   renderPlay();
@@ -887,21 +925,22 @@ function undoJudge(){
   return true;
 }
 
-function judge(kind){
-  if(kind === "skip" && (!G.allowSkip || (G.skipCap !== 0 && G.skipLeft <= 0))) return;
+function judge(kind: string): void {
+  const game = currentGame();
+  if(kind === "skip" && (!game.allowSkip || (game.skipCap !== 0 && game.skipLeft <= 0))) return;
   const t = curTeam();
   /* 快照：俾「↑ 撤回」原樣還原（隊分、次數、剩餘跳過、該題） */
-  const snap = { ti: G.order[G.turn], ok: t.ok, skip: t.skip, foul: (t.foul||0),
-                 score: t.score, skipLeft: G.skipLeft, judged: G.judged || 0,
-                 item: G.cur, token: (G.qToken = (G.qToken||0) + 1) };
+  const snap = { ti: game.order[game.turn], ok: t.ok, skip: t.skip, foul: (t.foul||0),
+                 score: t.score, skipLeft: game.skipLeft, judged: game.judged || 0,
+                 item: game.cur, token: (game.qToken = (game.qToken||0) + 1) };
   let delta = 0;
   if(kind === "ok"){ t.ok++; delta = 1; fxOk(); sfx("ding"); }
-  else if(kind === "skip"){ t.skip++; if(G.skipCap !== 0) G.skipLeft--; syncSkipBtn(); if(G.skipPenalty) delta = -1; fxSkipDown(); sfx("whoosh", 0.75); }
-  else { t.foul++; if(G.foulPenalty) delta = -1; fxFoul(G.foulPenalty); sfx("foul", 0.55); }
+  else if(kind === "skip"){ t.skip++; if(game.skipCap !== 0) game.skipLeft--; syncSkipBtn(); if(game.skipPenalty) delta = -1; fxSkipDown(); sfx("whoosh", 0.75); }
+  else { t.foul++; if(game.foulPenalty) delta = -1; fxFoul(game.foulPenalty); sfx("foul", 0.55); }
   if(delta) fxScore(delta);
   t.score += delta;
-  G.judged = (G.judged || 0) + 1;
-  G.lastUndo = snap;
+  game.judged = (game.judged || 0) + 1;
+  game.lastUndo = snap;
   paintUndo();
   hintUndo();
 
@@ -918,8 +957,8 @@ function judge(kind){
   }, 190);
 }
 
-let TE_FINISH = null, TE_TIMER = 0, TE_IV = 0;
-const GATE_TIMERS = [];                        // 落閘過場的 timeout，退出時要取消
+let TE_FINISH: (() => void) | null = null, TE_TIMER = 0, TE_IV = 0;
+const GATE_TIMERS: number[] = [];               // 落閘過場的 timeout，退出時要取消
 
 function resetTurnTimers(){
   clearTimeout(TE_TIMER); clearInterval(TE_IV);
@@ -936,7 +975,7 @@ function clearTurnEnd(){
 }
 
 /* 落閘：重用開場幕布夾埋 → 「時間到！」 → 幕內結算 → 撳繼續才開幕 */
-function slamGate(then){
+function slamGate(then: () => void): void {
   const gate = $("#gate");
   gate.classList.remove("closed","text","settle");
   gate.classList.add("on");
@@ -948,12 +987,12 @@ function slamGate(then){
   TE_TIMER = setTimeout(()=>{ gate.classList.add("text"); }, HIT);
   GATE_TIMERS.push(TE_TIMER);
   GATE_TIMERS.push(setTimeout(()=>{
-    if(!document.getElementById("gate").classList.contains("on")) return;   // 已被清走
+    if(!$("#gate").classList.contains("on")) return;   // 已被清走
     then(); gate.classList.add("settle");
   }, CARD));
 }
 
-function showTurnEnd(team, stats, done){
+function showTurnEnd(team: Team, stats: RoundStats, done: () => void): void {
   if(!G) return;                               // 遊戲已結束／已退出，唔好再畫
   clearTimeout(TE_TIMER); clearInterval(TE_IV);
   TE_FINISH = done;
@@ -977,7 +1016,7 @@ function showTurnEnd(team, stats, done){
   const box = $("#teStats");
   if(box){
     box.hidden = false;
-    const sw = box.querySelector('[data-k="skip"]');
+    const sw = box.querySelector<HTMLElement>('[data-k="skip"]');
     if(sw) sw.hidden = !G.allowSkip;
     paintStats();
   }
@@ -988,16 +1027,16 @@ function showTurnEnd(team, stats, done){
 function paintStats(){
   if(!G || !G.settle) return;
   const S = G.settle;
-  $("#stOk").textContent = S.ok;
-  $("#stFoul").textContent = S.foul;
-  $("#stSkip").textContent = S.skip;
+  $("#stOk").textContent = String(S.ok);
+  $("#stFoul").textContent = String(S.foul);
+  $("#stSkip").textContent = String(S.skip);
   clearInterval(TE_IV); TE_IV = 0;         // 停分數滾動動畫，直接顯示新值
   const sc = $("#teScore");
   sc.classList.toggle("zero", S.score === 0);
   sc.innerHTML = `${fmtScore(S.score)}<em>${isEn()?"pts":"分"}</em>`;
 }
 
-function settleAdjust(kind, d){
+function settleAdjust(kind: "ok" | "skip" | "foul", d: number): void {
   if(!G || !G.settle) return;
   const S = G.settle, base = G.base || {ok:0, skip:0, foul:0, score:0};
   const t = G.teams.find(x=> x.id === S.id);
@@ -1017,8 +1056,11 @@ $("#btnUndo").onclick = ()=>{ if(!undoJudge()) toast(T("沒有可撤回的判定
 $("#btnReport").onclick = ()=> reportProblem("blank-question");
 
 $("#teStats").addEventListener("click", e=>{
-  const b = e.target.closest("button[data-d]");
-  if(b) settleAdjust(b.parentElement.dataset.k, +b.dataset.d);
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-d]");
+  const kind = b?.parentElement?.dataset.k;
+  if(b && (kind === "ok" || kind === "skip" || kind === "foul")) {
+    settleAdjust(kind, Number(b.dataset.d));
+  }
 });
 
 function closeTurnEnd(){
@@ -1041,7 +1083,7 @@ function endTurn(){
   if(!G) return;
   if(G.phase === "ready"){ enterReady(); return; }   // 尚未開始即按下，視為重新整理
   if(G.phase === "interstitial") return;
-  clearInterval(G.timerId);
+  clearInterval(G.timerId ?? undefined);
   G.timerToken++;
   const team = curTeam();
   const base = G.base || { ok:0, skip:0, foul:0, score:0 };
@@ -1056,6 +1098,7 @@ function endTurn(){
                ok: stats.ok, skip: stats.skip, foul: stats.foul, score: stats.score };
   slamGate(()=>{
     showTurnEnd(team, stats, ()=>{
+      if(!G) return;
       G.turn++;
       if(G.turn >= G.rounds){ endGame(); return; }
       enterReady();
@@ -1063,10 +1106,10 @@ function endTurn(){
   });
 }
 
-function endGame(){
+function endGame(): void {
   if(!G) return;
   resetTurnTimers();
-  clearInterval(G.timerId);
+  clearInterval(G.timerId ?? undefined);
   G.timerToken++;
   G.sm.finish();                       // INTERSTITIAL → DONE
   wakeOff();
@@ -1076,9 +1119,7 @@ function endGame(){
   const okTotal = G.teams.reduce((s,t)=>s+t.ok,0);
   $("#rSub").textContent = isEn() ? `${okTotal} correct · ${total} points in total` : `全場答對 ${okTotal} 題 · 總分 ${total}`;
 
-  const topScore = sorted[0].score;
-  const tied = sorted.filter(t=>t.score === topScore).length > 1;
-  let rank = 0, prev = null;
+  let rank = 0, prev: number | null = null;
   const ranked = sorted.map((t,i)=>{
     if(t.score !== prev){ rank = i + 1; prev = t.score; }
     return { ...t, rank };
@@ -1094,7 +1135,7 @@ function endGame(){
           <div class="no">${t.rank}</div>
           <div class="rk-tile"><span class="rk-mark">${ICONS[t.id] || ""}</span></div>
           <div class="nm">${esc(t.name)}
-            <div class="st">${statLine(t, { bold:false, lang:getLang(), skipPenalty: G && G.skipPenalty })}</div>
+            <div class="st">${statLine(t, { bold:false, lang:getLang(), skipPenalty: G?.skipPenalty })}</div>
           </div>
           <div class="pt" data-score="${t.score}">${t.score}</div>
         </div>
@@ -1110,15 +1151,15 @@ function endGame(){
 }
 
 /* ---------- 逐格揭榜 + 舞台聚光燈 ---------- */
-let RES = null, DRUM = null;
+let RES: RevealState | null = null;
 
-function startReveal(ranked){
-  const rows = [...document.querySelectorAll("#rankList .rk")];
+function startReveal(ranked: RankedTeam[]): void {
+  const rows = $$("#rankList .rk");
   if(!rows.length) return;
   const champs = rows.filter(r=>r.dataset.champ === "1");
   RES = { rows, ranked, champs, timers: [], done: false };
   if(REDUCE){ finishReveal(); return; }
-  champs.forEach(r=>{ r.querySelector(".pt").textContent = "0"; });
+  champs.forEach(r=>{ r.querySelector<AppElement>(".pt")!.textContent = "0"; });
 
   const rest = rows.filter(r=>r.dataset.champ !== "1");
   const STEP = 700;
@@ -1136,20 +1177,21 @@ const BUILD_MS = 2200, FLIP_MS = 620;
 
 function chargeBuild(){
   if(!RES || RES.done) return;
-  RES.champs.forEach(r=>r.classList.add("is-champ", "charging"));
+  const reveal = RES;
+  reveal.champs.forEach(r=>r.classList.add("is-champ", "charging"));
   drumRoll(BUILD_MS / 1000);
-  const cards = RES.champs.map(r=>r.querySelector(".front-card")).filter(Boolean);
-  const ramps = [[0, 1, ".12s"], [700, 1.7, ".09s"], [1400, 2.4, ".07s"]];
+  const cards = reveal.champs.map(r=>r.querySelector<AppElement>(".front-card")).filter((c): c is AppElement => !!c);
+  const ramps: Array<[number, number, string]> = [[0, 1, ".12s"], [700, 1.7, ".09s"], [1400, 2.4, ".07s"]];
   ramps.forEach(([ms, amp, dur])=>{
-    RES.timers.push(setTimeout(()=>{
+    reveal.timers.push(setTimeout(()=>{
       cards.forEach(c=>{
-        c.style.setProperty("--amp", amp);
+        c.style.setProperty("--amp", String(amp));
         c.style.animationDuration = dur;
       });
     }, ms));
   });
-  RES.timers.push(setTimeout(()=>{
-    stopDrum();
+  reveal.timers.push(setTimeout(()=>{
+    stopDrumRoll();
     sfx("snare", 0.9);
     flipChamps();
   }, BUILD_MS));
@@ -1158,36 +1200,38 @@ function chargeBuild(){
 /* 反轉揭曉 */
 function flipChamps(){
   if(!RES || RES.done) return;
-  RES.champs.forEach((row,i)=>{
-    RES.timers.push(setTimeout(()=>{
+  const reveal = RES;
+  reveal.champs.forEach((row,i)=>{
+    reveal.timers.push(setTimeout(()=>{
       row.classList.add("flipped");
       sfx("whoosh", 0.45);
-      RES.timers.push(setTimeout(()=>{
+      reveal.timers.push(setTimeout(()=>{
         row.classList.remove("charging");
         row.classList.add("in");
-        const p = row.querySelector(".pt");
-        if(p) countUp(p, +p.dataset.score);
+        const p = row.querySelector<AppElement>(".pt");
+        if(p) countUp(p, Number(p.dataset.score));
         sfx("tick", 0.62);
       }, FLIP_MS - 60));
     }, i * 130));
   });
   burstConfetti();
   bgm("champion", 0.42);
-  RES.timers.push(setTimeout(finishReveal, RES.champs.length * 130 + FLIP_MS + 900));
+  reveal.timers.push(setTimeout(finishReveal, reveal.champs.length * 130 + FLIP_MS + 900));
 }
 
 function finishReveal(){
   if(!RES || RES.done) return;
-  RES.done = true;
-  RES.timers.forEach(clearTimeout); RES.timers = [];
-  stopDrum();
-  RES.champs.forEach(row=>{
+  const reveal = RES;
+  reveal.done = true;
+  reveal.timers.forEach(clearTimeout); reveal.timers = [];
+  stopDrumRoll();
+  reveal.champs.forEach(row=>{
     row.classList.add("is-champ", "flipped", "in");
     row.classList.remove("charging");
-    const p = row.querySelector(".pt");
-    if(p) p.textContent = p.dataset.score;
+    const p = row.querySelector<AppElement>(".pt");
+    if(p) p.textContent = p.dataset.score || "";
   });
-  RES.rows.forEach(r=>r.classList.add("in"));
+  reveal.rows.forEach(r=>r.classList.add("in"));
   burstConfetti();
   if(!isBgmWanted()) bgm("champion", 0.42);   // 已經喺 flip 時起咗就唔重播
   const acts = $("#v-result .result-actions");
@@ -1195,7 +1239,7 @@ function finishReveal(){
 }
 
 function clearReveal(){
-  stopDrum();
+  stopDrumRoll();
   if(!RES) return;
   RES.timers.forEach(clearTimeout);
   RES = null;
@@ -1205,32 +1249,12 @@ function clearReveal(){
   if(box){ box.classList.remove("on"); box.innerHTML = ""; }
 }
 
-/* 密集鼓聲：越掃越急 */
-function drumRoll(dur, from=0.86, to=1.30, vol=0.5){
-  const c = audioCtx(), buf = SFX.drums;
-  if(!c || !buf) return;
-  stopDrum();
-  const src = c.createBufferSource(), g = c.createGain();
-  src.buffer = buf; src.loop = true;
-  src.playbackRate.setValueAtTime(from, c.currentTime);
-  src.playbackRate.linearRampToValueAtTime(to, c.currentTime + dur);
-  g.gain.value = vol;
-  src.connect(g).connect(c.destination);
-  src.start();
-  DRUM = src;
-}
-function stopDrum(){
-  if(!DRUM) return;
-  try{ DRUM.stop(); }catch(e){}
-  DRUM = null;
-}
-
-function countUp(el, to, ms=800){
-  if(REDUCE || !to){ el.textContent = to; return; }
+function countUp(el: HTMLElement, to: number, ms=800): void {
+  if(REDUCE || !to){ el.textContent = String(to); return; }
   const t0 = performance.now();
-  const step = now=>{
+  const step = (now: number): void=>{
     const k = Math.min((now - t0) / ms, 1);
-    el.textContent = Math.round(to * (1 - Math.pow(1 - k, 3)));
+    el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
     if(k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -1238,8 +1262,9 @@ function countUp(el, to, ms=800){
 
 function burstConfetti(){
   if(REDUCE || !RES) return;
+  const reveal = RES;
   const box = $("#confetti"); if(!box) return;
-  const colors = [...new Set(RES.ranked.map(t=>t.color))];
+  const colors = [...new Set(reveal.ranked.map(t=>t.color))];
   box.innerHTML = Array.from({length:54}, (_,i)=>{
     const c = colors[i % colors.length];
     const left = Math.round(Math.random() * 94) + 2;
@@ -1256,39 +1281,39 @@ function burstConfetti(){
 }
 
 /* ================= 事件 ================= */
-function setTeams(n){
+function setTeams(n: number): void {
   cfg.teams = Math.max(2, Math.min(8, Math.round(+n || 2)));
   ensureUniqueAnimals();
   saveCfg(); renderHome();
   const el = $("#teamInput");
   el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
 }
-$("#teamInput").onchange = e=> setTeams(e.target.value);
+$("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
 $("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1);
-function setRounds(n){
+function setRounds(n: number): void {
   cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+n || 2)));
   saveCfg(); renderSetup();
 }
-$("#rpInput").onchange = e=> setRounds(e.target.value);
+$("#rpInput").onchange = e=> setRounds(Number((e.target as HTMLInputElement).value));
 $("#rpMinus").onclick  = ()=> setRounds(cfg.roundsPer - 1);
 $("#rpPlus").onclick   = ()=> setRounds(cfg.roundsPer + 1);
 
-function setSkipCap(n){
+function setSkipCap(n: number): void {
   cfg.skipCap = (Number(n) === 0) ? 0 : Math.max(1, Math.min(10, Math.round(+n || 3)));
   saveCfg(); syncRules();
 }
 $("#scMinus").onclick = ()=> setSkipCap(cfg.skipCap === 0 ? 10 : cfg.skipCap - 1);
 $("#scPlus").onclick  = ()=> setSkipCap(cfg.skipCap >= 10 ? 0 : cfg.skipCap + 1);   // 10 之後 = 無限
 
-$("#secInput").onchange  = e=>{ cfg.sec=Math.max(5,Math.min(600,+e.target.value||60)); saveCfg(); renderSetup(); };
+$("#secInput").onchange  = e=>{ cfg.sec=Math.max(5,Math.min(600,+((e.target as HTMLInputElement).value)||60)); saveCfg(); renderSetup(); };
 $$("#secChips button").forEach(b=>b.onclick = ()=>{
   cfg.sec = +b.dataset.sec; saveCfg(); renderSetup();
   const el = $("#secInput"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
 });
 
 $("#animalCancel").onclick = closeAnimals;
-$("#animalSheet").onclick = e=>{ if(e.target.id === "animalSheet") closeAnimals(); };
+$("#animalSheet").onclick = e=>{ if((e.target as HTMLElement).id === "animalSheet") closeAnimals(); };
 $("#launch").onclick = ()=>{ if(SETUP.busy) skipLaunch(); };
 $("#btnEnter").onclick = startSetup;
 $("#btnStepBack").onclick = ()=>{
@@ -1296,7 +1321,7 @@ $("#btnStepBack").onclick = ()=>{
   else goStep(SETUP.i - 1, -1);
 };
 $("#btnNext").onclick = ()=>{
-  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); pullText(); return; }
+  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); void pullText(); return; }
   if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
 };
 
@@ -1335,8 +1360,8 @@ function isPristine(){
     && G.teams.every(t=>t.score === 0 && !t.ok && !t.skip && !t.foul);
 }
 function backToSetup(){clearTurnEnd();
-  clearInterval(G.timerId);
-  G.timerToken++;
+  clearInterval(G!.timerId ?? undefined);
+  G!.timerToken++;
   G = null;
   $("#readyOverlay").style.display = "none";
   document.body.classList.remove("is-ready");
@@ -1347,10 +1372,10 @@ function backToSetup(){clearTurnEnd();
 
 function doExit(){
   stopBgm();clearTurnEnd();wakeOff();
-  clearInterval(G.timerId);
-  G.timerToken++;
+  clearInterval(G!.timerId ?? undefined);
+  G!.timerToken++;
   G = null;
-  document.querySelector("#readyOverlay").style.display = "none";
+  $("#readyOverlay").style.display = "none";
   document.body.classList.remove("is-ready");
   syncQuitFloat();
   showView("v-home");
@@ -1393,7 +1418,7 @@ function closeExit(){
 
 $("#exitCancel").onclick = closeExit;
 $("#exitConfirm").onclick = ()=>{ closeExit(); doExit(); };
-$("#exitSheet").addEventListener("click", e=>{ if(e.target.id === "exitSheet") closeExit(); });
+$("#exitSheet").addEventListener("click", e=>{ if((e.target as HTMLElement).id === "exitSheet") closeExit(); });
 
 function exitTap(){
   if(gateOn()) return;                         // 落閘／結算過場期間唔接受退出，避免半途拆畫面
@@ -1404,7 +1429,7 @@ function exitTap(){
 $("#btnExit").onclick = exitTap;
 $("#btnQuitFloat").onclick = ()=>{ if(gateOn()) return; askExit(); };
 
-function setPauseIcon(p){
+function setPauseIcon(p: boolean): void {
   const b = $("#btnPause"); if(!b) return;
   b.setAttribute("aria-label", p ? T("繼續") : T("暫停"));
   b.setAttribute("title", p ? T("繼續（Esc）") : T("暫停（Esc）"));
@@ -1427,7 +1452,7 @@ $("#btnPause").onclick = ()=>{
 
 $("#btnBackHome").onclick = ()=>{
   stopBgm(); clearReveal(); wakeOff();
-  if(G){ clearInterval(G.timerId); G.timerToken++; G = null; }   // 清乾淨舊局，唔留 phase:'done' 殘留
+  if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }   // 清乾淨舊局，唔留 phase:'done' 殘留
   showView("v-home"); renderHome();
 };
 
@@ -1441,7 +1466,7 @@ document.addEventListener("keydown", e=>{
   else $("#btnBackHome").click();
 });
 $("#v-result").addEventListener("click", e=>{
-  if(e.target.closest("button")) return;
+  if((e.target as HTMLElement).closest("button")) return;
   if(RES && !RES.done) finishReveal();
 });
 
@@ -1449,7 +1474,7 @@ $("#v-result").addEventListener("click", e=>{
 document.addEventListener("keydown", e=>{
   if(e.repeat) return;
   if(!$("#v-setup").classList.contains("active")) return;
-  if(e.target.tagName === "INPUT" && e.key !== "Enter") return;
+  if((e.target as HTMLElement).tagName === "INPUT" && e.key !== "Enter") return;
   if(e.key === "Enter"){
     e.preventDefault();
     if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
@@ -1461,14 +1486,14 @@ document.addEventListener("keydown", e=>{
 
 
 /* ================= 鍵盤快捷鍵（每部機自己記，唔跟帳號） ================= */
-/* 按鍵常數與純函式由 ./src/keys.js 提供；app.js 只保留 KKEYS 狀態與 UI 編排。 */
-const KKEYS = loadKeys();
-let ACT_BY_CODE = {};
+/* 按鍵常數與純函式由 ./src/keys.ts 提供；此處只保留 KKEYS 狀態與 UI 編排。 */
+const KKEYS: KeyBindings = loadKeys();
+let ACT_BY_CODE: Partial<Record<string, KeyAction>> = {};
 function applyKeys(){
   ACT_BY_CODE = {};
   for(const k of KEY_ORDER) ACT_BY_CODE[KKEYS[k]] = k;
 
-  const t = (sel, txt) => { const el = $(sel); if(el) el.setAttribute("title", txt); };
+  const t = (sel: string, txt: string): void => { const el = $(sel); if(el) el.setAttribute("title", txt); };
   t(".key-foul", `${T("犯規")} (${keyLabel(KKEYS.foul)})`);
   t(".key-pass", `${T("跳過")} (${keyLabel(KKEYS.skip)})`);
   t(".key-ok",   `${T("正確")} (${keyLabel(KKEYS.ok)})`);
@@ -1479,7 +1504,7 @@ function applyKeys(){
 }
 
 /* 第 6 步：鍵盤快捷鍵（直接列在步驟內，唔用面板） */
-let KEY_LISTEN = null;
+let KEY_LISTEN: KeyAction | null = null;
 function renderKeyRows(){
   const box = $("#keyRows"); if(!box) return;
   box.innerHTML = KEY_ORDER.map(k => `
@@ -1495,8 +1520,9 @@ if($("#keysReset")) $("#keysReset").onclick = ()=>{
   KEY_LISTEN = null; saveKeys(KKEYS); renderKeyRows(); applyKeys();
 };
 if($("#keyRows")) $("#keyRows").addEventListener("click", e=>{
-  const b = e.target.closest(".key-chip"); if(!b) return;
-  KEY_LISTEN = b.dataset.k; renderKeyRows();
+  const b = (e.target as HTMLElement).closest<AppElement>(".key-chip"); if(!b) return;
+  KEY_LISTEN = KEY_ORDER.find((key)=>key === b.dataset.k) ?? null;
+  renderKeyRows();
 });
 /* 監聽新鍵：capture 階段，唔會被遊戲嘅判定 handler 搶走 */
 document.addEventListener("keydown", e=>{
@@ -1518,7 +1544,7 @@ document.addEventListener("keydown", e=>{
 document.addEventListener("keydown", e=>{
   if(e.repeat) return;                       // 長按唔連發
   if(!$("#v-play").classList.contains("active")) return;
-  if(["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+  if(["INPUT","TEXTAREA"].includes(document.activeElement?.tagName ?? "")) return;
   if(!G) return;
   const a = ACT_BY_CODE[codeOf(e)];
   if(a === "ok"){
@@ -1549,7 +1575,7 @@ document.addEventListener("keydown", e=>{
 /* 同一個掣 260ms 內只認一次：擋連按、擋 iPad 雙擊縮放；判定掣有自己嘅聲，唔加 click */
 const TAP_GAP = 260;
 document.addEventListener("click", e=>{
-  const b = e.target.closest("button, a");
+  const b = (e.target as HTMLElement).closest<AppElement>("button, a");
   if(!b) return;
   const now = performance.now();
   if(b.__tapAt && now - b.__tapAt < TAP_GAP){
@@ -1559,21 +1585,21 @@ document.addEventListener("click", e=>{
   b.__tapAt = now;
 }, true);
 document.addEventListener("pointerdown", e=>{
-  const b = e.target.closest("button, a");
+  const b = (e.target as HTMLElement).closest<AppElement>("button, a");
   if(!b || b.disabled || b.matches("[data-judge]")) return;
   sfx("tap", 0.5);
 }, true);
 
 /* ================= 啟動 ================= */
 /* 無法連接時每 15 秒自動重試，無需手動操作 */
-setInterval(()=>{ if(!REMOTE.ok && !G) pullText(); }, 15000);
+setInterval(()=>{ if(!REMOTE.ok && !G) void pullText(); }, 15000);
 
 /* 返回 App 或切換回前景時自動重新載入題目，無需重新開啟 */
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && !G && document.body.dataset.view === "home") pullText();
+  if(!document.hidden && !G && document.body.dataset.view === "home") void pullText();
 });
 window.addEventListener("focus", ()=>{
-  if(!G && document.body.dataset.view === "home") pullText();
+  if(!G && document.body.dataset.view === "home") void pullText();
 });
 
 applyKeys();          // 鍵位提示：開機就按已存設定寫入
@@ -1595,7 +1621,7 @@ function renderIdentity(){
     const btn = document.createElement("button");
     btn.type = "button"; btn.textContent = T("登出");
     btn.onclick = async ()=>{
-      try{ await fetch("/api/logout", { method:"POST", headers:{ authorization:"Bearer " + TOKEN() } }); }catch(_){}
+      try{ await logout(TOKEN()); }catch(_){}
       clearToken();
       location.href = "/";
     };
@@ -1608,30 +1634,31 @@ function renderIdentity(){
 
 async function boot(){
   if(URL_BANK){                                  // 公開連結：直接玩嗰份，唔理登入
-    renderIdentity(); pullText(); return;
+    renderIdentity(); await pullText(); return;
   }
   const tok = TOKEN();
   if(tok){
     try{
-      const r = await fetch("/api/me", { cache:"no-store", headers:{ authorization:"Bearer " + tok } });
-      if(r.ok){
-        const d = await r.json();
-        ME = d;
-        if(d.bank && d.bank.slug) BANK = d.bank.slug;
-      }else{
+      const d = await fetchCurrentUser(tok);
+      ME = d;
+      if(d.bank && d.bank.slug) BANK = d.bank.slug;
+    }catch(error){
+      if(error instanceof ApiError){
         clearToken();   // 過期／失效
       }
-    }catch(_){}
+    }
   }
   renderIdentity();
-  pullText();
+  await pullText();
 }
 
 document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
 if(btnLang) btnLang.textContent = isEn() ? "中文" : "English";
 renderHome();
-boot();
+void boot().catch((error: unknown) => {
+  console.error("Unable to initialize app", error);
+});
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},
