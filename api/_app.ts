@@ -114,8 +114,9 @@ async function requestJson(req: VercelRequest): Promise<unknown> {
     if (typeof parsed === "string") {
       return parsed ? JSON.parse(parsed) : {};
     }
-    if (Buffer.isBuffer(parsed)) {
-      const text = parsed.toString("utf8");
+    const parsedBuffer = Buffer.isBuffer(parsed) ? parsed : null;
+    if (parsedBuffer) {
+      const text = parsedBuffer.toString("utf8");
       return text ? JSON.parse(text) : {};
     }
     return parsed;

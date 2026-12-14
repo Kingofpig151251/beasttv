@@ -35,9 +35,9 @@ const DIAG: DiagEntry[] = [];
 /**
  * 記錄一筆出題診斷。
  */
-export function diagPush(text: unknown, el: HTMLElement | null, ctx: DiagContext = {}): void {
+export function diagPush(text: string | null, el: HTMLElement | null, ctx: DiagContext = {}): void {
   try {
-    const value = String(text ?? "");
+    const value = text ?? "";
     const card = el?.parentElement;
     const cs = el && typeof getComputedStyle !== "undefined" ? getComputedStyle(el) : null;
     DIAG.push({

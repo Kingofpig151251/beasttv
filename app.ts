@@ -1705,7 +1705,7 @@ async function initializeApp(): Promise<void> {
     console.error("Unable to initialize app", error);
   }
 }
-void initializeApp();
+void initializeApp(); // NOSONAR - Top-level await is unsupported by the ES2020 build target.
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},
