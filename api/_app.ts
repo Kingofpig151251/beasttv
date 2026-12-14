@@ -108,25 +108,29 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value) && !Buffer.isBuffer(value);
 }
 
+function parseJsonText(text: string): unknown {
+  return text ? JSON.parse(text) : {};
+}
+
+function parseRequestBody(body: unknown): unknown {
+  if (typeof body === "string") {
+    return parseJsonText(body);
+  }
+  if (Buffer.isBuffer(body)) {
+    return parseJsonText(new TextDecoder("utf-8").decode(body));
+  }
+  return body;
+}
+
 async function requestJson(req: VercelRequest): Promise<unknown> {
-  const parsed: unknown = req.body;
-  if (parsed !== undefined) {
-    if (typeof parsed === "string") {
-      return parsed ? JSON.parse(parsed) : {};
-    }
-    const parsedBuffer = Buffer.isBuffer(parsed) ? parsed : null;
-    if (parsedBuffer) {
-      const text = parsedBuffer.toString("utf8");
-      return text ? JSON.parse(text) : {};
-    }
-    return parsed;
+  if (req.body !== undefined) {
+    return parseRequestBody(req.body);
   }
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
-  const text = Buffer.concat(chunks).toString("utf8");
-  return text ? JSON.parse(text) : {};
+  return parseJsonText(new TextDecoder("utf-8").decode(Buffer.concat(chunks)));
 }
 
 async function requestBody(req: VercelRequest): Promise<JsonObject> {
