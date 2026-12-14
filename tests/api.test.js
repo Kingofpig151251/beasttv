@@ -4,9 +4,15 @@ import assert from "node:assert/strict";
 import { ApiError, bankApiUrl, fetchBankText, fetchCurrentUser, submitReport } from "../src/api.ts";
 
 describe("API client", () => {
-  test("adds the bank slug without losing existing query parameters", () => {
-    assert.equal(bankApiUrl("/api/text", "my bank"), "/api/text?b=my%20bank");
-    assert.equal(bankApiUrl("/api/text?lang=en", "default"), "/api/text?lang=en&b=default");
+  test("builds a same-origin URL for a valid bank slug", () => {
+    assert.equal(bankApiUrl("my-bank"), "/api/text?b=my-bank");
+    assert.equal(bankApiUrl("default"), "/api/text?b=default");
+  });
+
+  test("rejects bank values that are not valid slugs", () => {
+    assert.throws(() => bankApiUrl("//evil.example"), TypeError);
+    assert.throws(() => bankApiUrl("bank?next=evil"), TypeError);
+    assert.throws(() => bankApiUrl("x"), TypeError);
   });
 
   test("loads text using the encoded bank URL and no-store caching", async () => {
@@ -17,8 +23,8 @@ describe("API client", () => {
       return { ok: true, json: async () => ({ text: "question" }) };
     };
     try {
-      assert.deepEqual(await fetchBankText("party one"), { text: "question" });
-      assert.equal(request.url, "/api/text?b=party%20one");
+      assert.deepEqual(await fetchBankText("party-one"), { text: "question" });
+      assert.equal(request.url, "/api/text?b=party-one");
       assert.equal(request.options.cache, "no-store");
     } finally {
       globalThis.fetch = originalFetch;

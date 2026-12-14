@@ -48,6 +48,12 @@ let BGM: AudioBufferSourceNode | null = null;
 let DRUM_ROLL: AudioBufferSourceNode | null = null;
 let BGM_WANT: { name: string; vol: number } | null = null;
 
+function resumeAudioContext(context: AudioContext): void {
+  void context.resume().catch((error: unknown) => {
+    console.warn("Unable to resume audio context", error);
+  });
+}
+
 type AudioContextHost = typeof globalThis & {
   AudioContext?: typeof AudioContext;
   webkitAudioContext?: typeof AudioContext;
@@ -61,7 +67,7 @@ export function audioCtx(): AudioContext | null {
   const C = W.AudioContext || W.webkitAudioContext;
   if (!C) return null;
   if (!AC) AC = new C();
-  if (AC.state === "suspended") AC.resume();
+  if (AC.state === "suspended") resumeAudioContext(AC);
   return AC;
 }
 
@@ -206,8 +212,7 @@ export function isBgmWanted(): boolean {
  */
 export function resumeBgmIfNeeded(): void {
   if (!BGM_WANT) return;
-  const c = audioCtx();
-  if (c && c.state === "suspended") c.resume();
+  audioCtx();
   if (!BGM) startBgm();
 }
 

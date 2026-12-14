@@ -33,7 +33,7 @@ jobs:
           cache: npm
 
       - name: 3. 安裝前端依賴
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: 4. 安裝 Python
         uses: actions/setup-python@v5

@@ -45,6 +45,28 @@ describe("audio-ui：wakeOn / wakeOff", () => {
     assert.equal(releases, 1);
   });
 
+  test("wakeOff reports a rejected release without leaving an unhandled promise", async () => {
+    const originalWarn = console.warn;
+    let warnings = 0;
+    globalThis.navigator = {
+      wakeLock: {
+        request: async () => ({
+          addEventListener() {},
+          release: async () => { throw new Error("release failed"); },
+        }),
+      },
+    };
+    console.warn = () => { warnings++; };
+    try {
+      await wakeOn();
+      wakeOff();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      assert.equal(warnings, 1);
+    } finally {
+      console.warn = originalWarn;
+    }
+  });
+
   test("wakeLock.request 拒絕時靜默降級", async () => {
     globalThis.navigator = {
       wakeLock: { request: async () => { throw new Error("denied"); } }

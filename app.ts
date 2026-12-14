@@ -531,7 +531,7 @@ function launchGame(){
 installWakeVisibility(() => (typeof G !== "undefined" ? G : null));
 
 function startGame(){
-  wakeOn();
+  void wakeOn();
   stopBgm();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; }   // 清除上一局殘留的計時器
   const names = Array.from({length:cfg.teams},(_,i)=> teamName(i));
@@ -653,9 +653,15 @@ function hideReady(){
 
 /* 音效由 ./src/sfx.ts 提供。
    visibilitychange 的 BGM resume 邏輯也已搬進模組，此處不再碰私有狀態。 */
-loadSfx(SFX_CORE);                                    // 判定四聲即刻備好（唔需要手勢都 decode 得）
-document.addEventListener("pointerdown", ()=>loadSfx(SFX_REST), {once:true});
-document.addEventListener("keydown", ()=>loadSfx(SFX_REST), {once:true});
+function preloadSfx(keys: readonly string[]): void {
+  void loadSfx(keys).catch((error: unknown) => {
+    console.warn("Unable to preload audio", error);
+  });
+}
+
+preloadSfx(SFX_CORE);                                 // 判定四聲即刻備好（唔需要手勢都 decode 得）
+document.addEventListener("pointerdown", ()=>preloadSfx(SFX_REST), {once:true});
+document.addEventListener("keydown", ()=>preloadSfx(SFX_REST), {once:true});
 
 /* 按「準備好」→ 獨立倒數過場（3、2、1、開始）→ 出題兼起錶 */
 const REDUCE = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -759,8 +765,8 @@ function fitWord(): void {
   const el=$("#pText"), card=el.parentElement;
   if(!card) return;
   const cs=getComputedStyle(card);
-  const padW=(parseFloat(cs.paddingLeft)||0)+(parseFloat(cs.paddingRight)||0);
-  const padH=(parseFloat(cs.paddingTop)||0)+(parseFloat(cs.paddingBottom)||0);
+  const padW=(Number.parseFloat(cs.paddingLeft)||0)+(Number.parseFloat(cs.paddingRight)||0);
+  const padH=(Number.parseFloat(cs.paddingTop)||0)+(Number.parseFloat(cs.paddingBottom)||0);
   // 用真正可用寬度（扣 padding），否則手機直向會算出過大、文字被切
   // ⚠️ 唔可以用 el.clientWidth：#pText 係 flex 子項（shrink-to-fit），clientWidth 等於內容寬，
   // 自己比自己永遠通過 → 字級只受高度限制，長題目會超出卡片被裁走（睇落似「冇題目」）。
@@ -1315,7 +1321,7 @@ $("#btnStepBack").onclick = ()=>{
   else goStep(SETUP.i - 1, -1);
 };
 $("#btnNext").onclick = ()=>{
-  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); pullText(); return; }
+  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); void pullText(); return; }
   if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
 };
 
@@ -1586,14 +1592,14 @@ document.addEventListener("pointerdown", e=>{
 
 /* ================= 啟動 ================= */
 /* 無法連接時每 15 秒自動重試，無需手動操作 */
-setInterval(()=>{ if(!REMOTE.ok && !G) pullText(); }, 15000);
+setInterval(()=>{ if(!REMOTE.ok && !G) void pullText(); }, 15000);
 
 /* 返回 App 或切換回前景時自動重新載入題目，無需重新開啟 */
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && !G && document.body.dataset.view === "home") pullText();
+  if(!document.hidden && !G && document.body.dataset.view === "home") void pullText();
 });
 window.addEventListener("focus", ()=>{
-  if(!G && document.body.dataset.view === "home") pullText();
+  if(!G && document.body.dataset.view === "home") void pullText();
 });
 
 applyKeys();          // 鍵位提示：開機就按已存設定寫入
@@ -1628,7 +1634,7 @@ function renderIdentity(){
 
 async function boot(){
   if(URL_BANK){                                  // 公開連結：直接玩嗰份，唔理登入
-    renderIdentity(); pullText(); return;
+    renderIdentity(); await pullText(); return;
   }
   const tok = TOKEN();
   if(tok){
@@ -1643,14 +1649,16 @@ async function boot(){
     }
   }
   renderIdentity();
-  pullText();
+  await pullText();
 }
 
 document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
 if(btnLang) btnLang.textContent = isEn() ? "中文" : "English";
 renderHome();
-boot();
+void boot().catch((error: unknown) => {
+  console.error("Unable to initialize app", error);
+});
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},

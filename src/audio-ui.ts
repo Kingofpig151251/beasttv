@@ -29,7 +29,13 @@ export async function wakeOn(): Promise<void> {
 /** 釋放螢幕常亮。 */
 export function wakeOff(): void {
   if (!WAKE) return;
-  try { WAKE.release(); } catch (_e) {}
+  try {
+    void WAKE.release().catch((error: unknown) => {
+      console.warn("Unable to release screen wake lock", error);
+    });
+  } catch (error) {
+    console.warn("Unable to release screen wake lock", error);
+  }
   WAKE = null;
 }
 
@@ -43,7 +49,7 @@ export function installWakeVisibility(getGame: () => { phase?: string } | null):
     if (document.visibilityState !== "visible") return;
     const G = typeof getGame === "function" ? getGame() : null;
     if (G && (G.phase === "running" || G.phase === "ready" || G.phase === "countdown")) {
-      wakeOn();
+      void wakeOn();
     }
   });
 }

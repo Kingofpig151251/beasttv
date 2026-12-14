@@ -16,12 +16,15 @@ export class ApiError extends Error {
   }
 }
 
-export function bankApiUrl(path: string, bank: string): string {
-  return path + (path.includes("?") ? "&" : "?") + "b=" + encodeURIComponent(bank);
+const BANK_SLUG_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/i;
+
+export function bankApiUrl(bank: string): string {
+  if (!BANK_SLUG_PATTERN.test(bank)) throw new TypeError("Invalid bank slug");
+  return "/api/text?b=" + encodeURIComponent(bank);
 }
 
 export async function fetchBankText(bank: string): Promise<BankTextResponse> {
-  const response = await fetch(bankApiUrl("/api/text", bank), { cache: "no-store" });
+  const response = await fetch(bankApiUrl(bank), { cache: "no-store" });
   if (!response.ok) throw new ApiError(response.status);
   return response.json();
 }
