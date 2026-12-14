@@ -6,13 +6,15 @@
   "installCommand": "npm install --no-audit --no-fund",
   "cleanUrls": true,
   "functions": {
-    "api/[...path].py": {
+    "api/[...path].ts": {
       "memory": 1024,
-      "maxDuration": 10
+      "maxDuration": 10,
+      "includeFiles": "samples/**"
     },
-    "api/index.py": {
+    "api/index.ts": {
       "memory": 1024,
-      "maxDuration": 10
+      "maxDuration": 10,
+      "includeFiles": "samples/**"
     }
   },
   "headers": [

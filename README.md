@@ -155,25 +155,26 @@ PUT  /api/text      整份取代（開放寫入，/edit 用）
 
 ## 開發：smoke test
 
-前端質量檢查（Node.js 22、Python 3.12）：
+質量檢查（Node.js 22）：
 
 ```bash
 npm ci
 npm run check
 ```
 
-`check` 會依序執行行為測試、`app.ts` 與 `src/` TypeScript ESLint、HTML／站內連結檢查、嚴格 TypeScript 型別檢查及 Vite production build。
-GitHub Actions 會在 push／pull request 自動執行相同檢查及瀏覽器冒煙測試。
+`check` 會依序執行行為與 API integration tests、TypeScript／Node ESLint、HTML／站內連結檢查、前端與 API 型別檢查及 Vite production build。API integration tests 只會在提供本機隔離 PostgreSQL 的 `TEST_DATABASE_URL` 時執行。
+GitHub Actions 會啟動隔離 PostgreSQL，並在 push／pull request 自動執行完整檢查及瀏覽器冒煙測試。
 
 瀏覽器冒煙測試會開啟剛建置的 `dist/`，確認 production bundle 的實際主流程：
 
 ```bash
 npm run build
-python3 tests/ci/smoke.py                        # 首頁→設定→準備→遊戲
-python3 tests/ci/smoke.py --headed --slow-mo 100 # 可視化除錯
+npm run check:smoke                       # 首頁→設定→準備→遊戲
+npm run check:smoke -- --headed             # 可視化除錯
+npm run preview:result                     # 結果頁 8 種螢幕尺寸零捲動檢查
 ```
 
-需安裝 Playwright 與 Chromium（`python -m pip install playwright`、`python -m playwright install chromium`）。API 由 smoke server 打樁，**不會連 production 題庫**。
+首次執行前安裝 Chromium：`npx playwright install chromium`。API 由 smoke server 打樁，**不會連 production 題庫**。`npm run test:smoke` 會再測完整一局至結果頁；`npm run test:edge` 會執行暫停、撤回、限時邊界、鍵位及其他遊戲邊界情境。
 
 ## 安裝成 App（PWA）
 
@@ -218,7 +219,7 @@ python3 tests/ci/smoke.py --headed --slow-mo 100 # 可視化除錯
 
 ## 檔案
 
-前端由 TypeScript 模組與 Vite 建置；FastAPI 後端及既有 API／PWA URL 契約保持不變。
+前端、Vercel API 與開發／測試工具均使用 Node.js／TypeScript；PostgreSQL schema、API 與認證格式保持相容。
 
 ```
 index.html    15KB   全部畫面結構（含內嵌 SVG 圖示）＋兩段極短 inline script（js class、SW 註冊）
@@ -230,10 +231,13 @@ package.json          test／lint／typecheck／build／check 命令
 sw.js                Service Worker（CACHE 版號改動即換快取）
 edit.html           獨立 utility screen（設定頁：標題／副標題／題目，一個 textarea + 自動儲存），不載 styles.css、自帶 inline `<style>`，與主持台分工互不依賴
 credits.html        獨立 utility screen（版權與素材鳴謝，唯一維護點），同上自帶 inline `<style>`
-api/_app.py         Vercel 後端（FastAPI + Postgres）
-api/[...path].py    路由入口
+api/_app.ts         Vercel 後端（Node.js + Postgres）
+api/[...path].ts    API 路由入口
+api/index.ts        API 根路徑入口
 vercel.json         rewrites、function 設定
-tests/ci/smoke.py   production build 的瀏覽器主流程
+tests/ci/           Node.js 靜態檢查、build server、Playwright smoke
+tests/edge.js       Playwright 遊戲邊界情境
+scripts/bank.js     Node.js 題庫管理工具
 tests/*.test.js     API、遊戲狀態、回合、音效、儲存等回歸測試
 art/team/*.webp     八個隊伍圖示
 samples/            seed 題庫
@@ -268,7 +272,7 @@ hb3（最後 10 秒心跳，升調 5× ＋ 6dB）            CC BY 3.0（需署�
 
 - Vercel 專案 `bigtv` 已連 GitHub：push 上 `main` 自動部署 production
 - 環境變數：`DATABASE_URL`（Neon Postgres，Marketplace 自動注入）
-- 本地：`python3 tests/mock_sync_server.py` → <http://127.0.0.1:8899>
+- 本地 mock API：`npm run mock` → <http://127.0.0.1:8899>
 
 ## 注意／已知取捨
 
@@ -297,9 +301,9 @@ API：`POST /api/signup`、`POST /api/login`、`POST /api/logout`、`GET /api/me
 ### 管理工具（你自己用）
 
 ```bash
-python3 scripts/bank.py list          # 睇所有題庫（slug、字數、有冇擁有者）
-python3 scripts/bank.py text <slug>   # 印出內容
-python3 scripts/bank.py rm <slug>     # 刪
+node scripts/bank.js list          # 睇所有題庫（slug、字數、有冇擁有者）
+node scripts/bank.js text <slug>   # 印出內容
+node scripts/bank.js rm <slug>     # 刪除資料庫中的題庫記錄
 ```
 
 ## 語言（中文／English）
@@ -361,7 +365,7 @@ MIT 只覆蓋程式碼，**不代表 `sfx/` 變成 MIT**。素材逐項來源、
   `sfx/snare.mp3` 為 OpenGameArt《An interesting snare drum sound》（CC0 1.0）。
 - **冠軍 BGM**：`sfx/champion.mp3` 為 Kevin MacLeod《Celebration》節錄（[incompetech.com](https://incompetech.com)），
   以 **CC BY 4.0** 授權使用，已按授權要求在此署名；16.7 秒（8 小節，114.8 BPM）經交叉淡化做成無縫 loop。
-- **依賴**：見 `requirements.txt`（FastAPI、psycopg 等），各自依原授權（MIT / BSD / Apache-2.0）。
+- **依賴**：Node.js runtime dependency 列於 `package.json`；API 使用 Node PostgreSQL client，測試與開發工具列於 devDependencies。
 
 **Built with Hermes & OpenCode**
 
