@@ -1,7 +1,7 @@
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { diagPush, getDiag, getDiagLog, clearDiag } from "../src/diag.js";
+import { diagPush, getDiag, getDiagLog, clearDiag } from "../src/diag.ts";
 
 function makeEl({ sw = 10, sh = 20, cw = 100, ch = 200, mw = "", fs = "16px", op = "1", vis = "visible" } = {}) {
   return {

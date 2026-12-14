@@ -16,7 +16,7 @@ import vm from "node:vm";
 
 import { runnableAppCode, injectedGlobals, legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.js");
+const APP_JS = resolve(HERE, "..", "app.ts");
 const noop = () => {};
 
 // ── 原 app.js 的音效常數（基準）────────────────────────────
@@ -123,7 +123,7 @@ before(() => {
   };
 });
 
-const mod = await import("../src/sfx.js");
+const mod = await import("../src/sfx.ts");
 
 // ── 假的 AudioContext ──────────────────────────────────────
 function makeFakeAudio() {
@@ -142,7 +142,11 @@ function makeFakeAudio() {
       this.loop = false;
       this.loopStart = 0;
       this.loopEnd = 0;
-      this.playbackRate = { value: 1 };
+      this.playbackRate = {
+        value: 1,
+        setValueAtTime(value) { this.value = value; },
+        linearRampToValueAtTime(value) { this.value = value; },
+      };
       this.onended = null;
       this._src = state;
     }
@@ -267,6 +271,31 @@ describe("sfx", () => {
   test("buffer 未就緒時回 false（不拋錯）", () => {
     globalThis.window = { AudioContext: makeFakeAudio().FakeCtx };
     assert.equal(mod.sfx("不存在的音效"), false);
+  });
+
+  describe("drumRoll", () => {
+    test("plays the drums buffer on a loop and can be stopped", async () => {
+      globalThis.window = { AudioContext: makeFakeAudio().FakeCtx };
+      await mod.loadSfx(["drums"]);
+      const ctx = mod.audioCtx();
+      assert.ok(ctx);
+      const sources = [];
+      const createSource = ctx.createBufferSource.bind(ctx);
+      ctx.createBufferSource = () => {
+        const source = createSource();
+        sources.push(source);
+        return source;
+      };
+      mod.drumRoll(2);
+      assert.equal(sources.length, 1);
+      assert.equal(sources[0].loop, true);
+      assert.equal(sources[0].playbackRate.value, 1.3);
+      let stopped = 0;
+      sources[0].stop = () => { stopped += 1; };
+      mod.stopDrumRoll();
+      assert.equal(stopped, 1);
+      assert.doesNotThrow(() => mod.stopDrumRoll());
+    });
   });
 
   test("buffer 就緒後回 true", async () => {

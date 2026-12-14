@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""本機靜態伺服器（CI 冒煙測試用，只用 Python 標準庫）。
+"""Production build 靜態伺服器（CI 冒煙測試用，只用 Python 標準庫）。
 
-- 由 repo root 供應靜態檔（index.html、styles.css、app.js、art/、sfx/…）
+- 由 dist/ 供應 Vite build 產物（hash JS/CSS、PWA assets、art/、sfx/…）
 - 模擬 Vercel cleanUrls：/edit → edit.html、/credits → credits.html
 - 模擬 /api/text，回一份固定題目，令首頁永遠有題可玩（唔會碰正式題庫）
 - 其他 /api/* 回 200 空 JSON，避免測試被 404／console error 干擾
@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+DIST = ROOT / "dist"
 
 SAMPLE_TEXT = "熱帶雨林\n雪櫃\n太空站\n珍珠奶茶\n"
 
@@ -34,7 +35,9 @@ class CIHandler(SimpleHTTPRequestHandler):
     """SimpleHTTPRequestHandler ＋ 兩個小約定：cleanUrls 與 /api 打樁。"""
 
     def __init__(self, *args, **kwargs):
-        super().__init__(*args, directory=str(ROOT), **kwargs)
+        if not DIST.is_dir():
+            raise RuntimeError("dist/ 不存在；請先執行 npm run build")
+        super().__init__(*args, directory=str(DIST), **kwargs)
 
     # 測試 log 唔想被每個請求洗版
     def log_message(self, fmt, *args):
@@ -53,7 +56,7 @@ class CIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/" or Path(path).suffix:
             return
-        candidate = ROOT / (path.lstrip("/") + ".html")
+        candidate = DIST / (path.lstrip("/") + ".html")
         if candidate.is_file():
             self.path = path + ".html"
 
@@ -86,7 +89,7 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8000)
     args = ap.parse_args()
     httpd = start_server(args.port)
-    print(f"serving {ROOT} at http://127.0.0.1:{httpd.server_address[1]}/", flush=True)
+    print(f"serving {DIST} at http://127.0.0.1:{httpd.server_address[1]}/", flush=True)
     try:
         while True:
             threading.Event().wait(3600)

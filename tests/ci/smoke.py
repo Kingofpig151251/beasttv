@@ -2,12 +2,12 @@
 """百獸台冒煙測試（CI 用，Python + Playwright Chromium）。
 
 流程：
-  1. 首頁：標題、`開始` 按鈕存在、無 console error、無失敗請求
+  1. 從 Vite dist/ 載入 production build：首頁、按鈕、無 console error、無失敗請求
   2. 六步設定：逐歩按「繼續」，最後一步顯示「開始遊戲」
   3. 開始遊戲 → 準備好 → 倒數完 → 出題畫面（題目非空）
 
 本機先跑 `pip install playwright && python -m playwright install chromium`。
-伺服器由 tests/ci/serve.py 即場起（cleanUrls ＋ /api/text 打樁），唔會連正式題庫。
+伺服器由 tests/ci/serve.py 即場起（dist/、cleanUrls ＋ /api/text 打樁），唔會連正式題庫。
 
 用法：
     python tests/ci/smoke.py
@@ -45,7 +45,7 @@ def wait_step(page: Page, idx: int, timeout: float = 10_000) -> None:
 
 
 def tap(page: Page, selector: str) -> None:
-    """app.js 有 260ms 同一個掣的輸入防抖，按完要等過防抖窗口再按同一個掣。"""
+    """app.ts 有 260ms 同一個掣的輸入防抖，按完要等過防抖窗口再按同一個掣。"""
     page.locator(selector).click()
     page.wait_for_timeout(350)
 

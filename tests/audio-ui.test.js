@@ -1,7 +1,7 @@
 import { test, describe, beforeEach, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { wakeOn, wakeOff, installWakeVisibility } from "../src/audio-ui.js";
+import { wakeOn, wakeOff, installWakeVisibility } from "../src/audio-ui.ts";
 
 describe("audio-ui：wakeOn / wakeOff", () => {
   let origNavigator;

@@ -24,27 +24,30 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 import vm from "node:vm";
+import ts from "typescript";
 
-import { esc, fmtScore, statLine } from "../../src/format.js";
-import { State, GameStateMachine, StateError } from "../../src/state.js";
-import { $, $$ } from "../../src/dom.js";
-import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "../../src/i18n.js";
+import { esc, fmtScore, statLine } from "../../src/format.ts";
+import { State, GameStateMachine, StateError } from "../../src/state.ts";
+import { $ as queryElement, $$ as queryElements } from "../../src/dom.ts";
+import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "../../src/i18n.ts";
 import {
-  loadSfx, sfx, bgm, stopBgm,
+  loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm,
   SFX_CORE, SFX_REST, isBgmWanted,
-} from "../../src/sfx.js";
+} from "../../src/sfx.ts";
 import {
   KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf,
-} from "../../src/keys.js";
+} from "../../src/keys.ts";
 import {
   KEYS as STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport,
-} from "../../src/storage.js";
-import { wakeOn, wakeOff, installWakeVisibility } from "../../src/audio-ui.js";
-import { diagPush, getDiag, getDiagLog } from "../../src/diag.js";
+} from "../../src/storage.ts";
+import { wakeOn, wakeOff, installWakeVisibility } from "../../src/audio-ui.ts";
+import { diagPush, getDiag, getDiagLog } from "../../src/diag.ts";
+import { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport } from "../../src/api.ts";
+import { createGame, drawQuestion, currentTeam } from "../../src/game.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..", "..");
-export const APP_JS = resolve(ROOT, "app.js");
+export const APP_TS = resolve(ROOT, "app.ts");
 
 /**
  * 需在「沙箱內」重新定義的函式，而不是直接注入模組函式。
@@ -56,26 +59,28 @@ export const APP_JS = resolve(ROOT, "app.js");
  * 編譯的，`document` 自然指向沙箱。這裡用等價的字串在沙箱內重建。
  */
 const SANDBOX_DEFS = Object.freeze({
-  "$": `(sel, root) => (root || document).querySelector(sel)`,
-  "$$": `(sel, root) => Array.from((root || document).querySelectorAll(sel))`,
+  "queryElement": `(sel, root) => (root || document).querySelector(sel)`,
+  "queryElements": `(sel, root) => Array.from((root || document).querySelectorAll(sel))`,
 });
 
-/** import 規格 → 要注入沙箱的函式對照（$ / $$ 不走這條，見 SANDBOX_DEFS） */
+/** import 規格 → 要注入沙箱的函式對照（DOM selectors are sandbox-local） */
 const IMPORT_BINDINGS = Object.freeze({
-  "./src/format.js": { esc, fmtScore, statLine },
-  "./src/state.js": { State, GameStateMachine, StateError },
-  "./src/dom.js": { $: null, $$: null }, // 佔位，實際由 SANDBOX_DEFS 產生
-  "./src/sfx.js": { loadSfx, sfx, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted },
-  "./src/i18n.js": { getLang, setLang: setI18nLang, isEn, T, translateTree },
-  "./src/keys.js": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
-  "./src/storage.js": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport },
-  "./src/audio-ui.js": { wakeOn, wakeOff, installWakeVisibility },
-  "./src/diag.js": { diagPush, getDiag, getDiagLog },
+  "./src/format.ts": { esc, fmtScore, statLine },
+  "./src/state.ts": { State, GameStateMachine, StateError },
+  "./src/dom.ts": { $: null, $$: null }, // 佔位，實際由 SANDBOX_DEFS 產生
+  "./src/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted },
+  "./src/i18n.ts": { getLang, setLang: setI18nLang, isEn, T, translateTree },
+  "./src/keys.ts": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
+  "./src/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport },
+  "./src/audio-ui.ts": { wakeOn, wakeOff, installWakeVisibility },
+  "./src/diag.ts": { diagPush, getDiag, getDiagLog },
+  "./src/api.ts": { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport },
+  "./src/game.ts": { createGame, drawQuestion, currentTeam },
 });
 
 /** 取出 app.js 源碼（含 import），供需要自行解析的測試使用 */
 export function readAppSource() {
-  return readFileSync(APP_JS, "utf8");
+  return readFileSync(APP_TS, "utf8");
 }
 
 /**
@@ -103,7 +108,12 @@ export function legacyAppCode() {
  * @returns {{ code: string, injected: Record<string, Function> }}
  */
 export function prepareAppCode() {
-  const raw = readAppSource();
+  const raw = ts.transpileModule(readAppSource(), {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+    },
+  }).outputText;
   const injected = {};
   const lines = [];
 
@@ -124,7 +134,7 @@ export function prepareAppCode() {
         if (bindings[exportName] === undefined) {
           throw new Error(`load-app: ${m[2]} 沒有 export「${exportName}」`);
         }
-        // $ / $$ 不能在 Node 模組作用域注入，改由 SANDBOX_DEFS 在沙箱內定義
+        // DOM selectors 不能在 Node 模組作用域注入，改由 SANDBOX_DEFS 在沙箱內定義
         if (bindings[exportName] !== null) injected[localName] = bindings[exportName];
       }
       continue; // 丟掉 import 行
@@ -135,7 +145,7 @@ export function prepareAppCode() {
     lines.push(line);
   }
 
-  // 在沙箱作用域內重建 $ / $$（等價於 src/dom.js，但用沙箱的 document）
+  // 在沙箱作用域內重建 DOM selectors（用沙箱的 document）
   const defs = Object.entries(SANDBOX_DEFS)
     .map(([name, expr]) => `const ${name} = ${expr};`)
     .join("\n");
@@ -145,7 +155,7 @@ export function prepareAppCode() {
 
 /** 需注入沙箱的函式（供呼叫方 Object.assign 到 sandbox） */
 export function injectedGlobals() {
-  return { ...prepareAppCode().injected };
+  return { GameStateMachine, ...prepareAppCode().injected };
 }
 
 /** vm.Script 可執行的 app.js 原始碼 */

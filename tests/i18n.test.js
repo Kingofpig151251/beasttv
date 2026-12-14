@@ -15,7 +15,7 @@ import vm from "node:vm";
 
 import { legacyAppCode, injectedGlobals } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.js");
+const APP_JS = resolve(HERE, "..", "app.ts");
 const noop = () => {};
 
 // ── 用真實 app.js 抽基準 ─────────────────────────────────────
@@ -132,7 +132,7 @@ before(() => {
 });
 
 // ── 新模組 ──────────────────────────────────────────────────
-const i18n = await import("../src/i18n.js");
+const i18n = await import("../src/i18n.ts");
 
 describe("字典完整性", () => {
   test("key 數量與原 app.js 相同", () => {

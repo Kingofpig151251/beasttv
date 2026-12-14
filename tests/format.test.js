@@ -3,7 +3,7 @@
  *
  * 策略：與 tests/utils.test.js、tests/sfx.test.js 相同 —— 在 Node 的 vm 沙箱裡
  * 載入真正的 app.js，取出原版的 esc / fmtScore / statLine 當作「基準實作」，
- * 再逐項與 src/format.js 比對。不複製一份預期值，測的是真的 app.js。
+ * 再逐項與 src/format.ts 比對。不複製一份預期值，測的是真的 app.js。
  *
  * 原版 statLine 讀全域 LANG 與 G.skipPenalty；新模組改成參數注入，
  * 所以每個比對都在沙箱內把 LANG／G 設成對應組合，確認新模組的
@@ -18,12 +18,12 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { esc, fmtScore, statLine } from "../src/format.js";
+import { esc, fmtScore, statLine } from "../src/format.ts";
 
 import { runnableAppCode, injectedGlobals, legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.js");
-const FORMAT_JS = resolve(HERE, "..", "src", "format.js");
+const APP_JS = resolve(HERE, "..", "app.ts");
+const FORMAT_JS = resolve(HERE, "..", "src", "format.ts");
 const MINUS = "\u2212"; // U+2212 MINUS SIGN
 
 // ── 基準：真實 app.js 裡的三個函式 ────────────────────────────
@@ -491,7 +491,7 @@ describe("模組化：不再讀取全域 LANG / G", () => {
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/^\s*\/\/.*$/gm, "");
     for (const bad of ["LANG", "G.", "G ", "window", "document", "localStorage", "G["]) {
-      assert.ok(!code.includes(bad), `src/format.js 不應出現 ${JSON.stringify(bad)}`);
+      assert.ok(!code.includes(bad), `src/format.ts 不應出現 ${JSON.stringify(bad)}`);
     }
   });
 });
@@ -499,7 +499,7 @@ describe("模組化：不再讀取全域 LANG / G", () => {
 // ── 匯出介面 ──────────────────────────────────────────────
 describe("模組介面", () => {
   test("三個函式都是 function，且不需要任何前置初始化", async () => {
-    const mod = await import("../src/format.js");
+    const mod = await import("../src/format.ts");
     assert.equal(typeof mod.esc, "function");
     assert.equal(typeof mod.fmtScore, "function");
     assert.equal(typeof mod.statLine, "function");

@@ -1,7 +1,7 @@
 /**
  * beasttv 正式 Vite 建置設定
  *
- * 目的：讓 app.js（ES module，import src/）與既有 FastAPI api/ 共存於
+ * 目的：讓 app.ts（ES module，import src/）與既有 FastAPI api/ 共存於
  * 同一個 Vercel 專案。靜態檔從 dist/ 出，/api/* 仍走 Python function。
  *
  * 三個關鍵設計（缺一上線就壞）
@@ -11,12 +11,12 @@
  *    否則檔名被 hash、HTML 內 /manifest.json 被改寫成 /assets/...，
  *    連 vercel.json 針對 /manifest.json 的 header 規則都會失效。
  *
- * 2. app.js 是 module entry：index.html 的 <script src="/app.js"> 沒有
+ * 2. app.ts 是 module entry：index.html 的 <script src="/app.ts"> 沒有
  *    type="module" 時，Vite 會「build 成功但不打包 app.js」（最危險的假成功）。
- *    本設定把 app.js 列為 rollup input，並在 closeBundle 把三個 HTML 的
+ *    本設定把 app.ts 列為 rollup input，並在 closeBundle 把三個 HTML 的
  *    script src 改寫成實際 hash 檔名。
  *
- * 3. sw.js SHELL 改寫：SHELL 寫死 /app.js、/styles.css 與 8 個 CSS 分片。
+ * 3. sw.js SHELL 改寫：SHELL 寫死 /app.ts、/styles.css 與 8 個 CSS 分片。
  *    打包後這些都變成 /assets/app-<hash>.js、/assets/styles-<hash>.css，
  *    且 8 個 @import 分片會被 Vite 合併進同一份 CSS（不再有 8 個實體檔）。
  *    closeBundle 會掃 dist/assets 拿真實檔名，重寫 dist/sw.js 的 SHELL。
@@ -100,7 +100,7 @@ function beastBuildPlugin() {
         let sw = readFileSync(swPath, "utf8");
         const before = sw;
 
-        if (app) sw = sw.replace(/"\/app\.js"/g, `"/assets/${app}"`);
+        if (app) sw = sw.replace(/"\/app\.ts"/g, `"/assets/${app}"`);
         if (css) {
           // styles.css 原本是 8 條 @import 的聚合器；Vite 會把 8 個分片
           // 合併成單一 CSS。先收掉 8 個分片（連同行尾逗號），
@@ -130,7 +130,7 @@ function beastBuildPlugin() {
         }
       }
 
-      // ── 2. 重寫三個 HTML 的 <script src="/app.js"> ────────────
+      // ── 2. 重寫三個 HTML 的 <script src="/app.ts"> ────────────
       // 註：index.html 已改成 type="module"，Vite 會自己改寫；
       // edit.html / credits.html 沒有引用 app.js，這裡仍保險處理。
       if (app) {
@@ -139,7 +139,7 @@ function beastBuildPlugin() {
           if (!existsSync(p)) continue;
           const src = readFileSync(p, "utf8");
           const out = src.replace(
-            /(<script\s+[^>]*src=)"\/app\.js"/g,
+            /(<script\s+[^>]*src=)"\/app\.ts"/g,
             `$1"/assets/${app}"`
           );
           if (out !== src) {
@@ -170,7 +170,7 @@ export default defineConfig({
         main: resolve(root, "index.html"),
         edit: resolve(root, "edit.html"),
         credits: resolve(root, "credits.html"),
-        app: resolve(root, "app.js"),
+        app: resolve(root, "app.ts"),
         styles: resolve(root, "styles.css"),
       },
       output: {

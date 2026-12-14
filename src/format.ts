@@ -33,8 +33,16 @@
  * @param {*} s 任意值，會先經 String() 轉換
  * @returns {string} 跳脫後的字串
  */
-export function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const HTML_ESCAPE: Record<string, string> = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+export function esc(s: unknown): string {
+  return String(s).replace(/[&<>"']/g, (c) => HTML_ESCAPE[c]);
 }
 
 /**
@@ -43,7 +51,7 @@ export function esc(s) {
  * @param {number} v
  * @returns {string}
  */
-export function fmtScore(v) {
+export function fmtScore(v: number): string {
   return (v < 0 ? "\u2212" : "+") + Math.abs(v);
 }
 
@@ -55,11 +63,26 @@ export function fmtScore(v) {
  *        第二參數傳 boolean 時視為 bold。
  * @returns {string}
  */
-export function statLine(t, opts) {
-  const o = typeof opts === "boolean" ? { bold: opts } : opts || {};
+export interface Stats {
+  ok?: number;
+  foul?: number;
+  skip?: number;
+}
+
+export interface StatLineOptions {
+  bold?: boolean;
+  skipPenalty?: boolean;
+  lang?: string;
+}
+
+export function statLine(
+  t: Stats,
+  opts?: StatLineOptions | boolean | null
+): string {
+  const o: StatLineOptions = typeof opts === "boolean" ? { bold: opts } : opts || {};
   const bold = o.bold;
   const en = o.lang === "en";
-  const b = (v) => (bold ? `<b>${v}</b>` : `${v}`);
+  const b = (v: number) => (bold ? `<b>${v}</b>` : `${v}`);
   const parts = [en ? `${b(t.ok || 0)} correct` : `答中 ${b(t.ok || 0)}`];
   if (t.foul) parts.push(en ? `${b(t.foul)} foul` : `犯規 ${b(t.foul)}`);
   if (o.skipPenalty && t.skip) parts.push(en ? `${b(t.skip)} skipped` : `跳過 ${b(t.skip)}`);
