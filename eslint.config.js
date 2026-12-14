@@ -32,4 +32,16 @@ export default [
       "@typescript-eslint/no-unused-vars": ["error", { caughtErrors: "none" }],
     },
   },
+  {
+    files: ["api/**/*.ts"],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
+  {
+    files: ["scripts/**/*.js", "tests/**/*.js"],
+    languageOptions: {
+      globals: { ...globals.node, ...globals.browser },
+    },
+  },
 ];

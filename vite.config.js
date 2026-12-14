@@ -1,8 +1,7 @@
 /**
  * beasttv 正式 Vite 建置設定
  *
- * 目的：讓 app.ts（ES module，import src/）與既有 FastAPI api/ 共存於
- * 同一個 Vercel 專案。靜態檔從 dist/ 出，/api/* 仍走 Python function。
+ * 目的：建置 app.ts（ES module，import src/）及既有 PWA 靜態檔。
  *
  * 三個關鍵設計（缺一上線就壞）
  * ────────────────────────────

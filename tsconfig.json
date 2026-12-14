@@ -9,6 +9,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "types": [],
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
