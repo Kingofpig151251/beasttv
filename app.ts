@@ -117,11 +117,11 @@ const ANIMALS: Animal[] = [
 ];
 const animalById = (id: string): Animal => ANIMALS.find(a=>a.id===id) || ANIMALS[0]!;
 const animalLabel = (a: Animal): string => T(a.name);              // 顯示時才翻譯，切語言即刻跟
-const animalAt = (i: number): Animal => animalById((cfg.animals && cfg.animals[i]) || ANIMALS[i % ANIMALS.length]!.id);
+const animalAt = (i: number): Animal => animalById(cfg.animals?.[i] ?? ANIMALS[i % ANIMALS.length]!.id);
 const teamName = (i: number): string => (cfg.custom && cfg.custom[i] && cfg.names[i])
   ? cfg.names[i] : animalLabel(animalAt(i));
 
-const cfg: AppConfig = Object.assign({
+const cfg: AppConfig = {
   teams:4,
   names:ANIMALS.slice(0,8).map(a=>a.name),
   animals:ANIMALS.map(a=>a.id),
@@ -131,8 +131,12 @@ const cfg: AppConfig = Object.assign({
   skipPenalty:false,   // 跳過扣 1 分
   foulPenalty:true,    // 犯規扣 1 分（預設開，符合賽例）
   roundsPer:2,         // 每隊出場回合數
-  skipCap:3            // 每回合最多跳幾條
-}, store.get<Partial<AppConfig> & { skipCap?: number | string }>(K_CFG, K_CFG_OLD.reduce((acc,k)=>acc || store.get(k, null), null) || {}));
+  skipCap:3,           // 每回合最多跳幾條
+  ...store.get<Partial<AppConfig> & { skipCap?: number | string }>(
+    K_CFG,
+    K_CFG_OLD.reduce((acc,k)=>acc ?? store.get(k, null), null) ?? {}
+  )
+};
 cfg.allowSkip = cfg.allowSkip !== false;
 cfg.skipPenalty = !!cfg.skipPenalty;
 cfg.foulPenalty = !!cfg.foulPenalty;
@@ -731,7 +735,7 @@ function startTimer(){
   if(!game.sec){ renderTimer(); return; }
   const token = ++game.timerToken;
   const id = setInterval(()=>{
-    if(!G || token !== G.timerToken){ clearInterval(id); return; }   // 舊局的計時器不得影響新局
+    if(token !== G?.timerToken){ clearInterval(id); return; }   // 舊局的計時器不得影響新局
     if(G.paused) return;
     G.remaining = Math.max(0, ((G.endsAt ?? Date.now()) - Date.now()) / 1000);  // 用時鐘差值，唔累積漂移
     renderTimer();
@@ -790,7 +794,7 @@ function fitWord(): void {
   const one = fit(true);
   if(one < 64) fit(false);          // 一行太細 → 寧願斷行做大
 }
-addEventListener("resize", ()=>{ if(G && G.phase==="running") fitWord(); });
+addEventListener("resize", ()=>{ if(G?.phase === "running") fitWord(); });
 
 /* 卡片本身尺寸變咗（HUD 出現、轉向、Safari 工具列收合）而視窗冇 resize 事件時，
    字級會停留在上一個版面算出的值而超出卡片 → 題目被裁走。用 ResizeObserver 補一次。 */
@@ -930,13 +934,32 @@ function judge(kind: string): void {
   if(kind === "skip" && (!game.allowSkip || (game.skipCap !== 0 && game.skipLeft <= 0))) return;
   const t = curTeam();
   /* 快照：俾「↑ 撤回」原樣還原（隊分、次數、剩餘跳過、該題） */
+  const token = (game.qToken || 0) + 1;
+  game.qToken = token;
   const snap = { ti: game.order[game.turn], ok: t.ok, skip: t.skip, foul: (t.foul||0),
                  score: t.score, skipLeft: game.skipLeft, judged: game.judged || 0,
-                 item: game.cur, token: (game.qToken = (game.qToken||0) + 1) };
+                 item: game.cur, token };
   let delta = 0;
   if(kind === "ok"){ t.ok++; delta = 1; fxOk(); sfx("ding"); }
-  else if(kind === "skip"){ t.skip++; if(game.skipCap !== 0) game.skipLeft--; syncSkipBtn(); if(game.skipPenalty) delta = -1; fxSkipDown(); sfx("whoosh", 0.75); }
-  else { t.foul++; if(game.foulPenalty) delta = -1; fxFoul(game.foulPenalty); sfx("foul", 0.55); }
+  else if(kind === "skip"){
+    t.skip++;
+    if(game.skipCap !== 0) {
+      game.skipLeft--;
+    }
+    syncSkipBtn();
+    if(game.skipPenalty) {
+      delta = -1;
+    }
+    fxSkipDown();
+    sfx("whoosh", 0.75);
+  } else {
+    t.foul++;
+    if(game.foulPenalty) {
+      delta = -1;
+    }
+    fxFoul(game.foulPenalty);
+    sfx("foul", 0.55);
+  }
   if(delta) fxScore(delta);
   t.score += delta;
   game.judged = (game.judged || 0) + 1;
@@ -1540,35 +1563,54 @@ document.addEventListener("keydown", e=>{
   KEY_LISTEN = null; saveKeys(KKEYS); renderKeyRows(); applyKeys();
 }, true);
 
-/* 鍵盤控場 */
-document.addEventListener("keydown", e=>{
-  if(e.repeat) return;                       // 長按唔連發
-  if(!$("#v-play").classList.contains("active")) return;
-  if(["INPUT","TEXTAREA"].includes(document.activeElement?.tagName ?? "")) return;
-  if(!G) return;
-  const a = ACT_BY_CODE[codeOf(e)];
-  if(a === "ok"){
-    e.preventDefault();
-    if(G.phase === "ready") startRound();
-    else if(G.canJudge()) act("ok");                        // 暫停時 act() 會自行拒絕
-    else if(G.phase === "interstitial") closeTurnEnd();     // 結算卡：繼續
-  }else if(a === "foul"){
-    e.preventDefault();
-    if(G.canJudge()) act("foul");
-  }else if(a === "skip"){
-    e.preventDefault();
-    if(G.canJudge()) act("skip");
-  }else if(a === "undo"){
-    e.preventDefault();
-    undoJudge();
-  }else if(e.key === "Escape"){
-    e.preventDefault();
-    if($("#exitSheet").classList.contains("on")){ closeExit(); return; }
-    if(gateOn()) return;                                     // 落閘／結算過場：唔接受暫停或退出
-    if(G.phase === "ready" || G.phase === "countdown"){ askExit(); return; }
-    $("#btnPause").click();
+function handleEscapeKey(game: Game): void {
+  if($("#exitSheet").classList.contains("on")) {
+    closeExit();
+    return;
   }
-});
+  if(gateOn()) return;
+  if(game.phase === "ready" || game.phase === "countdown") {
+    askExit();
+    return;
+  }
+  $("#btnPause").click();
+}
+
+function handleGameKeyAction(action: KeyAction, game: Game, event: KeyboardEvent): void {
+  event.preventDefault();
+  switch(action) {
+    case "ok":
+      if(game.phase === "ready") startRound();
+      else if(game.canJudge()) act("ok");
+      else if(game.phase === "interstitial") closeTurnEnd();
+      break;
+    case "foul":
+    case "skip":
+      if(game.canJudge()) act(action);
+      break;
+    case "undo":
+      undoJudge();
+      break;
+  }
+}
+
+function handleGameKeydown(event: KeyboardEvent): void {
+  const game = G;
+  if(event.repeat || !$("#v-play").classList.contains("active")) return;
+  if(["INPUT", "TEXTAREA"].includes(document.activeElement?.tagName ?? "") || !game) return;
+  const action = ACT_BY_CODE[codeOf(event)];
+  if(action) {
+    handleGameKeyAction(action, game, event);
+    return;
+  }
+  if(event.key === "Escape") {
+    event.preventDefault();
+    handleEscapeKey(game);
+  }
+}
+
+/* 鍵盤控場 */
+document.addEventListener("keydown", handleGameKeydown);
 
 
 /* ================= 輸入防抖 ================= */
@@ -1656,9 +1698,14 @@ document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
 if(btnLang) btnLang.textContent = isEn() ? "中文" : "English";
 renderHome();
-void boot().catch((error: unknown) => {
-  console.error("Unable to initialize app", error);
-});
+async function initializeApp(): Promise<void> {
+  try {
+    await boot();
+  } catch (error) {
+    console.error("Unable to initialize app", error);
+  }
+}
+void initializeApp();
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},

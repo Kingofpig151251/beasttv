@@ -190,48 +190,60 @@ interface TranslatableElement extends Element {
   __applied_attr?: Record<string, string>;
 }
 
-export function translateTree(root: ParentNode | null = document): void {
-  if (!root) return;
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes: TranslatableText[] = [];
-  while (walker.nextNode()) nodes.push(walker.currentNode as TranslatableText);
-  for (const n of nodes) {
-    const p = n.parentElement;
-    if (p && p.closest("#pText,script,style")) continue; // 題目本身唔翻譯
-    /* 內容被程式重寫過（或第一次見）就重新記原文；否則用快取。
-       之前只認 __zh === undefined，令「先寫英文再切中文」同「空節點後來填字」都會卡死。 */
-    if (n.__zh === undefined || n.nodeValue !== n.__applied) n.__zh = n.nodeValue;
-    const key = String(n.__zh).trim();
-    if (!key) {
-      n.__applied = n.nodeValue;
-      continue;
-    }
-    const en = EN[key];
-    n.nodeValue = LANG === "en" && en ? n.__zh!.replace(key, en) : n.__zh;
-    n.__applied = n.nodeValue;
+function translateTextNode(node: TranslatableText): void {
+  const parent = node.parentElement;
+  if (parent?.closest("#pText,script,style")) return;
+  /* Content rewritten by the app (or first seen) needs a fresh source value. */
+  if (node.__zh === undefined || node.nodeValue !== node.__applied) node.__zh = node.nodeValue;
+  const key = String(node.__zh).trim();
+  if (!key) {
+    node.__applied = node.nodeValue;
+    return;
   }
+  const english = EN[key];
+  node.nodeValue = LANG === "en" && english ? node.__zh!.replace(key, english) : node.__zh;
+  node.__applied = node.nodeValue;
+}
+
+function translateTextNodes(root: ParentNode): void {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    translateTextNode(walker.currentNode as TranslatableText);
+  }
+}
+
+function translateAttribute(element: TranslatableElement, attribute: string): void {
+  const value = element.getAttribute(attribute);
+  if (!value) return;
+  element.__zh_attr ??= {};
+  if (element.__zh_attr[attribute] === undefined || value !== element.__applied_attr?.[attribute]) {
+    element.__zh_attr[attribute] = value;
+  }
+  const key = String(element.__zh_attr[attribute]).trim();
+  const english = EN[key];
+  if (!english) return;
+  element.__applied_attr ??= {};
+  element.setAttribute(attribute, LANG === "en" ? english : element.__zh_attr[attribute]!);
+  element.__applied_attr[attribute] = element.getAttribute(attribute) ?? "";
+}
+
+function translateAttributes(root: ParentNode): void {
   if (!root.querySelectorAll) return;
-  const attrMap: Record<string, string> = { title: "title", "aria-label": "aria-label", placeholder: "placeholder" };
-  for (const sel of ["[title]", "[aria-label]", "[placeholder]"]) {
-    for (const el of root.querySelectorAll(sel)) {
-      const translatable = el as TranslatableElement;
-      for (const attr of Object.keys(attrMap)) {
-        const v = translatable.getAttribute(attr);
-        if (!v) continue;
-        if (translatable.__zh_attr === undefined) translatable.__zh_attr = {};
-        if (translatable.__zh_attr[attr] === undefined || v !== translatable.__applied_attr?.[attr]) {
-          translatable.__zh_attr[attr] = v;
-        }
-        const key = String(translatable.__zh_attr[attr]).trim();
-        const en = EN[key];
-        if (en) {
-          if (!translatable.__applied_attr) translatable.__applied_attr = {};
-          translatable.setAttribute(attr, LANG === "en" ? en : translatable.__zh_attr[attr]!);
-          translatable.__applied_attr[attr] = translatable.getAttribute(attr) || "";
-        }
+  const attributes = ["title", "aria-label", "placeholder"];
+  for (const selector of attributes.map((attribute) => `[${attribute}]`)) {
+    for (const element of root.querySelectorAll(selector)) {
+      const translatable = element as TranslatableElement;
+      for (const attribute of attributes) {
+        translateAttribute(translatable, attribute);
       }
     }
   }
+}
+
+export function translateTree(root: ParentNode | null = document): void {
+  if (!root) return;
+  translateTextNodes(root);
+  translateAttributes(root);
 }
 
 export default { LANG_KEY, getLang, setLang, toggleLang, isEn, EN, T, translateTree };

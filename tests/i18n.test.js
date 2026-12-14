@@ -228,3 +228,58 @@ describe("語言偏好持久化", () => {
     assert.equal(i18n.isEn(), false);
   });
 });
+
+test("translateTree restores original text and attributes when switching languages", () => {
+  const originalDocument = globalThis.document;
+  const originalNodeFilter = globalThis.NodeFilter;
+  const textNode = {
+    nodeValue: "開始",
+    parentElement: { closest: () => null },
+  };
+  const attributes = new Map([
+    ["title", "開始"],
+    ["aria-label", "暫停"],
+    ["placeholder", "開始遊戲"],
+  ]);
+  const element = {
+    getAttribute: (name) => attributes.get(name) ?? null,
+    setAttribute: (name, value) => attributes.set(name, value),
+  };
+  const root = { querySelectorAll: () => [element] };
+  let visited = false;
+  globalThis.NodeFilter = { SHOW_TEXT: 4 };
+  globalThis.document = {
+    createTreeWalker: () => ({
+      currentNode: null,
+      nextNode() {
+        if (visited) return false;
+        visited = true;
+        this.currentNode = textNode;
+        return true;
+      },
+    }),
+  };
+
+  try {
+    i18n.setLang("en");
+    i18n.translateTree(root);
+    assert.equal(textNode.nodeValue, "Start");
+    assert.equal(attributes.get("title"), "Start");
+    assert.equal(attributes.get("aria-label"), "Pause");
+    assert.equal(attributes.get("placeholder"), "Start game");
+
+    visited = false;
+    i18n.setLang("zh");
+    i18n.translateTree(root);
+    assert.equal(textNode.nodeValue, "開始");
+    assert.equal(attributes.get("title"), "開始");
+    assert.equal(attributes.get("aria-label"), "暫停");
+    assert.equal(attributes.get("placeholder"), "開始遊戲");
+  } finally {
+    i18n.setLang("zh");
+    if (originalDocument === undefined) delete globalThis.document;
+    else globalThis.document = originalDocument;
+    if (originalNodeFilter === undefined) delete globalThis.NodeFilter;
+    else globalThis.NodeFilter = originalNodeFilter;
+  }
+});

@@ -37,23 +37,24 @@ const DIAG: DiagEntry[] = [];
  */
 export function diagPush(text: unknown, el: HTMLElement | null, ctx: DiagContext = {}): void {
   try {
-    const card = el && el.parentElement;
-    const cs = (typeof getComputedStyle !== "undefined" && el) ? getComputedStyle(el) : null;
+    const value = String(text ?? "");
+    const card = el?.parentElement;
+    const cs = el && typeof getComputedStyle !== "undefined" ? getComputedStyle(el) : null;
     DIAG.push({
-      t: String(text == null ? "" : text).slice(0, 40),
-      len: String(text == null ? "" : text).length,
+      t: value.slice(0, 40),
+      len: value.length,
       at: new Date().toISOString(),
-      fs: cs ? cs.fontSize : "",
-      op: cs ? cs.opacity : "",
-      vis: cs ? cs.visibility : "",
-      sw: el ? el.scrollWidth : 0,
-      sh: el ? el.scrollHeight : 0,
-      cw: card ? card.clientWidth : 0,
-      ch: card ? card.clientHeight : 0,
-      mw: (el && el.style && el.style.maxWidth) || "",
-      team: ctx.team || "",
-      turn: ctx.turn != null ? ctx.turn : -1,
-      phase: ctx.phase || ""
+      fs: cs?.fontSize ?? "",
+      op: cs?.opacity ?? "",
+      vis: cs?.visibility ?? "",
+      sw: el?.scrollWidth ?? 0,
+      sh: el?.scrollHeight ?? 0,
+      cw: card?.clientWidth ?? 0,
+      ch: card?.clientHeight ?? 0,
+      mw: el?.style?.maxWidth ?? "",
+      team: ctx.team ?? "",
+      turn: ctx.turn ?? -1,
+      phase: ctx.phase ?? ""
     });
     if (DIAG.length > MAX_DIAG) DIAG.shift();
   } catch (_e) {}

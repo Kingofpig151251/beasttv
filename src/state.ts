@@ -181,7 +181,7 @@ export class GameStateMachine {
     }
     const target = to as GameState;
     const allowed = TRANSITIONS[this.state];
-    if (!allowed || !allowed.has(target)) {
+    if (!allowed?.has(target)) {
       if (this.strict) throw new StateError(this.state, to);
       return false;
     }
