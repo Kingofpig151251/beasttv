@@ -159,6 +159,16 @@ function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+function seedItemText(item: unknown): string {
+  if (typeof item === "string") {
+    return item;
+  }
+  if (isObject(item)) {
+    return textValue(item.t);
+  }
+  return "";
+}
+
 function seedText(): string {
   const plainPath = join(ROOT, "samples", "seed.txt");
   if (existsSync(plainPath)) {
@@ -185,12 +195,7 @@ function seedText(): string {
       continue;
     }
     for (const item of deck.items) {
-      let value = "";
-      if (typeof item === "string") {
-        value = item;
-      } else if (isObject(item)) {
-        value = textValue(item.t);
-      }
+      const value = seedItemText(item);
       if (value.trim()) {
         out.push(value.trim());
       }
@@ -411,10 +416,16 @@ async function newSlug(client: PoolClient): Promise<string> {
 }
 
 function stringFrom(value: unknown): string {
-  return value === undefined || value === null ? "" : String(value);
+  if (typeof value === "string") {
+    return value;
+  }
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+  return "";
 }
 
-async function route(req: VercelRequest): Promise<ApiResponse> {
+async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Central API dispatcher is intentionally handled as one route table.
   const url = new URL(req.url || "/", `http://${header(req, "host") || "localhost"}`);
   const path = url.pathname;
   const method = req.method || "GET";

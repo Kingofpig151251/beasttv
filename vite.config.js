@@ -75,6 +75,53 @@ function findAssets(outDir) {
   };
 }
 
+function rewriteServiceWorker(outDir, app, main, css) {
+  const swPath = resolve(outDir, "sw.js");
+  if (!existsSync(swPath)) {
+    return;
+  }
+
+  let sw = readFileSync(swPath, "utf8");
+  const before = sw;
+  if (app) sw = sw.replaceAll('"/app.ts"', `"/assets/${app}"`);
+  if (css) {
+    const cssShard = /"\/css\/\d\d-[a-z]+\.css"\s*,?\s*/g;
+    sw = sw.replace(cssShard, "");
+    sw = sw.replaceAll('"/styles.css"', `"/assets/${css}"`);
+  }
+  if (main && app) {
+    sw = sw.replace(`"/assets/${app}",`, `"/assets/${main}", "/assets/${app}",`);
+  }
+  if (sw !== before) {
+    writeFileSync(swPath, sw, "utf8");
+    console.log(`[beasttv] sw.js SHELL 已改寫 → main=/assets/${main}, app=/assets/${app}, css=/assets/${css}`);
+  } else {
+    console.warn("[beasttv] WARNING: sw.js SHELL 沒有任何改動，請檢查檔名規則");
+  }
+  if (!app || !css || !main) {
+    console.warn(`[beasttv] WARNING: 搵唔到 hash 檔名 (main=${main}, app=${app}, css=${css})`);
+  }
+}
+
+function rewriteHtmlEntries(outDir, app) {
+  if (!app) {
+    return;
+  }
+  for (const name of ["index.html", "edit.html", "credits.html"]) {
+    const p = resolve(outDir, name);
+    if (!existsSync(p)) continue;
+    const src = readFileSync(p, "utf8");
+    const out = src.replace(
+      /(<script\s+[^>]*src=)"\/app\.ts"/g,
+      `$1"/assets/${app}"`
+    );
+    if (out !== src) {
+      writeFileSync(p, out, "utf8");
+      console.log(`[beasttv] ${name} script src → /assets/${app}`);
+    }
+  }
+}
+
 function beastBuildPlugin() {
   let outDir = resolve(root, "dist");
 
@@ -92,61 +139,8 @@ function beastBuildPlugin() {
 
     closeBundle() {
       const { app, main, css } = findAssets(outDir);
-      const swPath = resolve(outDir, "sw.js");
-
-      // ── 1. 重寫 dist/sw.js 的 SHELL ──────────────────────────
-      if (existsSync(swPath)) {
-        let sw = readFileSync(swPath, "utf8");
-        const before = sw;
-
-        if (app) sw = sw.replaceAll('"/app.ts"', `"/assets/${app}"`);
-        if (css) {
-          // styles.css 原本是 8 條 @import 的聚合器；Vite 會把 8 個分片
-          // 合併成單一 CSS。先收掉 8 個分片（連同行尾逗號），
-          // 再把 /styles.css 換成同一份 hash CSS，避免 SHELL 出現 8 個重複項。
-          const cssShard = /"\/css\/\d\d-[a-z]+\.css"\s*,?\s*/g;
-          sw = sw.replace(cssShard, "");
-          sw = sw.replaceAll('"/styles.css"', `"/assets/${css}"`);
-        }
-        // index.html 實際載入的是 main-*.js（HTML entry wrapper），
-        // 它再 import app-*.js。SHELL 必須兩個都預快取，否則離線首次
-        // 載入會缺 main entry、整個 JS 不起來。
-        if (main && app) {
-          sw = sw.replace(
-            `"/assets/${app}",`,
-            `"/assets/${main}", "/assets/${app}",`
-          );
-        }
-
-        if (sw !== before) {
-          writeFileSync(swPath, sw, "utf8");
-          console.log(`[beasttv] sw.js SHELL 已改寫 → main=/assets/${main}, app=/assets/${app}, css=/assets/${css}`);
-        } else {
-          console.warn("[beasttv] WARNING: sw.js SHELL 沒有任何改動，請檢查檔名規則");
-        }
-        if (!app || !css || !main) {
-          console.warn(`[beasttv] WARNING: 搵唔到 hash 檔名 (main=${main}, app=${app}, css=${css})`);
-        }
-      }
-
-      // ── 2. 重寫三個 HTML 的 <script src="/app.ts"> ────────────
-      // 註：index.html 已改成 type="module"，Vite 會自己改寫；
-      // edit.html / credits.html 沒有引用 app.js，這裡仍保險處理。
-      if (app) {
-        for (const name of ["index.html", "edit.html", "credits.html"]) {
-          const p = resolve(outDir, name);
-          if (!existsSync(p)) continue;
-          const src = readFileSync(p, "utf8");
-          const out = src.replace(
-            /(<script\s+[^>]*src=)"\/app\.ts"/g,
-            `$1"/assets/${app}"`
-          );
-          if (out !== src) {
-            writeFileSync(p, out, "utf8");
-            console.log(`[beasttv] ${name} script src → /assets/${app}`);
-          }
-        }
-      }
+      rewriteServiceWorker(outDir, app, main, css);
+      rewriteHtmlEntries(outDir, app);
 
       // ── 3. 清走暫存 public 目錄 ──────────────────────────────
       rmSync(PUBLIC_DIR, { recursive: true, force: true });
