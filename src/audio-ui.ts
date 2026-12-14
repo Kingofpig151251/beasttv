@@ -29,13 +29,9 @@ export async function wakeOn(): Promise<void> {
 /** 釋放螢幕常亮。 */
 export function wakeOff(): void {
   if (!WAKE) return;
-  try {
-    void WAKE.release().catch((error: unknown) => {
-      console.warn("Unable to release screen wake lock", error);
-    });
-  } catch (error) {
+  void WAKE.release().catch((error: unknown) => {
     console.warn("Unable to release screen wake lock", error);
-  }
+  });
   WAKE = null;
 }
 
