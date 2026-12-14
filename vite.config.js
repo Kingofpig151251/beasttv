@@ -99,14 +99,14 @@ function beastBuildPlugin() {
         let sw = readFileSync(swPath, "utf8");
         const before = sw;
 
-        if (app) sw = sw.replace(/"\/app\.ts"/g, `"/assets/${app}"`);
+        if (app) sw = sw.replaceAll('"/app.ts"', `"/assets/${app}"`);
         if (css) {
           // styles.css 原本是 8 條 @import 的聚合器；Vite 會把 8 個分片
           // 合併成單一 CSS。先收掉 8 個分片（連同行尾逗號），
           // 再把 /styles.css 換成同一份 hash CSS，避免 SHELL 出現 8 個重複項。
           const cssShard = /"\/css\/\d\d-[a-z]+\.css"\s*,?\s*/g;
           sw = sw.replace(cssShard, "");
-          sw = sw.replace(/"\/styles\.css"/g, `"/assets/${css}"`);
+          sw = sw.replaceAll('"/styles.css"', `"/assets/${css}"`);
         }
         // index.html 實際載入的是 main-*.js（HTML entry wrapper），
         // 它再 import app-*.js。SHELL 必須兩個都預快取，否則離線首次

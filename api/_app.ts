@@ -185,7 +185,12 @@ function seedText(): string {
       continue;
     }
     for (const item of deck.items) {
-      const value = typeof item === "string" ? item : isObject(item) ? textValue(item.t) : "";
+      let value = "";
+      if (typeof item === "string") {
+        value = item;
+      } else if (isObject(item)) {
+        value = textValue(item.t);
+      }
       if (value.trim()) {
         out.push(value.trim());
       }
@@ -558,7 +563,7 @@ async function route(req: VercelRequest): Promise<ApiResponse> {
     if (body.text !== undefined && typeof body.text !== "string") {
       return fail(400, "text 要係字串");
     }
-    const text = truncate(textValue(body.text).replace(/\r\n/g, "\n").replace(/\r/g, "\n"), 200_000);
+    const text = truncate(textValue(body.text).replaceAll("\r\n", "\n").replaceAll("\r", "\n"), 200_000);
     const name = truncate(textValue(body.name || slug).trim(), 40);
     const key = textValue(body.key);
     const timestamp = now();
@@ -602,7 +607,7 @@ async function route(req: VercelRequest): Promise<ApiResponse> {
     if (body.text !== undefined && typeof body.text !== "string") {
       return fail(400, "text 要係字串");
     }
-    const text = textValue(body.text).replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const text = textValue(body.text).replaceAll("\r\n", "\n").replaceAll("\r", "\n");
     if (charLength(text) > 200_000) {
       return fail(413, "題庫太大（上限 20 萬字）");
     }
@@ -701,7 +706,7 @@ async function route(req: VercelRequest): Promise<ApiResponse> {
     if (typeof body.text !== "string") {
       return fail(400, "text 要係字串");
     }
-    const text = body.text.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+    const text = body.text.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
     if (charLength(text) > 200_000) {
       return fail(413, "題庫太大（上限 20 萬字）");
     }
