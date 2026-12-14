@@ -166,7 +166,7 @@ export function drawQuestion(game: Game, words: string[], onReshuffle: () => voi
     onReshuffle();
   }
   let item = game.pool.pop();
-  while (item && !String(item.t || "").trim() && game.pool.length) item = game.pool.pop();
+  while (item && !String(item?.t || "").trim() && game.pool.length) item = game.pool.pop();
   if (!item || !String(item.t || "").trim()) {
     item = { t: words.find((word) => word && word.trim()) || "（題庫為空）" };
   }

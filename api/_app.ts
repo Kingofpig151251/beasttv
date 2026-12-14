@@ -108,21 +108,29 @@ function isObject(value: unknown): value is JsonObject {
   return typeof value === "object" && value !== null && !Array.isArray(value) && !Buffer.isBuffer(value);
 }
 
+function parseJsonText(text: string): unknown {
+  return text ? JSON.parse(text) : {};
+}
+
+function parseRequestBody(body: unknown): unknown {
+  if (typeof body === "string") {
+    return parseJsonText(body);
+  }
+  if (Buffer.isBuffer(body)) {
+    return parseJsonText(new TextDecoder("utf-8").decode(body));
+  }
+  return body;
+}
+
 async function requestJson(req: VercelRequest): Promise<unknown> {
-  const parsed: unknown = req.body;
-  if (parsed !== undefined) {
-    if (typeof parsed === "string" || Buffer.isBuffer(parsed)) {
-      const text = Buffer.isBuffer(parsed) ? parsed.toString("utf8") : parsed;
-      return text ? JSON.parse(text) : {};
-    }
-    return parsed;
+  if (req.body !== undefined) {
+    return parseRequestBody(req.body);
   }
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
   }
-  const text = Buffer.concat(chunks).toString("utf8");
-  return text ? JSON.parse(text) : {};
+  return parseJsonText(new TextDecoder("utf-8").decode(Buffer.concat(chunks)));
 }
 
 async function requestBody(req: VercelRequest): Promise<JsonObject> {
@@ -205,64 +213,62 @@ function seedText(): string {
 }
 
 async function ensureSchema(): Promise<void> {
-  if (!schemaPromise) {
-    schemaPromise = transaction(async (client) => {
-      await client.query("SELECT pg_advisory_xact_lock(724193851)");
-      await client.query("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
-      await client.query(
-        "CREATE TABLE IF NOT EXISTS reports (" +
-        "id BIGSERIAL PRIMARY KEY, created_at TEXT NOT NULL, " +
-        "kind TEXT, ua TEXT, vw INT, vh INT, body TEXT)",
-      );
-      await client.query(
-        "CREATE TABLE IF NOT EXISTS banks (" +
-        "slug TEXT PRIMARY KEY, name TEXT, text TEXT NOT NULL DEFAULT '', " +
-        "title TEXT DEFAULT '', subtitle TEXT DEFAULT '', key_hash TEXT, " +
-        "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
-      );
-      await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS created_ip TEXT");
-      await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS owner_id INT");
-      await client.query(
-        "CREATE TABLE IF NOT EXISTS users (" +
-        "id BIGSERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, " +
-        "pass_hash TEXT NOT NULL, salt TEXT NOT NULL, " +
-        "created_at TEXT NOT NULL, bank_slug TEXT)",
-      );
-      await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TEXT");
-      await client.query(
-        "CREATE TABLE IF NOT EXISTS auth_sessions (" +
-        "token_hash TEXT PRIMARY KEY, user_id INT NOT NULL, " +
-        "created_at TEXT NOT NULL, expires_at TEXT NOT NULL)",
-      );
-      await client.query(
-        "CREATE TABLE IF NOT EXISTS rl (id BIGSERIAL PRIMARY KEY, bucket TEXT NOT NULL, " +
-        "key TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now())",
-      );
-      await client.query("CREATE INDEX IF NOT EXISTS rl_lookup ON rl (bucket, key, ts)");
-      await client.query("CREATE INDEX IF NOT EXISTS rl_ts ON rl (ts)");
+  schemaPromise ??= transaction(async (client) => {
+    await client.query("SELECT pg_advisory_xact_lock(724193851)");
+    await client.query("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT)");
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS reports (" +
+      "id BIGSERIAL PRIMARY KEY, created_at TEXT NOT NULL, " +
+      "kind TEXT, ua TEXT, vw INT, vh INT, body TEXT)",
+    );
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS banks (" +
+      "slug TEXT PRIMARY KEY, name TEXT, text TEXT NOT NULL DEFAULT '', " +
+      "title TEXT DEFAULT '', subtitle TEXT DEFAULT '', key_hash TEXT, " +
+      "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
+    );
+    await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS created_ip TEXT");
+    await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS owner_id INT");
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS users (" +
+      "id BIGSERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, " +
+      "pass_hash TEXT NOT NULL, salt TEXT NOT NULL, " +
+      "created_at TEXT NOT NULL, bank_slug TEXT)",
+    );
+    await client.query("ALTER TABLE users ADD COLUMN IF NOT EXISTS last_seen TEXT");
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS auth_sessions (" +
+      "token_hash TEXT PRIMARY KEY, user_id INT NOT NULL, " +
+      "created_at TEXT NOT NULL, expires_at TEXT NOT NULL)",
+    );
+    await client.query(
+      "CREATE TABLE IF NOT EXISTS rl (id BIGSERIAL PRIMARY KEY, bucket TEXT NOT NULL, " +
+      "key TEXT NOT NULL, ts TIMESTAMPTZ NOT NULL DEFAULT now())",
+    );
+    await client.query("CREATE INDEX IF NOT EXISTS rl_lookup ON rl (bucket, key, ts)");
+    await client.query("CREATE INDEX IF NOT EXISTS rl_ts ON rl (ts)");
 
-      const existing = await client.query("SELECT 1 FROM banks WHERE slug='default'");
-      if (existing.rowCount === 0) {
-        const metaText = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='text'");
-        const metaTitle = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='title'");
-        const metaSubtitle = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='subtitle'");
-        const timestamp = now();
-        await client.query(
-          "INSERT INTO banks (slug,name,text,title,subtitle,key_hash,created_at,updated_at) " +
-          "VALUES ('default','預設題庫',$1,$2,$3,NULL,$4,$4) ON CONFLICT (slug) DO NOTHING",
-          [
-            metaText.rows[0]?.value ?? seedText(),
-            metaTitle.rows[0]?.value ?? "",
-            metaSubtitle.rows[0]?.value ?? "",
-            timestamp,
-          ],
-        );
-      }
-    }).catch((error: unknown) => {
-      schemaPromise = undefined;
-      throw error;
-    });
-  }
+    const existing = await client.query("SELECT 1 FROM banks WHERE slug='default'");
+    if (existing.rowCount === 0) {
+      const metaText = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='text'");
+      const metaTitle = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='title'");
+      const metaSubtitle = await client.query<{ value: string }>("SELECT value FROM meta WHERE key='subtitle'");
+      const timestamp = now();
+      await client.query(
+        "INSERT INTO banks (slug,name,text,title,subtitle,key_hash,created_at,updated_at) " +
+        "VALUES ('default','預設題庫',$1,$2,$3,NULL,$4,$4) ON CONFLICT (slug) DO NOTHING",
+        [
+          metaText.rows[0]?.value ?? seedText(),
+          metaTitle.rows[0]?.value ?? "",
+          metaSubtitle.rows[0]?.value ?? "",
+          timestamp,
+        ],
+      );
+    }
+  }).catch((error: unknown) => {
+    schemaPromise = undefined;
+    throw error;
+  });
   await schemaPromise;
 }
 
@@ -504,7 +510,8 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
       );
       const user = result.rows[0];
       const actualHash = user?.salt ? await passwordHash(password, user.salt) : "";
-      if (!user || !user.pass_hash || !compareDigest(actualHash, user.pass_hash)) {
+      const passHash = user?.pass_hash;
+      if (!passHash || !compareDigest(actualHash, passHash)) {
         return fail(401, "用戶名或密碼不正確");
       }
       await client.query("UPDATE users SET last_seen=$1 WHERE id=$2", [now(), user.id]);
