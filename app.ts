@@ -192,7 +192,8 @@ let ME: AccountResponse | null = null;          // {username, bank:{slug,name}}
 
 function parseText(raw: unknown): string[]{
   const seen = new Set();
-  return String(raw || "").split(/\r?\n/)
+  const text = typeof raw === "string" ? raw : "";
+  return text.split(/\r?\n/)
     .map(l => l.trim())
     .filter(l => l && !l.startsWith("#"))
     .filter(l => {
@@ -245,8 +246,10 @@ function applyBrand(title: unknown, sub: unknown, save: boolean): void {
   p.textContent = s;
   /* 拉丁字比中文窄：英文用較寬的長度門檻，避免「Beast TV」被降兩級字階 */
   const n = t.length;
-  h.dataset.len = isEn() ? (n > 16 ? "long" : n > 10 ? "mid" : "")
-                                : (n > 8 ? "long" : n > 5 ? "mid" : "");
+  let lengthClass = "";
+  if ((isEn() && n > 10) || (!isEn() && n > 5)) lengthClass = "mid";
+  if ((isEn() && n > 16) || (!isEn() && n > 8)) lengthClass = "long";
+  h.dataset.len = lengthClass;
   document.title = s ? `${t} · ${s}` : t;
   document.documentElement.classList.remove("brand-pending");
   if(save){ setBrand(BRAND_RAW); }
@@ -268,9 +271,13 @@ async function pullText(): Promise<void> {
 }
 
 /* ================= VFX ================= */
+function forceReflow(el: HTMLElement): void {
+  el.getBoundingClientRect();
+}
+
 function fxOk(): void {
   const q = $(".question");
-  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
+  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-right");                 // 放大淡出（CSS: wordOutZoom）
 }
 
@@ -285,13 +292,13 @@ function fxScore(delta: number): void {
 }
 function fxFoul(bad: boolean): void {
   const q = $(".question");
-  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
+  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-left");                  // 震動（CSS: fxShake）
   if(bad) q.classList.add("fx-bad");
 }
 function fxSkipDown(): void {
   const q = $(".question");
-  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); void q.offsetWidth;
+  q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-down");
 }
 
@@ -366,8 +373,11 @@ function renderSetup(){
 
 function renderVsBoard(){
   const n = cfg.teams;
-  const mark  = n <= 3 ? 96 : n <= 5 ? 68 : n <= 6 ? 58 : 48;
-  const label = n <= 3 ? 44 : n <= 5 ? 30 : n <= 6 ? 26 : 21;
+  let mark = 48;
+  let label = 21;
+  if(n <= 6){ mark = 58; label = 26; }
+  if(n <= 5){ mark = 68; label = 30; }
+  if(n <= 3){ mark = 96; label = 44; }
   const board = $("#vsBoard");
   if(!board) return;
   board.style.setProperty("--mark", mark + "px");
@@ -535,7 +545,7 @@ function launchGame(){
 installWakeVisibility(() => (typeof G !== "undefined" ? G : null));
 
 function startGame(){
-  void wakeOn();
+  wakeOn();
   stopBgm();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; }   // 清除上一局殘留的計時器
   const names = Array.from({length:cfg.teams},(_,i)=> teamName(i));
@@ -584,7 +594,10 @@ function syncSkipBtn(){
   const cap = G ? G.skipCap : SKIP_CAP;
   const left = G ? Math.max(0, G.skipLeft) : cap;
   const inf = cap === 0;
-  b.textContent = inf ? T("跳過 ∞") : isEn() ? `Skip ${left}/${cap}` : `跳過 ${left}/${cap}`;
+  let skipText = `跳過 ${left}/${cap}`;
+  if(inf) skipText = T("跳過 ∞");
+  else if(isEn()) skipText = `Skip ${left}/${cap}`;
+  b.textContent = skipText;
   b.disabled = !G || !G.allowSkip || (!inf && left <= 0);
   b.setAttribute("aria-label", inf ? T("跳過，不限次數") : isEn() ? `Skip · ${left} left` : `跳過，剩 ${left} 次`);
   /* F-16：鍵位要跟自訂設定走，唔可以寫死 ↓（否則 applyKeys 嘅動態提示會被蓋返舊鍵） */
@@ -658,7 +671,7 @@ function hideReady(){
 /* 音效由 ./src/sfx.ts 提供。
    visibilitychange 的 BGM resume 邏輯也已搬進模組，此處不再碰私有狀態。 */
 function preloadSfx(keys: readonly string[]): void {
-  void loadSfx(keys).catch((error: unknown) => {
+  loadSfx(keys).catch((error: unknown) => {
     console.warn("Unable to preload audio", error);
   });
 }
@@ -687,10 +700,10 @@ function startRound(){
   const paint = (v: number | string): void => {
     num.textContent = String(v);
     num.classList.toggle("word", typeof v === "string");   // 文字（開始）用細字級，避免撐出圓圈
-    num.classList.remove("beat"); void num.offsetWidth; num.classList.add("beat");
+    num.classList.remove("beat"); forceReflow(num); num.classList.add("beat");
     prog.style.transition = "none";
     prog.style.strokeDashoffset = "0";
-    void prog.getBoundingClientRect();          // 強制 reflow，令下面嘅 transition 真正生效
+    prog.getBoundingClientRect();          // 強制 reflow，令下面嘅 transition 真正生效
     prog.style.transition = `stroke-dashoffset ${BEAT}ms linear`;
     prog.style.strokeDashoffset = String(CD_CIRC);
   };
@@ -832,7 +845,7 @@ function renderPlay(){
   /* iOS Safari 偶爾唔會重播 CSS 動畫，字留住 opacity:0 → 睇落就係「空白題」。
      清一次 animation 再讓 CSS 重新套用（強制 reflow），保證每題都淡入得返。 */
   el.style.animation = "none";
-  void el.offsetWidth;
+  forceReflow(el);
   el.style.animation = "";
   fitWord();
   diagPush(it.t, el, {
@@ -1002,7 +1015,7 @@ function slamGate(then: () => void): void {
   const gate = $("#gate");
   gate.classList.remove("closed","text","settle");
   gate.classList.add("on");
-  void gate.offsetWidth;                        // 先讓 display 生效，過場才播得出
+  forceReflow(gate);                        // 先讓 display 生效，過場才播得出
   gate.classList.add("closed");
   sfx("whistle", 0.85);                         // 球證哨：落閘即吹（單響，三吹版已否決）
   const HIT  = REDUCE ? 80  : 560;              // 幕合埋（0.46s）之後見字
@@ -1094,7 +1107,7 @@ function closeTurnEnd(){
   const gate = $("#gate");
   gate.classList.add("opening");            // 結算內容即時收走，唔會留住半空
   gate.classList.remove("settle","text");
-  void gate.offsetWidth;
+  forceReflow(gate);
   done();                                   // 喺後面砌好下一隊／結果頁
   gate.classList.remove("closed");           // 同一 frame 開幕，卡同時滑走
   setTimeout(()=>{ gate.classList.remove("on","opening"); }, REDUCE ? 40 : 500);
@@ -1309,7 +1322,7 @@ function setTeams(n: number): void {
   ensureUniqueAnimals();
   saveCfg(); renderHome();
   const el = $("#teamInput");
-  el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  el.classList.remove("pop"); forceReflow(el); el.classList.add("pop");
 }
 $("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
@@ -1332,7 +1345,7 @@ $("#scPlus").onclick  = ()=> setSkipCap(cfg.skipCap >= 10 ? 0 : cfg.skipCap + 1)
 $("#secInput").onchange  = e=>{ cfg.sec=Math.max(5,Math.min(600,+((e.target as HTMLInputElement).value)||60)); saveCfg(); renderSetup(); };
 $$("#secChips button").forEach(b=>b.onclick = ()=>{
   cfg.sec = +b.dataset.sec; saveCfg(); renderSetup();
-  const el = $("#secInput"); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+  const el = $("#secInput"); el.classList.remove("pop"); forceReflow(el); el.classList.add("pop");
 });
 
 $("#animalCancel").onclick = closeAnimals;
@@ -1344,7 +1357,7 @@ $("#btnStepBack").onclick = ()=>{
   else goStep(SETUP.i - 1, -1);
 };
 $("#btnNext").onclick = ()=>{
-  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); void pullText(); return; }
+  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); pullText(); return; }
   if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
 };
 
@@ -1634,14 +1647,14 @@ document.addEventListener("pointerdown", e=>{
 
 /* ================= 啟動 ================= */
 /* 無法連接時每 15 秒自動重試，無需手動操作 */
-setInterval(()=>{ if(!REMOTE.ok && !G) void pullText(); }, 15000);
+setInterval(()=>{ if(!REMOTE.ok && !G) pullText(); }, 15000);
 
 /* 返回 App 或切換回前景時自動重新載入題目，無需重新開啟 */
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && !G && document.body.dataset.view === "home") void pullText();
+  if(!document.hidden && !G && document.body.dataset.view === "home") pullText();
 });
 window.addEventListener("focus", ()=>{
-  if(!G && document.body.dataset.view === "home") void pullText();
+  if(!G && document.body.dataset.view === "home") pullText();
 });
 
 applyKeys();          // 鍵位提示：開機就按已存設定寫入
@@ -1705,7 +1718,7 @@ async function initializeApp(): Promise<void> {
     console.error("Unable to initialize app", error);
   }
 }
-void initializeApp(); // NOSONAR - Top-level await is unsupported by the ES2020 build target.
+initializeApp();
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},
