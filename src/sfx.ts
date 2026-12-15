@@ -49,7 +49,7 @@ let DRUM_ROLL: AudioBufferSourceNode | null = null;
 let BGM_WANT: { name: string; vol: number } | null = null;
 
 function resumeAudioContext(context: AudioContext): void {
-  void context.resume().catch((error: unknown) => {
+  context.resume().catch((error: unknown) => {
     console.warn("Unable to resume audio context", error);
   });
 }

@@ -50,7 +50,7 @@ async function networkFirst(req, timeout = 2500) {
       clearTimeout(t);
     }
     if (res && res.ok) {
-      void c.put(req, res.clone()).catch(error => {
+      c.put(req, res.clone()).catch(error => {
         console.error("Failed to cache network response:", error);
       });
     }
@@ -67,7 +67,7 @@ async function cacheFirst(req) {
   if (hit) return hit;
   const res = await fetch(req);
   if (res && res.ok) {
-    void c.put(req, res.clone()).catch(error => {
+    c.put(req, res.clone()).catch(error => {
       console.error("Failed to cache network response:", error);
     });
   }
