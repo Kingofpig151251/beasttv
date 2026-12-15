@@ -80,7 +80,7 @@ function setLang(next: Language): void {
   translateTree(document.body);
   if(G){ syncSkipBtn(); }                     // 跳過鍵嘅 aria/title 係即時組字，要跟語言重算
   applyKeys();                                // 鍵位提示同樣係即時組字
-  if(G && G.phase === "running") renderPlay();
+  if(G?.phase === "running") renderPlay();
   else if(document.body.dataset.view === "home") renderHome();
   else renderSetup();
 }
@@ -182,7 +182,7 @@ const REMOTE = { ok:false };
 /* 帳號：登入後每個人都係自己一份題庫；/b/<slug> 只係「玩某人嘅題庫」嘅公開連結 */
 const TOKEN = (): string => getToken();   // 由 ./src/storage.ts 提供
 const URL_BANK = (()=>{
-  const m = location.pathname.match(/^\/b\/([a-z0-9][a-z0-9-]{1,31})\/?$/i);
+  const m = /^\/b\/([a-z0-9][a-z0-9-]{1,31})\/?$/i.exec(location.pathname);
   const q = new URLSearchParams(location.search).get("b");
   const v = (m ? m[1] : q || "").toLowerCase();
   return /^[a-z0-9][a-z0-9-]{1,31}$/.test(v) ? v : "";
@@ -227,18 +227,22 @@ let BRAND_RAW = { t: "", s: "" };                                // 伺服器／
 (function(){
   let c = null;
   c = getBrand();
-  if(c && c.t){ applyBrand(c.t, c.s, false); }
+  if(c?.t){ applyBrand(c.t, c.s, false); }
   else{ document.documentElement.classList.add("brand-pending"); }
   setTimeout(()=>document.documentElement.classList.remove("brand-pending"), 1400);
   applyBrand("", "", false);                       // 先用預設品牌寫好分頁標題，唔好等題庫
 })();
 
+function brandText(value: unknown, fallback: string): string {
+  return (typeof value === "string" ? value : fallback).trim();
+}
+
 function applyBrand(title: unknown, sub: unknown, save: boolean): void {
   const h = $(".landing-title");
   const p = $(".landing-sub");
   if(!h || !p) return;
-  const rawT = String(title ?? BRAND_RAW.t ?? "").trim();
-  const rawS = String(sub ?? BRAND_RAW.s ?? "").trim();
+  const rawT = brandText(title, BRAND_RAW.t);
+  const rawS = brandText(sub, BRAND_RAW.s);
   BRAND_RAW = { t: rawT, s: rawS };
   const t = rawT || T(BRAND_DEF.title);
   const s = rawS || T(BRAND_DEF.sub);
@@ -263,7 +267,8 @@ async function pullText(): Promise<void> {
     applyBrand(d.title, d.subtitle, true);
     REMOTE.ok = true;
     renderHome();
-  }catch(e){
+  }catch{
+    // 連線／讀取題庫失敗：靜默降級用預設品牌，主頁照樣重畫，唔再拋出例外
     REMOTE.ok = false;
     document.documentElement.classList.remove("brand-pending");   // 離線都用預設，唔好一路收埋
     renderHome();
@@ -330,7 +335,10 @@ $("#btnEnter").addEventListener("click", (e)=>{
 function renderSetup(){
   translateTree(document.body);
   const qc = $("#qCount");
-  if(qc) qc.innerHTML = lines.length ? `${lines.length}<span class="unit">${isEn()?"questions":"題"}</span>` : "";
+  if(qc){
+    const unit = isEn() ? "questions" : "題";
+    qc.innerHTML = lines.length ? `${lines.length}<span class="unit">${unit}</span>` : "";
+  }
   const qh = $("#qHint");
   if(qh) qh.textContent = lines.length ? T("一行一題，任何人皆可修改") : T("題目尚未連線，正在重試…");
   $("#teamInput").value = String(cfg.teams);
@@ -420,7 +428,7 @@ document.addEventListener("keydown", e=>{        // F-05/F-08：覆蓋層內 Tab
   if(!TRAP || e.key !== "Tab") return;
   const f = trapFocusables(TRAP);
   if(!f.length) return;
-  const first = f[0], last = f[f.length-1];
+  const first = f[0], last = f.slice(-1)[0];
   if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 }, true);
@@ -459,7 +467,11 @@ function syncNext(){
   const ok = lines.length > 0;
   const next = $("#btnNext");
   next.disabled = false;                       // 題目未載入時唔可以靜靜封死（派對現場會卡住、又冇提示）
-  next.textContent = ok ? (SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲")) : T("重試載入");
+  if(ok){
+    next.textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
+  } else {
+    next.textContent = T("重試載入");
+  }
 }
 
 function goStep(i: number, dir: number): void {
@@ -523,29 +535,31 @@ function launchGame(){
   renderVsBoard();
 
   document.body.classList.add("is-launch");                       // 1. 內容收走
-  LAUNCH_TIMERS.push(setTimeout(()=>veil.classList.add("closed"), 160));  // 2. 上下兩幕夾合
-  LAUNCH_TIMERS.push(setTimeout(()=>veil.classList.add("show"), 620));    // 3. 幕上出 VS
-  LAUNCH_TIMERS.push(setTimeout(()=>veil.classList.add("hide"), 1900));   // 4. VS 淡出
-  LAUNCH_TIMERS.push(setTimeout(()=>{                              // 5. 幕後換場景
-    document.body.classList.remove("is-launch");
-    startGame();
-  }, 1980));
-  LAUNCH_TIMERS.push(setTimeout(()=>veil.classList.remove("closed"), 2120)); // 6. 上下分開
-  LAUNCH_TIMERS.push(setTimeout(()=>{                              // 7. 復位
-    veil.classList.add("done");
-    veil.classList.remove("show","hide");
-    requestAnimationFrame(()=>veil.classList.remove("done"));
-    SETUP.busy = false;
-  }, 2660));
+  LAUNCH_TIMERS.push(
+    setTimeout(()=>veil.classList.add("closed"), 160),   // 2. 上下兩幕夾合
+    setTimeout(()=>veil.classList.add("show"), 620),     // 3. 幕上出 VS
+    setTimeout(()=>veil.classList.add("hide"), 1900),    // 4. VS 淡出
+    setTimeout(()=>{                                     // 5. 幕後換場景
+      document.body.classList.remove("is-launch");
+      startGame();
+    }, 1980),
+    setTimeout(()=>veil.classList.remove("closed"), 2120), // 6. 上下分開
+    setTimeout(()=>{                                     // 7. 復位
+      veil.classList.add("done");
+      veil.classList.remove("show","hide");
+      requestAnimationFrame(()=>veil.classList.remove("done"));
+      SETUP.busy = false;
+    }, 2660),
+  );
 }
 
 /* ================= 題庫管理（離線用） ================= */
 /* ================= 遊戲流程 ================= */
 /* 螢幕常亮由 ./src/audio-ui.ts 提供（wakeOn / wakeOff / installWakeVisibility） */
-installWakeVisibility(() => (typeof G !== "undefined" ? G : null));
+installWakeVisibility(() => G ?? null);
 
 function startGame(){
-  wakeOn();
+  void wakeOn();
   stopBgm();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; }   // 清除上一局殘留的計時器
   const names = Array.from({length:cfg.teams},(_,i)=> teamName(i));
@@ -587,24 +601,33 @@ function warnLegacyState(field: string, value: unknown): void {
   try{ console.warn(`[state] 忽略對 G.${field} 的直接寫入（${value}）；請改用 G.sm.*`); }catch(_){}
 }
 
+function skipAriaLabel(en: boolean, inf: boolean, left: number): string {
+  if(inf) return T("跳過，不限次數");
+  return en ? `Skip · ${left} left` : `跳過，剩 ${left} 次`;
+}
+
+function skipTitle(en: boolean, inf: boolean, left: number, sk: string): string {
+  if(inf) return en ? `Skip (${sk}) · unlimited` : `跳過（${sk}）不限次數`;
+  return en ? `Skip (${sk}) · ${left} left` : `跳過（${sk}）剩 ${left} 次`;
+}
+
 /* 跳過掣顯示剩餘次數；用完即變灰 */
 function syncSkipBtn(){
   const b = $('[data-judge="skip"]');
   if(!b) return;
-  const cap = G ? G.skipCap : SKIP_CAP;
+  const cap = G?.skipCap ?? SKIP_CAP;
   const left = G ? Math.max(0, G.skipLeft) : cap;
   const inf = cap === 0;
+  const en = isEn();
   let skipText = `跳過 ${left}/${cap}`;
   if(inf) skipText = T("跳過 ∞");
-  else if(isEn()) skipText = `Skip ${left}/${cap}`;
+  else if(en) skipText = `Skip ${left}/${cap}`;
   b.textContent = skipText;
   b.disabled = !G || !G.allowSkip || (!inf && left <= 0);
-  b.setAttribute("aria-label", inf ? T("跳過，不限次數") : isEn() ? `Skip · ${left} left` : `跳過，剩 ${left} 次`);
   /* F-16：鍵位要跟自訂設定走，唔可以寫死 ↓（否則 applyKeys 嘅動態提示會被蓋返舊鍵） */
-  const sk = (typeof KKEYS !== "undefined" && KKEYS.skip) ? keyLabel(KKEYS.skip) : "↓";
-  b.setAttribute("title", inf
-    ? (isEn() ? `Skip (${sk}) · unlimited` : `跳過（${sk}）不限次數`)
-    : (isEn() ? `Skip (${sk}) · ${left} left` : `跳過（${sk}）剩 ${left} 次`));
+  const sk = KKEYS?.skip ? keyLabel(KKEYS.skip) : "↓";
+  b.setAttribute("aria-label", skipAriaLabel(en, inf, left));
+  b.setAttribute("title", skipTitle(en, inf, left, sk));
 }
 
 /* 準備／倒數時浮動退出鍵；跑緊時收起（頂欄已有同一粒） */
@@ -686,7 +709,7 @@ let CD_TIMER = 0;                       // 倒數 interval：退出／上一步�
 const CD_CIRC = 339.3;                 // 2πr，r = 54
 
 function startRound(){
-  if(!G || G.phase !== "ready") return;
+  if(G?.phase !== "ready") return;
   clearInterval(CD_TIMER);
   if(!G.sm.goCountdown()) return;      // 只有 READY 才可進倒數
   $("#btnReady").style.display = "none";
@@ -817,7 +840,7 @@ if("ResizeObserver" in window){
   if(!card) throw new Error("Question card is missing");
   let lw = card.clientWidth, lh = card.clientHeight;
   new ResizeObserver(()=>{
-    if(FITTING || !G || G.phase !== "running") return;
+    if(FITTING || G?.phase !== "running") return;
     const w = card.clientWidth, h = card.clientHeight;
     if(Math.abs(w-lw) < 3 && Math.abs(h-lh) < 3) return;    // 只理真正變形，避免字級變化自己觸發自己
     lw = w; lh = h;
@@ -849,7 +872,7 @@ function renderPlay(){
   el.style.animation = "";
   fitWord();
   diagPush(it.t, el, {
-    team: G ? ((curTeam() || {}).name || "") : "",
+    team: G ? (curTeam()?.name ?? "") : "",
     turn: G ? G.turn : -1,
     phase: G ? G.phase : ""
   });
@@ -892,7 +915,7 @@ async function reportProblem(kind: string): Promise<void> {
     standalone: !!((navigator as Navigator & { standalone?: boolean }).standalone || matchMedia("(display-mode:standalone)").matches),
     cfg: { teams: cfg.teams, sec: cfg.sec, roundsPer: cfg.roundsPer, skipCap: cfg.skipCap,
            allowSkip: cfg.allowSkip, skipPenalty: cfg.skipPenalty, foulPenalty: cfg.foulPenalty },
-    state: G ? { phase: G.phase, turn: G.turn, cur: G.cur && G.cur.t, judged: G.judged,
+    state: G ? { phase: G.phase, turn: G.turn, cur: G.cur?.t ?? null, judged: G.judged,
                  left: G.sec, paused: G.paused } : null,
     log: getDiagLog(24)
   };
@@ -900,7 +923,8 @@ async function reportProblem(kind: string): Promise<void> {
   try{
     await submitReport(p);
     toast(T("已回報，多謝"), 1900);
-  }catch(e){
+  }catch{
+    // 回報送出失敗唔阻礙遊戲：已存本機，只係提示用家未送出
     toast(T("回報未送出，已存本機"), 1900);
   }
 }
@@ -923,7 +947,7 @@ function hintUndo(){
 
 /* ↑ 撤回：只可撤回本回合最後一次判定（新判定或回合結束即失效） */
 function undoJudge(){
-  const snap = G && G.lastUndo;
+  const snap = G?.lastUndo;
   if(!G || !G.canUndo() || !snap) return false;
   const t = G.teams[snap.ti];
   t.ok = snap.ok; t.skip = snap.skip; t.foul = snap.foul; t.score = snap.score;
@@ -1021,8 +1045,7 @@ function slamGate(then: () => void): void {
   const HIT  = REDUCE ? 80  : 560;              // 幕合埋（0.46s）之後見字
   const CARD = REDUCE ? 300 : 1250;             // 停一停，轉結算卡
   TE_TIMER = setTimeout(()=>{ gate.classList.add("text"); }, HIT);
-  GATE_TIMERS.push(TE_TIMER);
-  GATE_TIMERS.push(setTimeout(()=>{
+  GATE_TIMERS.push(TE_TIMER, setTimeout(()=>{
     if(!$("#gate").classList.contains("on")) return;   // 已被清走
     then(); gate.classList.add("settle");
   }, CARD));
@@ -1061,7 +1084,7 @@ function showTurnEnd(team: Team, stats: RoundStats, done: () => void): void {
 
 /* 結算覆核：主持手誤可以在結算卡直接加減（改動即時寫返隊分） */
 function paintStats(){
-  if(!G || !G.settle) return;
+  if(!G?.settle) return;
   const S = G.settle;
   $("#stOk").textContent = String(S.ok);
   $("#stFoul").textContent = String(S.foul);
@@ -1073,7 +1096,7 @@ function paintStats(){
 }
 
 function settleAdjust(kind: "ok" | "skip" | "foul", d: number): void {
-  if(!G || !G.settle) return;
+  if(!G?.settle) return;
   const S = G.settle, base = G.base || {ok:0, skip:0, foul:0, score:0};
   const t = G.teams.find(x=> x.id === S.id);
   if(!t || (d < 0 && (S[kind] || 0) <= 0)) return;
@@ -1357,7 +1380,7 @@ $("#btnStepBack").onclick = ()=>{
   else goStep(SETUP.i - 1, -1);
 };
 $("#btnNext").onclick = ()=>{
-  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); pullText(); return; }
+  if(!lines.length){ toast(T("題目尚未載入，重新連線中…")); void pullText(); return; }
   if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
 };
 
@@ -1387,7 +1410,10 @@ $("#swSkip").onclick = ()=>{
   if(!cfg.allowSkip) cfg.skipPenalty = false;
   saveCfg(); syncRules();
 };
-$("#swSkipPen").onclick = ()=>{ if(!cfg.allowSkip) return; cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules(); };
+$("#swSkipPen").onclick = ()=>{
+  if(!cfg.allowSkip){ return; }
+  cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules();
+};
 $("#swFoulPen").onclick = ()=>{ cfg.foulPenalty = !cfg.foulPenalty; saveCfg(); syncRules(); };
 
 syncRules();
@@ -1440,7 +1466,7 @@ function closeExit(){
   $("#exitSheet").classList.remove("on");
   inertBackground(false);                         // F-08
   clearTrap();                                   // F-05/F-08
-  if(!G || !G.canResume()) return;                // 面板沒暫停過就無事可做
+  if(!G?.canResume()) return;                     // 面板沒暫停過就無事可做
   const wasCountdown = G.sm.state === State.PAUSED_COUNTDOWN;
   if(!G.sm.resume()) return;                      // → PLAYING 或 COUNTDOWN
   if(wasCountdown){
@@ -1463,7 +1489,10 @@ function exitTap(){
   askExit();                                   // 遊戲中 → 自訂確認面板
 }
 $("#btnExit").onclick = exitTap;
-$("#btnQuitFloat").onclick = ()=>{ if(gateOn()) return; askExit(); };
+$("#btnQuitFloat").onclick = ()=>{
+  if(gateOn()){ return; }
+  askExit();
+};
 
 function setPauseIcon(p: boolean): void {
   const b = $("#btnPause"); if(!b) return;
@@ -1475,13 +1504,11 @@ function setPauseIcon(p: boolean): void {
   else if(G) renderTimer();
 }
 $("#btnPause").onclick = ()=>{
-  if(!G || G.phase!=="running") return;
+  if(G?.phase!=="running") return;
   if(G.paused){
     if(!G.sm.resume()) return;
     G.endsAt = Date.now() + G.remaining * 1000;
-  } else {
-    if(!G.sm.pause()) return;
-  }
+  } else if(!G.sm.pause()) return;
   setPauseIcon(G.paused);
   renderTimer();
 };
@@ -1647,14 +1674,14 @@ document.addEventListener("pointerdown", e=>{
 
 /* ================= 啟動 ================= */
 /* 無法連接時每 15 秒自動重試，無需手動操作 */
-setInterval(()=>{ if(!REMOTE.ok && !G) pullText(); }, 15000);
+setInterval(()=>{ if(!REMOTE.ok && !G) void pullText(); }, 15000);
 
 /* 返回 App 或切換回前景時自動重新載入題目，無需重新開啟 */
 document.addEventListener("visibilitychange", ()=>{
-  if(!document.hidden && !G && document.body.dataset.view === "home") pullText();
+  if(!document.hidden && !G && document.body.dataset.view === "home") void pullText();
 });
 window.addEventListener("focus", ()=>{
-  if(!G && document.body.dataset.view === "home") pullText();
+  if(!G && document.body.dataset.view === "home") void pullText();
 });
 
 applyKeys();          // 鍵位提示：開機就按已存設定寫入
@@ -1696,7 +1723,7 @@ async function boot(){
     try{
       const d = await fetchCurrentUser(tok);
       ME = d;
-      if(d.bank && d.bank.slug) BANK = d.bank.slug;
+      if(d.bank?.slug) BANK = d.bank.slug;
     }catch(error){
       if(error instanceof ApiError){
         clearToken();   // 過期／失效
@@ -1718,7 +1745,7 @@ async function initializeApp(): Promise<void> {
     console.error("Unable to initialize app", error);
   }
 }
-initializeApp();
+void initializeApp();
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},

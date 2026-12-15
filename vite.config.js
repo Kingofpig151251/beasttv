@@ -111,10 +111,8 @@ function rewriteHtmlEntries(outDir, app) {
     const p = resolve(outDir, name);
     if (!existsSync(p)) continue;
     const src = readFileSync(p, "utf8");
-    const out = src.replace(
-      /(<script\s+[^>]*src=)"\/app\.ts"/g,
-      `$1"/assets/${app}"`
-    );
+    // 線性字面替換：HTML 內的 entry 只會以 src="/app.ts" 出現，避免無界正則回溯
+    const out = src.replaceAll('src="/app.ts"', `src="/assets/${app}"`);
     if (out !== src) {
       writeFileSync(p, out, "utf8");
       console.log(`[beasttv] ${name} script src → /assets/${app}`);

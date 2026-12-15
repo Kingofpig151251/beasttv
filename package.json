@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "test": "node --import tsx --test \"tests/*.test.js\"",
+    "test:coverage": "node -e \"require('node:fs').mkdirSync('coverage',{recursive:true})\" && node --experimental-test-coverage --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --import tsx --test \"tests/*.test.js\"",
     "lint": "eslint --ext .ts app.ts src api && eslint tests/ci scripts tests/edge.js tests/smoke.js tests/mock_sync_server.js tests/preview_result.js tests/static-check.test.js tests/api-handler.test.js tests/api.integration.test.js",
     "check:static": "node tests/ci/static_check.js",
     "check:smoke": "node tests/ci/smoke.js",
