@@ -19,12 +19,12 @@ jobs:
     runs-on: instabox-medium
     timeout-minutes: 15
     env:
-      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/beasttv_test
+      TEST_DATABASE_URL: postgres://postgres:${{ github.run_id }}@localhost:5432/beasttv_test
     services:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_PASSWORD: ${{ github.run_id }}
           POSTGRES_DB: beasttv_test
         ports:
           - 5432:5432
@@ -46,7 +46,7 @@ jobs:
           cache: npm
 
       - name: 3. 安裝 Node 依賴
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: 4. 執行質量檢查（測試／lint／靜態檢查／型別／建置）
         run: npm run check

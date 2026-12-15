@@ -85,7 +85,7 @@ function rewriteServiceWorker(outDir, app, main, css) {
   const before = sw;
   if (app) sw = sw.replaceAll('"/app.ts"', `"/assets/${app}"`);
   if (css) {
-    const cssShard = /"\/css\/\d\d-[a-z]+\.css"\s*,?\s*/g;
+    const cssShard = /"\/css\/\d\d-[a-z]+\.css",?\s*/g;
     sw = sw.replace(cssShard, "");
     sw = sw.replaceAll('"/styles.css"', `"/assets/${css}"`);
   }

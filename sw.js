@@ -43,9 +43,17 @@ async function networkFirst(req, timeout = 2500) {
   try {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeout);
-    const res = await fetch(req, { signal: ctrl.signal });
-    clearTimeout(t);
-    if (res && res.ok) c.put(req, res.clone());
+    let res;
+    try {
+      res = await fetch(req, { signal: ctrl.signal });
+    } finally {
+      clearTimeout(t);
+    }
+    if (res && res.ok) {
+      void c.put(req, res.clone()).catch(error => {
+        console.error("Failed to cache network response:", error);
+      });
+    }
     return res;
   } catch (e) {
     const hit = await c.match(req, { ignoreSearch: true });
@@ -58,7 +66,11 @@ async function cacheFirst(req) {
   const hit = await c.match(req, { ignoreSearch: true });
   if (hit) return hit;
   const res = await fetch(req);
-  if (res && res.ok) c.put(req, res.clone());
+  if (res && res.ok) {
+    void c.put(req, res.clone()).catch(error => {
+      console.error("Failed to cache network response:", error);
+    });
+  }
   return res;
 }
 
