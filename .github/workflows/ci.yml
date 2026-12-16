@@ -10,11 +10,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # 職責分工：
-# - ci.yml：快速品質檢查（單元測試／lint／靜態檢查／型別）與 Playwright 冒煙測試平行執行；
+# - ci.yml：快速品質檢查（lint／靜態檢查／型別）與 Playwright 冒煙測試平行執行；
+#   單元測試不再於此重複跑，統一只由 build.yml 執行一輪（含 Postgres 整合測試）；
 #   push 到 main（或手動在 main 觸發）時，Playwright job 額外跑 test:edge 與 preview:result。
 # - build.yml（SonarQube）：統一負責啟動 Postgres 跑完整 test:coverage（含 DB 整合測試）
 #   與 SonarCloud 掃描，避免兩個 workflow 各開一次 Postgres、重複跑兩輪 DB 測試。
@@ -38,16 +39,13 @@ jobs:
       - name: 3. 安裝 Node 依賴
         run: npm ci --ignore-scripts
 
-      - name: 4. 單元測試（DB 整合測試由 build.yml 執行）
-        run: npm run test
-
-      - name: 5. Lint
+      - name: 4. Lint
         run: npm run lint
 
-      - name: 6. 靜態檢查
+      - name: 5. 靜態檢查
         run: npm run check:static
 
-      - name: 7. 型別檢查
+      - name: 6. 型別檢查
         run: npm run typecheck
 
   smoke:

@@ -5,6 +5,11 @@ on:
       - main
   pull_request:
     types: [opened, synchronize, reopened]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # 職責分工：此 workflow 是唯一啟動 Postgres 跑完整 test:coverage（含 DB 整合測試）
 # 並執行 SonarCloud 掃描的地方；ci.yml 只跑不依賴 DB 的快速檢查與 Playwright 冒煙測試。
 # `SonarCloud Code Analysis` 為 branch protection 的 required status check，job 名稱與掃描流程維持不變。
