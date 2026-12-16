@@ -1015,6 +1015,47 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(consoleLogs.length, 0);
   });
 
+  test("舊設定遷移與 cfg 正規化：舊鍵、skipCap 0／字串、非陣列欄位與上下限", async () => {
+    // 只存在舊鍵 bigtv.cfg.v3：K_CFG_OLD 逐鍵尋找並遷移
+    const app = await createApp({
+      seed: {
+        "bigtv.cfg.v3": JSON.stringify({ teams: 99, roundsPer: 99, skipCap: 0, names: "bad", animals: "bad", custom: "bad" }),
+      },
+    });
+    const { bigtv, query } = app;
+    assert.equal(bigtv.cfg.teams, 8);
+    assert.equal(bigtv.cfg.roundsPer, 5);
+    assert.equal(bigtv.cfg.skipCap, 0);                    // 0 = 無限
+    assert.equal(query("#scVal").textContent, "∞");
+    assert.equal(query("#scPlus").disabled, true);
+    assert.equal(bigtv.cfg.names.length, 8);               // 非陣列 → 重設為動物名
+    assert.equal(bigtv.cfg.names[0], "烏龜隊");
+    assert.equal(Array.isArray(bigtv.cfg.animals), true);
+    assert.equal(bigtv.cfg.animals.length, 8);
+    assert.equal(Array.isArray(bigtv.cfg.custom), true);
+    assert.equal(bigtv.cfg.custom.length, 0);
+
+    // 兩個舊鍵都存在：先命中 baishoutai.cfg.v3，reduce 短路後不再讀 bigtv.cfg.v3
+    const app2 = await createApp({
+      seed: {
+        "baishoutai.cfg.v3": JSON.stringify({ sec: 120, skipCap: "0", teams: 1, roundsPer: 0 }),
+        "bigtv.cfg.v3": JSON.stringify({ sec: 30, skipCap: 5 }),
+      },
+    });
+    assert.equal(app2.bigtv.cfg.sec, 120);
+    assert.equal(app2.bigtv.cfg.skipCap, 0);              // 字串 "0" 亦代表無限
+    assert.equal(app2.bigtv.cfg.teams, 2);                // 1 → 下限 2
+    assert.equal(app2.bigtv.cfg.roundsPer, 2);            // 0 → 預設 2
+
+    // 無效值：skipCap 回預設 3、隊數與回合數回預設 2
+    const app3 = await createApp({
+      seed: { "beaststage.cfg.v3": JSON.stringify({ skipCap: "abc", teams: "abc", roundsPer: "abc" }) },
+    });
+    assert.equal(app3.bigtv.cfg.skipCap, 3);
+    assert.equal(app3.bigtv.cfg.teams, 2);
+    assert.equal(app3.bigtv.cfg.roundsPer, 2);
+  });
+
   test("語言切換、設定頁流程（下一步 / 上一步 / Enter / Escape）與規則開關", async () => {
     const app = await createApp();
     const { doc, query, queryAll, steps, dotItems, dispatchDoc, bigtv, clock } = app;
@@ -1378,6 +1419,90 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(bigtv.undoJudge(), false);
     query("#btnUndo").click();
     assert.ok(query("#toast").textContent.includes("沒有可撤回"));
+  });
+
+  test("遊戲中再開新局：清掉上一局計時器並重建 G", async () => {
+    const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    const { bigtv, query, clock } = app;
+    bigtv.startGame();
+    query("#btnReady").click();
+    clock.advance(4000);
+    const first = bigtv.G;
+    assert.equal(first.phase, "running");
+    assert.equal(typeof first.timerId, "number");
+    const token = first.timerToken;
+    const tickAt = first.tickAt;
+    bigtv.startGame();                    // 上一局仍在 → clearInterval + timerToken++
+    assert.equal(first.timerToken, token + 1);
+    assert.notEqual(bigtv.G, first);
+    assert.equal(bigtv.G.phase, "ready");
+    clock.advance(3000);                  // 舊計時器已清除，不會再推進舊局
+    assert.equal(first.tickAt, tickAt);
+  });
+
+  test("防禦分支：空題庫開局、版面過窄、舊式狀態寫入與零分動畫", async () => {
+    // 空題庫：startGame 提示後返回，不建立 G
+    const empty = await createApp({ lines: [] });
+    empty.bigtv.startGame();
+    assert.equal(empty.bigtv.G, null);
+    assert.ok(empty.query("#toast").textContent.includes("題目尚未載入"));
+
+    const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    const { bigtv, query, card, pText, clock, dispatchWindow } = app;
+    bigtv.startGame();
+    query("#btnReady").click();
+    clock.advance(4000);
+    assert.equal(bigtv.G.phase, "running");
+
+    // 版面過窄：fitWord 清走字級而不再計算
+    pText.style.fontSize = "100px";
+    card.clientWidth = 20;
+    dispatchWindow("resize");
+    assert.equal(pText.style.fontSize, "");
+    card.clientWidth = 800;
+    dispatchWindow("resize");
+    assert.ok(pText.style.fontSize);
+
+    // 舊式直接寫入 G.phase／G.paused：只警告（同一值只一次），不改狀態機
+    const stateWarnings = () => app.consoleLogs.filter((line) => line.includes("[state]"));
+    const warned = stateWarnings().length;
+    app.run("G.phase = 'paused'; G.phase = 'paused'; G.paused = true;");
+    assert.equal(bigtv.G.phase, "running");
+    assert.equal(bigtv.G.paused, false);
+    assert.equal(stateWarnings().length, warned + 2);
+
+    // 零分：countUp 直接寫入文字，不啟動動畫
+    app.run("countUp($('#teScore'), 0)");
+    assert.equal(query("#teScore").textContent, "0");
+
+    // 音效預載失敗：loadSfx reject 時經 .catch 警告，不影響流程
+    // （audioCtx 喺 Node 沙箱外讀 globalThis，所以要暫時喺 global 裝一個會拋錯的 AudioContext）
+    installGlobal("AudioContext", function () { throw new Error("no audio"); });
+    try {
+      app.run("preloadSfx(['ok'])");
+      await flushAsync();
+      assert.ok(app.consoleLogs.some((line) => line.includes("Unable to preload audio")));
+    } finally {
+      delete globalThis.AudioContext;
+    }
+
+    // 重複題目：parseText 會濾走重複行
+    assert.equal(app.run("parseText('蘋果\\n蘋果\\n香蕉').length"), 2);
+
+    // 結算分數滾動：showTurnEnd 的分數 interval 至少 tick 一次至目標值
+    app.run("showTurnEnd(G.teams[0], { ok: 3, skip: 0, foul: 0, score: 3 }, ()=>{})");
+    clock.advance(285);
+    assert.ok(query("#teScore").innerHTML.includes("+3"));
+    // 沒有 settle 時 settleAdjust 直接返回
+    app.run("settleAdjust('ok', 1)");
+
+    // 結算卡期間遊戲被清走：按「繼續」時 done callback 的 !G 守衛直接返回
+    app.run("clearTurnEnd()");
+    bigtv.endTurn();
+    clock.advance(560 + 1250);
+    app.run("G = null");
+    query("#teNext").click();
+    assert.equal(app.run("TE_FINISH"), null);
   });
 
   test("跳過次數：無限、用盡與無罰分分支", async () => {
