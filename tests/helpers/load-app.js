@@ -104,14 +104,23 @@ export function legacyAppCode() {
 }
 
 /**
- * 把 app.js 轉成 vm.Script 能吃的程式碼。
+ * 把 app.ts 轉成 vm.Script 能吃的程式碼。
+ *
+ * `sourceMap` / `inlineSourceMap` 讓 Node 內建 coverage 可以經 source map
+ * 把 V8 的行號對應返 app.ts；`inlineSources: false` 避免重複內嵌整份原始碼。
+ * import 行以同數量的空白行取代、defs 亦只接在第一行同一行，確保載入器
+ * 不會令轉譯後程式的行號位移，source map 才能準確回映。
  * @returns {{ code: string, injected: Record<string, Function> }}
  */
 export function prepareAppCode() {
   const raw = ts.transpileModule(readAppSource(), {
+    fileName: APP_TS,
     compilerOptions: {
       target: ts.ScriptTarget.ES2022,
       module: ts.ModuleKind.ESNext,
+      sourceMap: true,
+      inlineSourceMap: true,
+      inlineSources: false,
     },
   }).outputText;
   const injected = {};
@@ -137,7 +146,8 @@ export function prepareAppCode() {
         // DOM selectors 不能在 Node 模組作用域注入，改由 SANDBOX_DEFS 在沙箱內定義
         if (bindings[exportName] !== null) injected[localName] = bindings[exportName];
       }
-      continue; // 丟掉 import 行
+      lines.push(""); // 以空白行取代 import 行，保留原本行數
+      continue;
     }
     if (/^\s*import\s/.test(line)) {
       throw new Error(`load-app: 不支援的 import 語法：${line.trim()}`);
@@ -150,7 +160,10 @@ export function prepareAppCode() {
     .map(([name, expr]) => `const ${name} = ${expr};`)
     .join("\n");
 
-  return { code: defs + "\n" + lines.join("\n"), injected };
+  // 不插入新行：defs 接在第一行同一行；最後一行的 inlineSourceMap comment 保持不變
+  lines[0] = defs.replace(/\n/g, " ") + lines[0];
+
+  return { code: lines.join("\n"), injected };
 }
 
 /** 需注入沙箱的函式（供呼叫方 Object.assign 到 sandbox） */
@@ -158,7 +171,12 @@ export function injectedGlobals() {
   return { GameStateMachine, ...prepareAppCode().injected };
 }
 
-/** vm.Script 可執行的 app.js 原始碼 */
+/** vm.Script 可執行的 app.ts 原始碼（保留 inline source map） */
 export function runnableAppCode() {
   return prepareAppCode().code;
+}
+
+/** 以 app.ts 絕對路徑建立 vm.Script，讓 Node coverage 可對應 source map 回 app.ts */
+export function compileApp() {
+  return new vm.Script(runnableAppCode(), { filename: APP_TS });
 }

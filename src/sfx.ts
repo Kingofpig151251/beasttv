@@ -66,7 +66,7 @@ export function audioCtx(): AudioContext | null {
   const W = (typeof window !== "undefined" ? window : globalThis) as AudioContextHost;
   const C = W.AudioContext || W.webkitAudioContext;
   if (!C) return null;
-  if (!AC) AC = new C();
+  AC ??= new C();
   if (AC.state === "suspended") resumeAudioContext(AC);
   return AC;
 }
@@ -188,7 +188,9 @@ export function stopBgm(): void {
     try {
       BGM.onended = null;
       BGM.stop();
-    } catch (e) {}
+    } catch (e) {
+      /* 瀏覽器可能因音源已結束或狀態競爭而令 stop() 拋錯，停止 BGM 時刻意忽略 */
+    }
     BGM = null;
   }
 }

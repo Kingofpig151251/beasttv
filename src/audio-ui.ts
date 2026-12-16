@@ -45,7 +45,7 @@ export function installWakeVisibility(getGame: () => { phase?: string } | null):
     if (document.visibilityState !== "visible") return;
     const G = typeof getGame === "function" ? getGame() : null;
     if (G && (G.phase === "running" || G.phase === "ready" || G.phase === "countdown")) {
-      wakeOn();
+      void wakeOn();
     }
   });
 }

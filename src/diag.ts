@@ -57,7 +57,9 @@ export function diagPush(text: string | null, el: HTMLElement | null, ctx: DiagC
       phase: ctx.phase ?? ""
     });
     if (DIAG.length > MAX_DIAG) DIAG.shift();
-  } catch (_e) {}
+  } catch (_e) {
+    /* 診斷記錄只供除錯，量測或 push 失敗時刻意忽略，不能影響遊戲流程 */
+  }
 }
 
 /** 取得診斷緩衝（原始陣列，與舊版 __bigtv.diag 行為一致）。 */

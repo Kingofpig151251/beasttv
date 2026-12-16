@@ -86,6 +86,7 @@ export function readRaw(key: string): string | null {
     if (!s) return null;
     return s.getItem(key);
   } catch (_) {
+    /* 隱私模式或 storage 被封鎖時 getItem 會拋錯，刻意降級回 null（原版靜默吞掉） */
     return null;
   }
 }
@@ -103,6 +104,7 @@ export function writeRaw(key: string, value: unknown): boolean {
     s.setItem(key, String(value));
     return true;
   } catch (_) {
+    /* 配額不足或 storage 被封鎖時 setItem 會拋錯，刻意吞掉並回報寫入失敗 */
     return false;
   }
 }
@@ -119,6 +121,7 @@ export function removeRaw(key: string): boolean {
     s.removeItem(key);
     return true;
   } catch (_) {
+    /* storage 被封鎖時 removeItem 會拋錯，刻意吞掉並回報失敗 */
     return false;
   }
 }
@@ -136,6 +139,7 @@ export function readJson<T>(key: string, defaultValue: T): T {
     const v = readRaw(key);
     return v ? JSON.parse(v) as T : defaultValue;
   } catch (_) {
+    /* 損壞的 JSON 或 storage 拋錯時刻意降級回預設值（對應原版讀取失敗的行為） */
     return defaultValue;
   }
 }
@@ -302,6 +306,7 @@ export function addReport(entry: unknown): boolean {
     s.setItem(KEYS.REPORTS, JSON.stringify(arr.slice(-REPORTS_LIMIT)));
     return true;
   } catch (_) {
+    /* 既有內容損壞或 storage 拋錯時，依原版行為刻意忽略此筆回報並回報失敗 */
     return false;
   }
 }
