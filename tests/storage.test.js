@@ -149,7 +149,7 @@ function makeSandbox(seed = {}, opts = {}) {
   Object.assign(sb, injectedGlobals());
   const ctx = vm.createContext(sb);
   try {
-    new vm.Script(APP_SRC).runInContext(ctx, { timeout: 15000 });
+    new vm.Script(APP_SRC, { filename: "app-legacy.js (7ad1252)" }).runInContext(ctx, { timeout: 15000 });
   } catch (e) {
     /* app.js 在假 DOM 下會在初始化階段拋錯，這是預期的；
        只要它跑到我們要比對的函式定義為止就算載入成功。 */

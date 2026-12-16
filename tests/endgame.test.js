@@ -11,7 +11,7 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { runnableAppCode, injectedGlobals } from "./helpers/load-app.js";
+import { compileApp, injectedGlobals } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const APP_JS = resolve(HERE, "..", "app.ts");
 
@@ -165,9 +165,8 @@ before(() => {
   Object.assign(sandbox, injectedGlobals());
 
   ctx = vm.createContext(sandbox);
-  const code = runnableAppCode();
   try {
-    new vm.Script(code, { filename: "app.js" }).runInContext(ctx, { timeout: 10000 });
+    compileApp().runInContext(ctx, { timeout: 10000 });
   } catch (e) {
     // 頂層 DOM 副作用失敗不影響函式定義
     if (!/is not (defined|a function)|Cannot read/.test(String(e.message))) throw e;

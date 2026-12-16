@@ -49,16 +49,22 @@ const PWA_DIRS = ["art", "sfx"];
 /** 建置期暫存的 public 目錄（gitignore，不入 repo） */
 const PUBLIC_DIR = resolve(root, ".vite-public");
 
-function preparePublicDir() {
-  rmSync(PUBLIC_DIR, { recursive: true, force: true });
-  mkdirSync(PUBLIC_DIR, { recursive: true });
+/** 指定 root 下的暫存 public 目錄路徑（讓測試可指向暫存目錄） */
+function publicDirOf(base) {
+  return resolve(base, ".vite-public");
+}
+
+function preparePublicDir(base = root) {
+  const publicDir = publicDirOf(base);
+  rmSync(publicDir, { recursive: true, force: true });
+  mkdirSync(publicDir, { recursive: true });
   for (const f of PWA_FILES) {
-    const src = resolve(root, f);
-    if (existsSync(src)) cpSync(src, resolve(PUBLIC_DIR, f));
+    const src = resolve(base, f);
+    if (existsSync(src)) cpSync(src, resolve(publicDir, f));
   }
   for (const d of PWA_DIRS) {
-    const src = resolve(root, d);
-    if (existsSync(src)) cpSync(src, resolve(PUBLIC_DIR, d), { recursive: true });
+    const src = resolve(base, d);
+    if (existsSync(src)) cpSync(src, resolve(publicDir, d), { recursive: true });
   }
 }
 
@@ -120,19 +126,20 @@ function rewriteHtmlEntries(outDir, app) {
   }
 }
 
-function beastBuildPlugin() {
-  let outDir = resolve(root, "dist");
+function beastBuildPlugin(base = root) {
+  let outDir = resolve(base, "dist");
+  const publicDir = publicDirOf(base);
 
   return {
     name: "beasttv-build",
     apply: "build",
 
     config() {
-      preparePublicDir();
+      preparePublicDir(base);
     },
 
     configResolved(config) {
-      outDir = resolve(root, config.build.outDir);
+      outDir = resolve(base, config.build.outDir);
     },
 
     closeBundle() {
@@ -141,10 +148,12 @@ function beastBuildPlugin() {
       rewriteHtmlEntries(outDir, app);
 
       // ── 3. 清走暫存 public 目錄 ──────────────────────────────
-      rmSync(PUBLIC_DIR, { recursive: true, force: true });
+      rmSync(publicDir, { recursive: true, force: true });
     },
   };
 }
+
+export { findAssets, rewriteServiceWorker, rewriteHtmlEntries, preparePublicDir, beastBuildPlugin };
 
 export default defineConfig({
   root,
