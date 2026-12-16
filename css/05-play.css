@@ -49,31 +49,65 @@
     padding:0 max(40px,env(safe-area-inset-right)) 0 max(40px,env(safe-area-inset-left))}
   .card-word{font-family:var(--font-display); font-weight:700; letter-spacing:-.03em; line-height:1.02;
     text-align:center; text-wrap:balance; word-break:break-word; max-width:100%;
-    font-size:clamp(64px,21vh,200px); animation:wordIn var(--dur) var(--ease)}
-  @keyframes wordIn{from{opacity:0; transform:scale(.96)} to{opacity:1; transform:scale(1)}}
-  /* 正確 = 放大淡出；犯規 = 震動；跳過 = 向下墜 */
-  .question.fx-skip{animation:fxSkip .28s var(--ease)}
-  .question.fx-down .card-word{animation:wordOutDown .2s var(--ease) forwards}
-  .question.fx-right .card-word{animation:wordOutZoom .26s var(--ease) forwards}
-  .question.fx-left{animation:fxShake .34s var(--ease)}
-  .question.fx-left .card-word{animation:wordOutFade .18s var(--ease) forwards}
-  .question.fx-bad{animation:fxShakeHard .4s var(--ease)}
-  @keyframes wordOutDown{to{transform:translateY(52px); opacity:0}}
-  @keyframes wordOutZoom{from{opacity:1; transform:scale(1)} to{opacity:0; transform:scale(1.14)}}
-  @keyframes wordOutFade{to{opacity:0}}
-  @keyframes fxSkip{0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}}
-  @keyframes fxShake{
-    0%,100%{transform:translateX(0)}
-    18%{transform:translateX(-7px)}
-    42%{transform:translateX(6px)}
-    66%{transform:translateX(-3px)}
-  }
-  @keyframes fxShakeHard{
-    0%,100%{transform:translateX(0)}
-    14%{transform:translateX(-11px)}
-    34%{transform:translateX(10px)}
-    56%{transform:translateX(-7px)}
-    78%{transform:translateX(4px)}
+    font-size:clamp(64px,21vh,200px)}
+  /* ---------- 判定／切題微動畫 ----------
+   * 全部只包在 prefers-reduced-motion: no-preference 之下；
+   * 08-responsive.css 另有全域 reduce 保險（animation/transition 縮到 0.001ms）。
+   * 只動 transform / opacity（compositor 友好）、時長 ≤ .5s，唔拖慢答題節奏。 */
+  @media (prefers-reduced-motion: no-preference){
+    #v-play{--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+    /* 題詞卡切換：輕微 spring 彈入（renderPlay 每題都會重播 wordIn） */
+    .card-word{animation:wordIn .34s var(--ease-spring)}
+    @keyframes wordIn{
+      0%{opacity:0; transform:scale(.93) translateY(7px)}
+      58%{opacity:1; transform:scale(1.018) translateY(0)}
+      100%{opacity:1; transform:scale(1)}
+    }
+
+    /* 判定底色脈衝：答對亮綠、犯規泛紅（只動 opacity／transform） */
+    .question{position:relative}
+    .question::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0}
+    .question.fx-right::before{
+      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--green) 26%, transparent), transparent 62%);
+      animation:okPulse .5s var(--ease) forwards}
+    .question.fx-left::before{
+      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--red) 20%, transparent), transparent 60%);
+      animation:foulFlash .42s var(--ease) forwards}
+    @keyframes okPulse{
+      0%{opacity:0; transform:scale(.96)}
+      28%{opacity:1}
+      100%{opacity:0; transform:scale(1.04)}
+    }
+    @keyframes foulFlash{
+      0%{opacity:0}
+      22%{opacity:1}
+      100%{opacity:0}
+    }
+
+    /* 正確 = 放大淡出；犯規 = 震動；跳過 = 向下墜 */
+    .question.fx-skip{animation:fxSkip .28s var(--ease)}
+    .question.fx-down .card-word{animation:wordOutDown .2s var(--ease) forwards}
+    .question.fx-right .card-word{animation:wordOutZoom .26s var(--ease) forwards}
+    .question.fx-left{animation:fxShake .34s var(--ease)}
+    .question.fx-left .card-word{animation:wordOutFade .18s var(--ease) forwards}
+    .question.fx-bad{animation:fxShakeHard .4s var(--ease)}
+    @keyframes wordOutDown{to{transform:translateY(52px); opacity:0}}
+    @keyframes wordOutZoom{from{opacity:1; transform:scale(1)} to{opacity:0; transform:scale(1.14)}}
+    @keyframes wordOutFade{to{opacity:0}}
+    @keyframes fxSkip{0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)}}
+    @keyframes fxShake{
+      0%,100%{transform:translateX(0)}
+      18%{transform:translateX(-7px)}
+      42%{transform:translateX(6px)}
+      66%{transform:translateX(-3px)}
+    }
+    @keyframes fxShakeHard{
+      0%,100%{transform:translateX(0)}
+      14%{transform:translateX(-11px)}
+      34%{transform:translateX(10px)}
+      56%{transform:translateX(-7px)}
+      78%{transform:translateX(4px)}
+    }
   }
   .fx-score{position:absolute; left:50%; top:12%; transform:translateX(-50%);
     font-family:var(--font-display); font-size:clamp(76px,13vh,132px); font-weight:700;
