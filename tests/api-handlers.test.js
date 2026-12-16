@@ -1033,6 +1033,10 @@ test("/api/text GET：slug 正規化、找不到與 check 權限判斷", async (
   assert.equal(missing.status, 404);
   assert.equal(missing.body.error, "找不到題庫");
 
+  const missingCheck = await callApi({ url: "/api/text?b=missing-bank&check=1" });
+  assert.equal(missingCheck.status, 404);
+  assert.equal(missingCheck.body.error, "找不到題庫");
+
   const slug = nextSlug("check");
   const created = await callApi({
     method: "POST",

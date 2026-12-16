@@ -90,8 +90,7 @@ export function saveKeys(keys: unknown, store?: Storage): boolean {
     if (!s) return false;
     s.setItem(KEYS_STORAGE_KEY, JSON.stringify(keys));
     return true;
-  } catch (e) {
-    /* 配額不足、循環物件或 storage 被封鎖時刻意忽略寫入失敗，按鍵設定回到預設即可 */
+  } catch (e) { // NOSONAR - 配額不足、循環物件或 storage 被封鎖時刻意忽略寫入失敗，按鍵設定回到預設即可
     return false;
   }
 }

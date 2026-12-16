@@ -369,4 +369,34 @@ describe("BGM", () => {
       mod.stopBgm();
     });
   });
+
+  test("stopBgm 吞掉 stop() 例外（瀏覽器狀態競爭）", async () => {
+    const { FakeCtx } = makeFakeAudio();
+    globalThis.window = { AudioContext: FakeCtx };
+    globalThis.fetch = async () => ({ arrayBuffer: async () => new ArrayBuffer(8) });
+    await mod.loadSfx(["champion"]);
+
+    const ctx = mod.audioCtx();
+    assert.ok(ctx);
+    const sources = [];
+    const createSource = ctx.createBufferSource.bind(ctx);
+    ctx.createBufferSource = () => {
+      const source = createSource();
+      sources.push(source);
+      return source;
+    };
+    try {
+      mod.bgm("champion");
+      assert.equal(mod.isBgmPlaying(), true);
+
+      sources.at(-1).stop = () => {
+        throw new Error("InvalidStateError");
+      };
+
+      assert.doesNotThrow(() => mod.stopBgm());
+      assert.equal(mod.isBgmPlaying(), false);
+    } finally {
+      ctx.createBufferSource = createSource;
+    }
+  });
 });

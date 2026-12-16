@@ -49,13 +49,14 @@ async function networkFirst(req, timeout = 2500) {
     } finally {
       clearTimeout(t);
     }
-    if (res && res.ok) {
+    if (res?.ok) {
       c.put(req, res.clone()).catch(error => {
         console.error("Failed to cache network response:", error);
       });
     }
     return res;
-  } catch (e) {
+  } catch {
+    // 網絡失敗：改為讀快取，冇快取就回錯誤回應
     const hit = await c.match(req, { ignoreSearch: true });
     return hit || Response.error();
   }
@@ -66,7 +67,7 @@ async function cacheFirst(req) {
   const hit = await c.match(req, { ignoreSearch: true });
   if (hit) return hit;
   const res = await fetch(req);
-  if (res && res.ok) {
+  if (res?.ok) {
     c.put(req, res.clone()).catch(error => {
       console.error("Failed to cache network response:", error);
     });

@@ -428,7 +428,7 @@ document.addEventListener("keydown", e=>{        // F-05/F-08：覆蓋層內 Tab
   if(!TRAP || e.key !== "Tab") return;
   const f = trapFocusables(TRAP);
   if(!f.length) return;
-  const first = f[0], last = f.slice(-1)[0];
+  const first = f[0], last = f.slice(-1)[0]; // NOSONAR：Array.prototype.at() 需 ES2022，本專案 target 為 ES2020
   if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
   else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 }, true);
@@ -1745,7 +1745,7 @@ async function initializeApp(): Promise<void> {
     console.error("Unable to initialize app", error);
   }
 }
-void initializeApp();
+void initializeApp(); // NOSONAR：app.ts 會喺 vm.Script 沙箱以 classic script 執行，唔支援 top-level await
 window.__bigtv = { get G(){return G}, get lines(){return lines}, get cfg(){return cfg},
   startGame, startRound, enterReady, judge, undoJudge, settleAdjust, endTurn, endGame,
   reportProblem, get diag(){return getDiag()},
