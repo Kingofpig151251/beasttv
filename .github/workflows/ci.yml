@@ -78,7 +78,7 @@ jobs:
             ${{ runner.os }}-playwright-
 
       - name: 5. 安裝 Chromium
-        run: npx playwright install --with-deps chromium
+        run: npm exec --no -- playwright install --with-deps chromium
 
       - name: 6. Production build
         run: npm run build

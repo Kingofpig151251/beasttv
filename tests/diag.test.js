@@ -64,6 +64,16 @@ describe("diag：環形緩衝", () => {
     assert.equal(log.length, 2);
   });
 
+  test("量測或 push 失敗時靜靜吞掉，不影響流程", () => {
+    const boom = {
+      get parentElement() {
+        throw new Error("boom");
+      },
+    };
+    assert.doesNotThrow(() => diagPush("x", boom));
+    assert.equal(getDiag().length, 0);
+  });
+
   test("缺少 el 或 ctx 時仍安全記錄", () => {
     assert.doesNotThrow(() => diagPush(null, null));
     const d = getDiag();

@@ -42,15 +42,13 @@ function database(): Pool {
   if (!connectionString) {
     throw new Error(MISSING_DATABASE_URL);
   }
-  if (!pool) {
-    pool = new Pool({
-      connectionString,
-      max: 1,
-      connectionTimeoutMillis: 10_000,
-      idleTimeoutMillis: 10_000,
-      allowExitOnIdle: true,
-    });
-  }
+  pool ??= new Pool({
+    connectionString,
+    max: 1,
+    connectionTimeoutMillis: 10_000,
+    idleTimeoutMillis: 10_000,
+    allowExitOnIdle: true,
+  });
   return pool;
 }
 

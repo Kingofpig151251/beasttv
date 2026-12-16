@@ -601,6 +601,20 @@ describe("寫入失敗不拋錯（隱私模式 / 配額用盡）", () => {
     globalThis.localStorage = makeFakeLs({}, { throwOnSet: true });
     assert.equal(storage.setLang("en"), "en");
   });
+
+  test("removeRaw 在 removeItem 拋錯時不拋，並回 false", () => {
+    globalThis.localStorage = makeFakeLs({}, { throwOnRemove: true });
+    assert.doesNotThrow(() => storage.removeRaw("any"));
+    assert.equal(storage.removeRaw("any"), false);
+  });
+
+  test("writeJson 在 JSON.stringify 拋錯（循環物件）時不拋，並回 false", () => {
+    globalThis.localStorage = makeFakeLs({});
+    const circular = {};
+    circular.self = circular;
+    assert.doesNotThrow(() => storage.writeJson("any", circular));
+    assert.equal(storage.writeJson("any", circular), false);
+  });
 });
 
 describe("讀取失敗不拋錯", () => {
