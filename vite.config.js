@@ -5,7 +5,7 @@
  *
  * 三個關鍵設計（缺一上線就壞）
  * ────────────────────────────
- * 1. publicDir：PWA 靜態檔（sw.js / manifest.json / icons / art / sfx / avatars）
+ * 1. publicDir：PWA 靜態檔（sw.js / manifest.json / icons / art / sfx）
  *    必須原封不動複製到 dist 根目錄，不能進 Vite 的 asset pipeline。
  *    否則檔名被 hash、HTML 內 /manifest.json 被改寫成 /assets/...，
  *    連 vercel.json 針對 /manifest.json 的 header 規則都會失效。
@@ -44,7 +44,7 @@ const PWA_FILES = [
   "icon-maskable-512.png",
 ];
 /** 必須保持原路徑的目錄 */
-const PWA_DIRS = ["art", "sfx", "avatars"];
+const PWA_DIRS = ["art", "sfx"];
 
 /** 建置期暫存的 public 目錄（gitignore，不入 repo） */
 const PUBLIC_DIR = resolve(root, ".vite-public");
