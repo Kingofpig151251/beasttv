@@ -100,9 +100,11 @@ const store = { get: readJson, set: writeJson };
 let lines: string[] = [];                        // 題目：一行一題
 /* 8 個動物 SVG（單色，跟 currentColor；唔靠 emoji 字型） */
 /* 8 個動物圖示：Twemoji（CC-BY 4.0, github.com/jdecked/twemoji）— 內嵌 SVG，唔靠字型 */
-const TEAM_IDS = ["turtle","fox","whale","octopus","bee","flamingo","dolphin","bear"];
+/* 新動物頭像（avatars/*.png）由 vite.config.js 喺 build 時複製到 dist/avatars */
+const AVATAR_IDS = ["lion","fox","panda","shiba","cat","frog"];
+const TEAM_IDS = ["turtle","whale","octopus","bee","flamingo","dolphin","bear", ...AVATAR_IDS];
 const ICONS: Record<string, string> = Object.fromEntries(TEAM_IDS.map(id =>
-  [id, `<img class="mark-img" src="/art/team/${id}.webp" alt="" decoding="async">`]));
+  [id, `<img class="mark-img" src="${AVATAR_IDS.includes(id) ? `/avatars/${id}.png` : `/art/team/${id}.webp`}" alt="" decoding="async">`]));
 
 /* 隊伍動物：名稱、圖示、顏色三者綁定；改動物＝改色，但唔會覆蓋自己改過嘅隊名 */
 const ANIMALS: Animal[] = [
@@ -113,7 +115,12 @@ const ANIMALS: Animal[] = [
   { id:"bee", name:"蜜蜂隊", color:"#F5A300" },
   { id:"flamingo", name:"火烈鳥隊", color:"#FF2D55" },
   { id:"dolphin", name:"海豚隊", color:"#30B0C7" },
-  { id:"bear", name:"棕熊隊", color:"#A2845E" }
+  { id:"bear", name:"棕熊隊", color:"#A2845E" },
+  { id:"lion", name:"獅子隊", color:"#F0A500" },
+  { id:"panda", name:"熊貓隊", color:"#5C5C66" },
+  { id:"shiba", name:"柴犬隊", color:"#C2703D" },
+  { id:"cat", name:"貓咪隊", color:"#7D5FFF" },
+  { id:"frog", name:"青蛙隊", color:"#2FA84F" }
 ];
 const animalById = (id: string): Animal => ANIMALS.find(a=>a.id===id) || ANIMALS[0]!;
 const animalLabel = (a: Animal): string => T(a.name);              // 顯示時才翻譯，切語言即刻跟

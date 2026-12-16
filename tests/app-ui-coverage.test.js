@@ -1031,7 +1031,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(bigtv.cfg.names.length, 8);               // 非陣列 → 重設為動物名
     assert.equal(bigtv.cfg.names[0], "烏龜隊");
     assert.equal(Array.isArray(bigtv.cfg.animals), true);
-    assert.equal(bigtv.cfg.animals.length, 8);
+    assert.equal(bigtv.cfg.animals.length, 13);
     assert.equal(Array.isArray(bigtv.cfg.custom), true);
     assert.equal(bigtv.cfg.custom.length, 0);
 
@@ -1202,7 +1202,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     const animalBtn = queryAll("#nameList .animal-btn")[0];
     animalBtn.click();
     assert.equal(animalSheet.classList.contains("on"), true);
-    assert.equal(queryAll("#animalGrid .animal-opt").length, 8);
+    assert.equal(queryAll("#animalGrid .animal-opt").length, 13);
     // 已被其他隊用咗的 animal 標記 aria-disabled
     const taken = queryAll("#animalGrid .animal-opt").filter((b) => b.getAttribute("aria-disabled") === "true");
     assert.ok(taken.length >= 1);
@@ -1254,6 +1254,44 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     const before = bigtv.cfg.animals[0];
     if (takenNow && takenNow.onclick) takenNow.onclick();
     assert.equal(bigtv.cfg.animals[0], before);
+  });
+
+  test("新動物頭像：avatars PNG 接入清單、圖示與中英隊名", async () => {
+    const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 } });
+    const { query, queryAll, bigtv, clock } = app;
+
+    // 每個新動物在清單只出現一次（fox 由新頭像取代舊圖示，不會重複）
+    const ids = app.run("ANIMALS.map(a=>a.id)");
+    for (const id of ["lion", "fox", "panda", "shiba", "cat", "frog"]) {
+      assert.equal(ids.filter((x) => x === id).length, 1, `${id} 只應出現一次`);
+    }
+    // 新頭像用 /avatars/*.png；舊動物仍用 /art/team/*.webp
+    assert.ok(app.run("ICONS.lion").includes('src="/avatars/lion.png"'));
+    assert.ok(app.run("ICONS.fox").includes('src="/avatars/fox.png"'));
+    assert.ok(app.run("ICONS.turtle").includes('src="/art/team/turtle.webp"'));
+
+    // 診斷 API 對外可用（window.__bigtv 的 get diag）
+    assert.equal(typeof app.bigtv.diag, "object");
+    // cfg.animals 有缺項時 animalAt 會回退到清單內的動物
+    const firstAnimal = bigtv.cfg.animals[0];
+    app.run("cfg.animals[0] = undefined");
+    assert.equal(app.run("animalAt(0).id"), "turtle");
+    app.run(`cfg.animals[0] = ${JSON.stringify(firstAnimal)}`);
+
+    // 動物面板列出新動物；揀獅子會更新隊色與隊名
+    query("#btnEnter").click(); clock.advance(300);
+    queryAll("#nameList .animal-btn")[0].click();
+    const grid = queryAll("#animalGrid .animal-opt");
+    const lion = grid.find((b) => b.dataset.id === "lion");
+    assert.ok(lion);
+    lion.click();
+    assert.equal(bigtv.cfg.animals[0], "lion");
+    assert.equal(queryAll("#nameList input")[0].value, "獅子隊");
+
+    // 英文：字典有對應翻譯，切語言即刻更新
+    query("#btnLang").click();
+    assert.equal(queryAll("#nameList input")[0].value, "Lion");
+    query("#btnLang").click();
   });
 });
 
@@ -1503,6 +1541,18 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     app.run("G = null");
     query("#teNext").click();
     assert.equal(app.run("TE_FINISH"), null);
+  });
+
+  test("判定後撤回提示 2.6 秒自動熄滅", async () => {
+    const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2, sec: 30, roundsPer: 1 }, lines: DEFAULT_LINES });
+    const { bigtv, query, judges, clock } = app;
+    bigtv.startGame();
+    query("#btnReady").click();
+    clock.advance(4000);
+    judges.find((b) => b.dataset.judge === "ok").click();
+    assert.equal(query("#btnUndo").classList.contains("fresh"), true);
+    clock.advance(2600);
+    assert.equal(query("#btnUndo").classList.contains("fresh"), false);
   });
 
   test("跳過次數：無限、用盡與無罰分分支", async () => {

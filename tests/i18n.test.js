@@ -8,14 +8,9 @@
  */
 import { test, describe, before } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 import { legacyAppCode, injectedGlobals } from "./helpers/load-app.js";
-const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.ts");
 const noop = () => {};
 
 // ── 用真實 app.js 抽基準 ─────────────────────────────────────
@@ -134,11 +129,14 @@ before(() => {
 // ── 新模組 ──────────────────────────────────────────────────
 const i18n = await import("../src/i18n.ts");
 
+// 模組化之後新增的 key：avatars/ 新動物頭像的隊名（app.ts 的 ANIMALS 會用到）
+const NEW_ANIMAL_KEYS = ["獅子隊", "熊貓隊", "柴犬隊", "貓咪隊", "青蛙隊"];
+
 describe("字典完整性", () => {
-  test("key 數量與原 app.js 相同", () => {
+  test("key 數量與原 app.js 相同（另加新動物隊名）", () => {
     const legacyKeys = Object.keys(legacy.EN);
     const newKeys = Object.keys(i18n.EN);
-    assert.equal(newKeys.length, legacyKeys.length, `原 ${legacyKeys.length} 條，新 ${newKeys.length} 條`);
+    assert.equal(newKeys.length, legacyKeys.length + NEW_ANIMAL_KEYS.length, `原 ${legacyKeys.length} 條，新 ${newKeys.length} 條`);
   });
 
   test("每一條 key 都存在", () => {
@@ -153,8 +151,9 @@ describe("字典完整性", () => {
     }
   });
 
-  test("沒有多出原版沒有的 key", () => {
+  test("沒有多出原版沒有的 key（新動物隊名除外）", () => {
     for (const k of Object.keys(i18n.EN)) {
+      if (NEW_ANIMAL_KEYS.includes(k)) continue;
       assert.ok(k in legacy.EN, `新版多了原版沒有的 key: ${k}`);
     }
   });
