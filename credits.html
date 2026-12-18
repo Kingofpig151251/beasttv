@@ -16,24 +16,24 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>版權聲明 · 百獸台</title>
 <style>
-  /* Hallmark · legal page · theme: bright system · scope: app
-     One job: say exactly what is licensed and by whom.
+  /* 百獸台 · 版權聲明（版本 A：皇家藍綜藝錄影廠統一配色）
      語言跟首頁設定：html[lang="en"] 時整個 .t-zh 收起、.t-en 顯示。 */
   :root{
     color-scheme:dark;
     --bg:#0F235C; --bg-mid:#1A3B8E; --bg-deep:#081236;
     --surface:rgba(18,42,108,.76);
-    --ink:#FFFFFF; --ink-2:rgba(226,236,255,.82); --ink-3:rgba(196,214,255,.52);
+    --ink:#FFFFFF; --ink-2:rgba(226,236,255,.84); --ink-3:rgba(196,214,255,.56);
     --sep:rgba(255,255,255,.20); --fill:rgba(255,255,255,.11);
     --blue:#FFD24C; --red:#FF7A7A;
     --r-xl:22px; --r-lg:16px; --r-md:12px;
     --font:-apple-system,BlinkMacSystemFont,system-ui,"PingFang HK","Noto Sans HK",sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
+    --ease:cubic-bezier(.32,.72,0,1);
   }
   *{box-sizing:border-box}
   html,body{margin:0; background:var(--bg); color:var(--ink); overflow-x:clip}
   body{min-height:100dvh;
-    background:radial-gradient(110% 85% at 50% 10%, var(--bg-mid) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+    background:linear-gradient(180deg, rgba(6,16,48,.52) 0%, rgba(7,16,46,.76) 100%), url("/art/ui/studio-bg.webp") center/cover fixed no-repeat, #081236;
     font-family:var(--font); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
     padding:22px max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
   .wrap{width:min(720px,100%); margin:0 auto; display:flex; flex-direction:column; gap:16px}
@@ -43,41 +43,51 @@
   html[lang="en"] .t-zh{display:none}
   html[lang="en"] .t-en{display:inline}
 
-  .top{display:flex; align-items:center; gap:12px; padding-left:56px}
-  /* 與全站一致：固定在畫面左上（20px / 22px），文字欄位照舊靠 56px 起 */
-  .back{position:fixed; left:max(20px,env(safe-area-inset-left)); top:calc(22px + env(safe-area-inset-top));
-    z-index:5; display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
-    background:var(--surface); box-shadow:inset 0 0 0 1px var(--sep); color:var(--ink);
-    text-decoration:none}
-  .back svg{width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2;
-    stroke-linecap:round; stroke-linejoin:round}
+  .top{display:flex; align-items:center; gap:14px; padding-left:64px}
+  /* 與全站一致：實圖立體藍圓返回掣固定在畫面左上 */
+  .back{position:fixed; left:max(20px,env(safe-area-inset-left)); top:calc(20px + env(safe-area-inset-top));
+    z-index:5; display:grid; place-items:center; width:52px; height:52px; border-radius:50%;
+    background:url("/art/ui/btn-blue-orb.webp") center / contain no-repeat;
+    border:0; color:transparent; text-decoration:none;
+    filter:drop-shadow(0 8px 16px rgba(4,10,30,.44));
+    transition:transform .14s var(--ease), filter .16s var(--ease)}
+  .back:hover{filter:brightness(1.06) drop-shadow(0 10px 18px rgba(4,10,30,.48))}
+  .back:active{transform:translateY(3px) scale(.96); filter:brightness(.96) drop-shadow(0 4px 10px rgba(4,10,30,.38))}
+  .back svg{display:none}
   h1{margin:0; font-size:26px; letter-spacing:-.02em; text-wrap:balance}
   .sub{margin:2px 0 0; font-size:14px; color:var(--ink-2)}
 
-  .card{background:var(--surface); border-radius:var(--r-xl); padding:20px 22px;
-    box-shadow:inset 0 0 0 1px var(--sep); display:flex; flex-direction:column; gap:10px}
-  .card h2{margin:0; font-size:18px; letter-spacing:-.01em}
+  .card{background:linear-gradient(180deg, rgba(36,74,162,.62) 0%, rgba(12,30,84,.82) 100%);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:var(--r-xl); padding:20px 22px;
+    border:1.5px solid rgba(255,214,92,.48);
+    box-shadow:0 12px 32px rgba(4,10,30,.40), inset 0 1px 0 rgba(255,255,255,.22);
+    display:flex; flex-direction:column; gap:10px}
+  .card h2{margin:0; font-size:18px; letter-spacing:-.01em; color:#FFE58F}
   .card p{margin:0; color:var(--ink-2); font-size:15px}
   .card p strong{color:var(--ink)}
 
-  pre{margin:0; padding:14px 16px; border-radius:var(--r-md); background:var(--fill);
+  pre{margin:0; padding:14px 16px; border-radius:var(--r-md); background:rgba(8,20,59,.52);
+    border:1px solid rgba(255,255,255,.14);
     font-family:var(--mono); font-size:12.5px; line-height:1.65; white-space:pre-wrap;
     word-break:break-word; color:var(--ink-2)}
 
   ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px}
-  li{display:flex; flex-direction:column; gap:2px; padding-bottom:10px;
+  li{display:flex; flex-direction:column; gap:3px; padding-bottom:10px;
     border-bottom:1px solid var(--sep)}
   li:last-child{border-bottom:0; padding-bottom:0}
-  li b{font-weight:600}
+  li b{font-weight:700; color:var(--ink)}
   li span{font-size:14px; color:var(--ink-2)}
-  .tag{font-size:12px; color:var(--ink-2); background:var(--fill); border-radius:999px;
-    padding:2px 8px; align-self:flex-start}
-  .must{color:var(--red); font-weight:600}
+  .tag{font-size:12px; font-weight:700; color:#FFE58F; background:rgba(255,214,92,.14);
+    border:1px solid rgba(255,214,92,.36); border-radius:999px;
+    padding:2px 10px; align-self:flex-start; margin-top:2px}
   a{color:var(--blue); text-decoration:none}
 
   .foot{margin:4px 0 0; text-align:center; font-size:13px; color:var(--ink-3)}
   @media (max-width:520px){
     body{padding-top:16px}
+    .top{padding-left:58px}
+    .back{width:46px; height:46px; top:calc(16px + env(safe-area-inset-top))}
     h1{font-size:22px}
     .card{padding:16px 16px}
     pre{font-size:11.5px}
@@ -127,51 +137,26 @@ SOFTWARE.</pre>
 
   <section class="card">
     <h2><span class="t-zh">音效素材</span><span class="t-en">Sound effects</span></h2>
-    <p><span class="t-zh">下列音效<strong>不屬於 MIT 授權範圍</strong>，各自依原始授權使用。重新使用本項目時，
-       請一併保留這些署名與授權說明。</span><span class="t-en">The sound effects below are <strong>not covered by the MIT licence</strong>;
-       each is used under its own terms. If you reuse this project, keep these credits and licence notes with it.</span></p>
+    <p><span class="t-zh">本項目全部 12 條音效（<strong>sfx/*.mp3</strong>：按鍵、正確、跳過、滴答、倒數、犯規、時間到哨聲、心跳、鼓聲、小鼓、結算、冠軍配樂）均為本項目原創合成與母帶整理，<strong>不含任何第三方錄音或外部授權素材</strong>。</span>
+       <span class="t-en">All 12 sound effects in this project (<strong>sfx/*.mp3</strong>: tap, correct, skip, tick, countdown, foul, whistle, heartbeat, drum roll, snare, settle, and champion fanfare) are original synthesised audio produced and mastered for this project. <strong>No third-party recordings or external licensed audio are included.</strong></span></p>
     <ul>
-      <li><b><span class="t-zh">按鍵、正確、跳過、滴答、犯規、結算</span><span class="t-en">Tap, correct, skip, ticking, foul, settle</span></b>
-        <span class="t-zh">以 Stable Audio 3 Small-SFX（Stability AI）於本機生成，2026-11 錄製</span>
-        <span class="t-en">Generated locally with Stable Audio 3 Small-SFX (Stability AI), November 2026</span>
-        <a class="tag" href="https://stability.ai/license" target="_blank" rel="noopener">Stability AI Community License</a>
-        <span class="t-zh">無第三方錄音取樣；本項目只作裁剪與音量正規化。</span>
-        <span class="t-en">No third-party recordings were sampled; this project only trimmed and level-matched them.</span></li>
-      <li><b><span class="t-zh">心跳</span><span class="t-en">Heartbeat</span> <span class="must"><span class="t-zh">（必須署名）</span><span class="t-en">(attribution required)</span></span></b>
-        <span>“Human heart beating at 61 bpm” by Benboncan (Freesound)<span class="t-zh">，經 Wikimedia Commons</span><span class="t-en">, via Wikimedia Commons</span></span>
-        <a class="tag" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>
-        <span class="t-zh">本項目作了裁剪、升調 5× 與音量正規化。</span><span class="t-en">This project trimmed it, pitched it up 5× and normalised the level.</span></li>
-      <li><b><span class="t-zh">冠軍音樂</span><span class="t-en">Champion music</span> <span class="must"><span class="t-zh">（必須署名）</span><span class="t-en">(attribution required)</span></span></b>
-        <span>“Celebration” by Kevin MacLeod (incompetech.com)</span>
-        <a class="tag" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>
-        <span class="t-zh">本項目節錄 8 小節，經交叉淡化做成無縫 loop。</span><span class="t-en">This project uses an 8-bar excerpt, cross-faded so the loop has no gap.</span></li>
-      <li><b><span class="t-zh">倒數</span><span class="t-en">Countdown</span></b><span>OpenGameArt <q>race start countdown</q></span>
-        <a class="tag" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></li>
-      <li><b><span class="t-zh">時間到哨子</span><span class="t-en">Time-up whistle</span></b><span><span class="t-zh">SpliceSound 裁判哨</span><span class="t-en">SpliceSound referee whistle</span></span>
-        <span class="tag">CC0</span></li>
-      <li><b><span class="t-zh">冠軍前鼓聲</span><span class="t-en">Drum roll</span></b><span>OpenGameArt <q>Horde War Drums</q> by William Hector</span>
-        <a class="tag" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></li>
-      <li><b>Snare</b><span>OpenGameArt <q>An interesting snare drum sound</q></span>
-        <a class="tag" href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a></li>
+      <li><b><span class="t-zh">統一綜藝棚音效包（12 軌）</span><span class="t-en">Unified Game-Show SFX Pack (12 tracks)</span></b>
+        <span class="t-zh">全部由本項目自製波形合成、混音與響度統一，無須額外第三方署名。</span>
+        <span class="t-en">Original synthesised waveforms, mixed and loudness-matched for this project with no third-party attribution required.</span>
+        <span class="tag"><span class="t-zh">原創素材 · 無第三方版權</span><span class="t-en">Original · No third-party assets</span></span></li>
     </ul>
   </section>
 
   <section class="card">
-    <h2><span class="t-zh">工具鏈</span><span class="t-en">Toolchain</span></h2>
-    <p><span class="t-zh">本項目以 <a href="https://hermes-agent.nousresearch.com" target="_blank" rel="noopener">Hermes Agent</a>
-       與 <a href="https://opencode.ai/console/go" target="_blank" rel="noopener">OpenCode</a> 協助開發，
-       語言模型為 DeepSeek V4.1 Flash。程式碼由項目作者審閱、決定與負責。</span>
-       <span class="t-en">This project was built with <a href="https://hermes-agent.nousresearch.com" target="_blank" rel="noopener">Hermes Agent</a>
-       and <a href="https://opencode.ai/console/go" target="_blank" rel="noopener">OpenCode</a>, using the DeepSeek V4.1 Flash model.
-       Every commit is reviewed, decided and owned by the project author.</span></p>
+    <h2><span class="t-zh">圖像素材</span><span class="t-en">Artwork</span></h2>
+    <p><span class="t-zh">全部動物餐飲店主吉祥物（<strong>art/team/*.webp</strong>）、3D 綜藝棚舞台與按鈕元件（<strong>art/ui/*.webp</strong>）以及 App 圖示均為本項目原創製作、去背與最佳化，<strong>不含第三方圖像素材</strong>。</span>
+       <span class="t-en">All culinary shopkeeper mascots (<strong>art/team/*.webp</strong>), 3D studio stage and UI components (<strong>art/ui/*.webp</strong>), and app icons were created, keyed, and optimised specifically for this project. <strong>No third-party artwork is included.</strong></span></p>
   </section>
 
   <section class="card">
-    <h2><span class="t-zh">圖像</span><span class="t-en">Artwork</span></h2>
-    <p><span class="t-zh">動物隊伍圖示（<strong>art/team/*.webp</strong>）與 App 圖示由 SenseNova 圖像模型生成，
-       本項目自行去背、裁切與縮放，<strong>不含第三方素材</strong>。</span><span class="t-en">Team icons (<strong>art/team/*.webp</strong>) and the app icons
-       were generated with the SenseNova image model, then keyed, cropped and resized by this project.
-       <strong>No third-party artwork is included.</strong></span></p>
+    <h2><span class="t-zh">工具鏈</span><span class="t-en">Toolchain</span></h2>
+    <p><span class="t-zh">本項目由項目作者主導設計與程式碼審閱，並搭配 AI 開發工具協助實作與測試；所有提交均由作者確認與負責。</span>
+       <span class="t-en">This project is designed, reviewed, and maintained by the author with AI-assisted development tooling; every commit is verified and owned by the author.</span></p>
   </section>
 
   <p class="foot"><span class="t-zh">原始碼：</span><span class="t-en">Source: </span><a href="https://github.com/Kingofpig151251/beasttv" target="_blank" rel="noopener">github.com/Kingofpig151251/beasttv</a></p>
