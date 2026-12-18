@@ -1,16 +1,19 @@
-  /* ---------- buttons ---------- */
+  /* ---------- buttons（綜藝光澤 3D 實體按鈕） ---------- */
   button{touch-action:manipulation; -webkit-tap-highlight-color:transparent;
-    font-family:inherit; font-size:17px; font-weight:600; color:var(--ink); background:transparent;
+    font-family:inherit; font-size:17px; font-weight:700; color:var(--ink); background:transparent;
     border:0; border-radius:var(--r-md); padding:12px 18px; min-height:44px; cursor:pointer;
-    transition:background-color .16s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease), opacity var(--dur)}
-  button:focus-visible{outline:3px solid color-mix(in oklab, var(--blue-fill) 45%, transparent); outline-offset:2px}
+    transition:background-color .16s var(--ease), transform .11s var(--ease), box-shadow .11s var(--ease), opacity var(--dur)}
+  button:focus-visible{outline:3px solid rgba(255,210,76,.65); outline-offset:2px}
   button:active{transform:scale(.97)}
   button:disabled{opacity:.38; cursor:not-allowed; transform:none; box-shadow:none}
-  .btn-primary{background:var(--blue-fill); color:var(--on-accent); font-weight:800; letter-spacing:.01em;
-    box-shadow:0 5px 0 var(--blue-lip), 0 8px 20px rgba(43,127,255,.26)}
+  .btn-primary{
+    background:linear-gradient(180deg, var(--gold) 0%, var(--gold-mid) 100%);
+    color:var(--gold-ink); font-family:var(--font-display); font-weight:900; letter-spacing:.03em;
+    border:2px solid rgba(255,244,200,.72);
+    box-shadow:0 6px 0 var(--gold-lip), 0 12px 28px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.55)}
   @media (hover:hover){
-    .btn-primary:hover:not(:disabled){filter:brightness(1.04)}
+    .btn-primary:hover:not(:disabled){filter:brightness(1.06)}
   }
-  .btn-primary:active:not(:disabled){background:var(--blue-fill-press); transform:translateY(4px);
-    box-shadow:0 1px 0 var(--blue-lip), 0 2px 6px rgba(43,127,255,.20)}
-  .btn-big{width:100%; padding:17px 18px; font-size:19px; font-weight:800; border-radius:var(--pill)}
+  .btn-primary:active:not(:disabled){transform:translateY(5px);
+    box-shadow:0 1px 0 var(--gold-lip), 0 3px 10px rgba(4,10,30,.36)}
+  .btn-big{width:100%; padding:17px 18px; font-size:20px; font-weight:900; border-radius:var(--pill)}

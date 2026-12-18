@@ -309,7 +309,7 @@ function fxSkipDown(): void {
 
 /* ================= 主頁 / 設定流程 ================= */
 const SETUP: { i: number; busy: boolean } = { i:0, busy:false };
-const LAST_STEP = 5;
+const LAST_STEP = 1;
 
 function renderHome(){
   // 入口頁：一行現況
@@ -491,10 +491,7 @@ function goStep(i: number, dir: number): void {
   });
   $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
   syncNext();
-  if(SETUP.i === 2){
-    const first = $("#nameList input");
-    if(first) setTimeout(()=>first.focus({preventScroll:true}), 260);
-  }
+
 }
 
 function startSetup(){
@@ -861,6 +858,10 @@ function renderPlay(){
     chip.style.setProperty("--tc", t.color);
     $("#turnMark").innerHTML = ICONS[t.id] || "";
     $("#turnName").textContent = t.name;
+    const mascot = $("#stageMascot");
+    if(mascot) mascot.innerHTML = ICONS[t.id] || "";
+    const stageEl = $("#stage");
+    if(stageEl) stageEl.style.setProperty("--tc", t.color);
   }
   const it = G.cur || {t:"", deck:""};   // ready 階段未有題目
   const el = $("#pText");
@@ -1429,7 +1430,7 @@ function backToSetup(){clearTurnEnd();
   document.body.classList.remove("is-ready");
   syncQuitFloat();
   showView("v-setup");
-  goStep(3, -1);
+  goStep(1, -1);
 }
 
 function doExit(){

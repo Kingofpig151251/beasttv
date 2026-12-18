@@ -488,7 +488,7 @@ function buildDocument() {
 
   // 設定頁：步驟、進度點、時間 chips
   const steps = [];
-  for (let i = 0; i <= 5; i++) {
+  for (let i = 0; i <= 1; i++) {
     const step = doc.createElement("section");
     step.className = "sstep";
     step.dataset.step = String(i);
@@ -499,7 +499,7 @@ function buildDocument() {
   const dots = doc.createElement("div");
   dots.id = "stepDots";
   const dotItems = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 2; i++) {
     const dot = doc.createElement("i");
     dots.appendChild(dot);
     dotItems.push(dot);
@@ -1082,21 +1082,18 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(steps[0].hasAttribute("inert"), false);
     assert.equal(steps[1].hasAttribute("inert"), true);
     assert.equal(dotItems[0].classList.contains("cur"), true);
-    assert.equal(query("#stepProgress").textContent, "第 1 步，共 6 步");
+    assert.equal(query("#stepProgress").textContent, "第 1 步，共 2 步");
     assert.equal(query("#btnNext").textContent, "繼續");
 
-    // 下一步到第 3 步（index 2）會排 260ms focus 第一個隊名 input
+    // 精簡兩步：下一步即到第 2 步（index 1：時間與規則）
     query("#btnNext").click();
-    query("#btnNext").click();
-    assert.equal(steps[2].classList.contains("on"), true);
+    assert.equal(steps[1].classList.contains("on"), true);
     assert.equal(steps[0].classList.contains("back"), true);
-    clock.advance(260);
-    assert.equal(doc.activeElement, queryAll("#nameList input")[0]);
+    assert.equal(query("#btnNext").textContent, "開始遊戲");
 
     // btnStepBack：i>0 回上一步，i===0 回主頁
     query("#btnStepBack").click();
-    assert.equal(steps[1].classList.contains("on"), true);
-    query("#btnStepBack").click();
+    assert.equal(steps[0].classList.contains("on"), true);
     query("#btnStepBack").click();
     assert.equal(doc.body.dataset.view, "home");
     assert.equal(queryAll(".view").find((v) => v.id === "v-home").classList.contains("active"), true);
@@ -1570,8 +1567,8 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     const { doc, query, clock } = app;
     query("#btnEnter").click();
     clock.advance(300);
-    for (let i = 0; i < 5; i++) query("#btnNext").click();
-    assert.equal(app.run("SETUP.i"), 5);
+    query("#btnNext").click();
+    assert.equal(app.run("SETUP.i"), 1);
     assert.equal(query("#btnNext").textContent, "開始遊戲");
     query("#btnNext").click(); // launchGame
     assert.equal(app.run("SETUP.busy"), true);
@@ -1801,8 +1798,7 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     query("#btnExit").click();
     assert.equal(G(), null);
     assert.equal(doc.body.dataset.view, "setup");
-    assert.equal(steps[3].classList.contains("on"), true);
-    assert.equal(steps[4].classList.contains("back"), true);
+    assert.equal(steps[1].classList.contains("on"), true);
     assert.equal(steps[0].classList.contains("back"), true);
     assert.equal(query("#readyOverlay").style.display, "none");
     assert.equal(doc.body.classList.contains("is-ready"), false);

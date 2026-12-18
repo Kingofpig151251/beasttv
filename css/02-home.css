@@ -1,131 +1,131 @@
-  /* ---------- 主頁（入口） ---------- */
+  /* ---------- 主頁（電視綜藝開場舞台） ---------- */
   #v-home{display:none}
-  /* 主頁永遠唔可以滾：用 svh（最細視窗，計埋 Safari 工具列），唔用 dvh；
-     再預留 24px 俾瀏覽器底部工具列，footer 唔會貼住／俾人切走 */
   #v-home.active{display:flex; flex-direction:column;
-    min-height:calc(100vh - 50px);
-    min-height:calc(100svh - 74px)}
+    min-height:calc(100vh - 44px);
+    min-height:calc(100svh - 68px)}
   body[data-view="home"]{overflow:hidden}
   #v-home.active{position:relative; overflow:hidden}
-  #v-home.active::before{content:""; position:absolute; inset:-12%; pointer-events:none; z-index:0;
+  /* 雙側舞台射燈＋星光點陣背景 */
+  #v-home.active::before{content:""; position:fixed; inset:0; pointer-events:none; z-index:0;
     background:
-      radial-gradient(circle at 50% 42%, var(--spot) 0%, transparent 48%),
-      radial-gradient(circle at 18% 78%, var(--spot-2) 0%, transparent 42%),
-      radial-gradient(circle at 82% 24%, rgba(255,107,44,.10) 0%, transparent 40%);
+      radial-gradient(ellipse 46% 72% at 14% 0%, rgba(255,210,76,.22) 0%, transparent 66%),
+      radial-gradient(ellipse 46% 72% at 86% 0%, rgba(56,189,248,.22) 0%, transparent 66%),
+      radial-gradient(circle at 50% 44%, rgba(255,210,76,.16) 0%, transparent 52%),
+      radial-gradient(rgba(255,255,255,.10) 1.5px, transparent 1.5px);
+    background-size:100% 100%, 100% 100%, 100% 100%, 34px 34px;
     animation:breathe 7.5s ease-in-out infinite}
-  @keyframes breathe{0%,100%{transform:scale(.95); opacity:.82} 50%{transform:scale(1.04); opacity:1}}
+  @keyframes breathe{0%,100%{opacity:.85} 50%{opacity:1}}
   .landing{position:relative; z-index:1; flex:1; display:grid; grid-template-rows:1fr auto auto;
     justify-items:center; align-items:center; text-align:center}
-  /* 散佈群像：八隻全身動物浮喺標題四周，帶貼紙立體陰影，唔排隊、唔裁切 */
+  /* 散佈群像：八隻全身動物浮喺綜藝舞台四周，帶發光貼紙光暈 */
   .landing-beasts{position:absolute; inset:0; pointer-events:none; z-index:0}
   .beast{position:absolute; left:var(--x); top:var(--y);
-    width:calc(var(--k,1) * clamp(56px, 9vmin, 118px));
+    width:calc(var(--k,1) * clamp(60px, 9.8vmin, 128px));
     transform:translate(-50%,-50%) rotate(var(--r,0deg));
     animation:beastFloat var(--d,8s) ease-in-out calc(var(--i,0s) + .5s) infinite alternate backwards}
   .beast .sway{display:block; transform:rotate(var(--r,0deg));
     animation:beastSway var(--d,8s) ease-in-out calc(var(--i,0s) + .5s) infinite alternate backwards}
   .beast img{display:block; width:100%; height:auto; aspect-ratio:1;
-    filter:drop-shadow(0 8px 14px rgba(30,36,51,.14));
-    animation:rise .62s .06s var(--ease) both}   /* 與標題同一條 rise、同一個延遲，唔再係貼圖先彈出 */
+    filter:drop-shadow(0 0 2px rgba(255,255,255,.65)) drop-shadow(0 12px 20px rgba(4,10,30,.48));
+    animation:rise .62s .06s var(--ease) both}
   @keyframes beastSway{
     from{transform:rotate(calc(var(--r,0deg) - 3.5deg))}
     to{transform:rotate(calc(var(--r,0deg) + 3.5deg))}}
   @keyframes beastFloat{
-    from{transform:translate(-50%,-50%) rotate(var(--r,0deg)) translateY(-7px)}
-    to{transform:translate(-50%,-50%) rotate(var(--r,0deg)) translateY(7px)}}
-  /* 橫向：動物退到左右兩側，中軸留給標題 */
+    from{transform:translate(-50%,-50%) rotate(var(--r,0deg)) translateY(-8px)}
+    to{transform:translate(-50%,-50%) rotate(var(--r,0deg)) translateY(8px)}}
   @media (min-aspect-ratio: 1/1){
     .beast{left:var(--xl,var(--x)); top:var(--yl,var(--y));
-      width:calc(var(--k,1) * clamp(52px, 10.8vmin, 110px))}
+      width:calc(var(--k,1) * clamp(56px, 11.4vmin, 120px))}
   }
-  /* 手機：只留四角四隻動物，避免同大標題打架 */
   @media (max-width:560px){
-    .beast{width:calc(var(--k,1) * clamp(46px, 13vw, 76px))}
+    .beast{width:calc(var(--k,1) * clamp(48px, 13.5vw, 78px))}
     .beast:nth-child(1){left:13%; top:11%}
     .beast:nth-child(2){left:87%; top:9%}
     .beast:nth-child(3){left:12%; top:84%}
     .beast:nth-child(4){left:88%; top:82%}
     .beast:nth-child(n+5){display:none}
   }
-  /* 矮螢幕：最少留兩隻（左右上角），唔會全空 */
   @media (max-height:600px){
     .beast:nth-child(n+3){display:none}
     .beast:nth-child(1){left:8%; top:11%; --k:.88}
     .beast:nth-child(2){left:92%; top:9%; --k:.96}
   }
-  .landing-main{display:flex; flex-direction:column; align-items:center}
+  .landing-main{position:relative; z-index:2; display:flex; flex-direction:column; align-items:center}
   html.brand-pending .landing-title,
-  html.brand-pending .landing-sub{visibility:hidden}   /* 等品牌到手先露，避免閃預設名 */
-  .landing-title{margin:14px 0 0; font-family:var(--font-display); font-weight:800;
-    font-size:clamp(76px,16vh,168px); letter-spacing:-.04em; line-height:.98; text-wrap:balance;
-    color:var(--ink);
-    text-shadow:0 5px 0 rgba(30,36,51,.08);
+  html.brand-pending .landing-sub{visibility:hidden}
+  /* 綜藝招牌主標題：暖金白立體招牌質感 */
+  .landing-title{margin:10px 0 0; font-family:var(--font-display); font-weight:900;
+    font-size:clamp(80px,17vh,176px); letter-spacing:-.03em; line-height:.98; text-wrap:balance;
+    color:#FFFDF5;
+    text-shadow:
+      0 3px 0 #F5B82E,
+      0 7px 0 #9E5600,
+      0 14px 32px rgba(4,10,30,.58),
+      0 0 36px rgba(255,210,76,.35);
     display:flex; align-items:center; justify-content:center;
-    min-height:calc(min(16vh, 168px) * .98);      /* 中英字階不同，但佔位一樣高 */
+    min-height:calc(min(17vh, 176px) * .98);
     animation:rise .62s .06s var(--ease) both}
   @media (max-width:560px){
     .landing-go{margin-top:clamp(18px, 2.8vh, 32px)}
     .landing-title{font-size:clamp(58px, 26vw, 116px); letter-spacing:-.03em;
     min-height:calc(min(26vw, 116px) * .98)} }
-  /* 窄屏：版權行同品牌圖示分兩行，避免斷字成三欄 */
   @media (max-width:560px){
     #toast.multi{bottom:calc(124px + env(safe-area-inset-bottom))}
-    .landing-foot{gap:10px; row-gap:6px}          /* 只剩版權＋GitHub，一行過就夠 */
+    .landing-foot{gap:10px; row-gap:6px}
   }
   .landing-title[data-len="mid"]{font-size:clamp(52px, 11vh, 118px); letter-spacing:-.035em}
   .landing-title[data-len="long"]{font-size:clamp(38px, 7.4vh, 82px); letter-spacing:-.025em; line-height:1.06}
   @media (max-width:560px){ .landing-title[data-len="long"]{font-size:clamp(30px, 9.4vw, 46px); letter-spacing:-.02em} }
-  .landing-sub{margin:clamp(12px,1.9vh,18px) 0 0; font-size:clamp(16px,2.3vh,21px);
-    font-weight:700; color:var(--ink-2); letter-spacing:.03em;
-    padding:6px 18px; border-radius:var(--pill);
-    background:var(--surface); border:2px solid var(--border);
-    box-shadow:0 3px 0 rgba(30,36,51,.06);
+  .landing-sub{margin:clamp(14px,2vh,22px) 0 0; font-size:clamp(16px,2.3vh,22px);
+    font-weight:800; color:#FFF7DC; letter-spacing:.08em;
+    padding:7px 22px; border-radius:var(--pill);
+    background:rgba(10,24,66,.58);
+    border:2px solid rgba(255,210,76,.62);
+    box-shadow:0 4px 18px rgba(4,10,30,.36), inset 0 1px 0 rgba(255,255,255,.22);
     animation:rise .62s .12s var(--ease) both}
-  /* 開始鍵同下面 設定＋語言 那一行等寬（132×2＋10＝274），三粒左中右邊緣齊 */
-  .landing-go{margin-top:clamp(26px,3.6vh,38px); width:274px; max-width:100%; min-height:62px;
-    font-size:22px; font-weight:800; border-radius:var(--pill);
+  /* 開始鍵：綜藝舞台黃金 3D 大按鈕 */
+  .landing-go{margin-top:clamp(26px,3.8vh,40px); width:284px; max-width:100%; min-height:66px;
+    font-size:24px; font-weight:900; letter-spacing:.06em; border-radius:var(--pill);
     animation:rise .62s .18s var(--ease) both}
-  .landing-foot{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; row-gap:6px;
+  .landing-foot{position:relative; z-index:2; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; row-gap:6px;
     padding:0 0 4px; animation:rise .62s .3s var(--ease) both; line-height:1}
-  /* 設定同語言：同一行、同高、同寬，切語言時兩粒都唔會跳 */
-  .home-tools{display:flex; align-items:center; justify-content:center; gap:10px; margin-top:20px}
-  .home-tools .landing-link{margin-top:0; width:132px; min-width:132px; padding:0; gap:6px;
-    min-height:48px; font-size:17px; font-weight:700; line-height:1; color:var(--ink)}
-  .lang-toggle{min-width:44px; min-height:44px; padding:0 14px; border:2px solid var(--border);
-    border-radius:999px; background:var(--surface);
-    box-shadow:0 4px 0 var(--neutral-lip);
+  .home-tools{display:flex; align-items:center; justify-content:center; gap:12px; margin-top:18px}
+  .home-tools .landing-link{margin-top:0; width:136px; min-width:136px; padding:0; gap:6px;
+    min-height:48px; font-size:16px; font-weight:700; line-height:1; color:var(--ink)}
+  .lang-toggle{min-width:44px; min-height:44px; padding:0 14px; border:2px solid var(--glass-border);
+    border-radius:999px; background:var(--glass);
+    box-shadow:0 4px 0 var(--neutral-lip), inset 0 1px 0 rgba(255,255,255,.20);
     color:var(--ink); font:inherit; font-size:13px; font-weight:700; letter-spacing:.01em;
     touch-action:manipulation; white-space:nowrap}
-  .lang-toggle:active{background:var(--surface-2); transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
-  .my-bank{margin:12px 0 0; font-size:13px; color:var(--ink-2); display:flex; align-items:center; gap:8px; justify-content:center}
-  .my-bank b{font-weight:700; color:var(--ink)}
-  .my-bank button{font:inherit; font-size:12.5px; font-weight:700; color:var(--blue-press); background:none; border:0; padding:2px 0; min-height:0}
-  .landing-credit{font-size:13px; color:var(--ink-2); font-variant-numeric:tabular-nums;
+  .lang-toggle:active{background:var(--glass-2); transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
+  .my-bank{margin:12px 0 0; font-size:13.5px; color:var(--ink-2); display:flex; align-items:center; gap:8px; justify-content:center}
+  .my-bank b{font-weight:700; color:var(--gold)}
+  .my-bank button{font:inherit; font-size:13px; font-weight:700; color:var(--gold); background:none; border:0; padding:2px 0; min-height:0}
+  .landing-credit{font-size:13px; color:var(--ink-3); font-variant-numeric:tabular-nums;
     display:inline-flex; align-items:center; gap:6px; white-space:nowrap; min-height:44px}
-  /* 觸控目標維持 44×44，但不撐高行盒：用 padding 上下撐開、行高收窄，視覺仍與旁邊對齊 */
   .credit-link{font:inherit; font-size:13px; color:var(--ink-2); background:none; border:0;
     padding:14px 2px; margin:-14px 0; cursor:pointer; font-variant-numeric:tabular-nums;
-    display:inline-flex; align-items:center; border-radius:6px}
-  .credit-link:hover{color:var(--ink)}
+    display:inline-flex; align-items:center; border-radius:6px; text-decoration:none}
+  .credit-link:hover{color:var(--gold)}
   #toast.multi{text-align:left; white-space:pre-line; line-height:1.6; font-size:14px;
     bottom:calc(104px + env(safe-area-inset-bottom));
     border-radius:var(--r-lg); padding:14px 16px; width:min(560px, calc(100% - 40px))}
-  /* 頁腳：只剩版權 ＋ 一個明顯嘅 GitHub 膠囊；Hermes／OpenCode 品牌搬去 /credits */
-  .gh-link{display:inline-flex; align-items:center; gap:6px; height:40px; padding:0 14px;
-    border-radius:var(--pill); background:var(--surface); border:1.5px solid var(--border);
+  .gh-link{display:inline-flex; align-items:center; gap:6px; height:38px; padding:0 14px;
+    border-radius:var(--pill); background:var(--glass); border:1.5px solid var(--glass-border);
     box-shadow:0 2px 0 var(--neutral-lip); color:var(--ink);
     font-size:13px; font-weight:700; letter-spacing:.01em; text-decoration:none;
     transition:background-color .18s var(--ease), transform .14s var(--ease), box-shadow .14s var(--ease)}
   .gh-link svg{width:15px; height:15px; flex:none}
-  .gh-link:active{background:var(--surface-2); transform:translateY(2px); box-shadow:0 0 0 var(--neutral-lip)}
-  .landing-link{display:inline-flex; align-items:center; justify-content:center; margin-top:20px;
-    min-width:132px; min-height:48px; padding:0 26px; border-radius:var(--pill);
-    background:var(--surface); border:2px solid var(--border);
-    box-shadow:0 4px 0 var(--neutral-lip);
-    color:var(--ink); font-size:17px; font-weight:700; text-decoration:none;
+  .gh-link:active{background:var(--glass-2); transform:translateY(2px); box-shadow:0 0 0 var(--neutral-lip)}
+  .landing-link{display:inline-flex; align-items:center; justify-content:center; margin-top:18px;
+    min-width:136px; min-height:48px; padding:0 26px; border-radius:var(--pill);
+    background:var(--glass); border:2px solid var(--glass-border);
+    box-shadow:0 4px 0 var(--neutral-lip), inset 0 1px 0 rgba(255,255,255,.20);
+    color:var(--ink); font-size:16px; font-weight:700; text-decoration:none;
     transition:background-color .18s var(--ease), transform .14s var(--ease), box-shadow .14s var(--ease);
     animation:rise .62s .22s var(--ease) both}
-  .landing-link:active{background:var(--surface-2); transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
+  .landing-link:active{background:var(--glass-2); transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
   @keyframes rise{from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:none}}
   body.is-entering .landing{opacity:0; transform:scale(1.06);
     transition:opacity .28s var(--ease), transform .42s var(--ease)}

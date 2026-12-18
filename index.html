@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFF9F0">
+<meta name="theme-color" content="#0F235C">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="百獸台">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="author" content="Leung Tung Lam">
 <meta name="copyright" content="© 2026 Leung Tung Lam. MIT License.">
 <meta name="description" content="百獸台：派對猜詞主持台。一部 iPad 控場，一人背向屏幕猜詞、全隊負責描述，主持按「犯規／跳過／正確」判定。">
@@ -57,92 +57,92 @@
     </div>
   </section>
 
-  <!-- ========== 設定（逐步） ========== -->
+  <!-- ========== 設定（精簡兩步：隊伍陣容 → 時間與規則） ========== -->
   <section class="view" id="v-setup">
     <div class="setup-top">
       <button class="icon-btn" id="btnStepBack" aria-label="上一步" title="上一步（Esc）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
-      <div class="dots" id="stepDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="dots" id="stepDots" aria-hidden="true"><i></i><i></i></div>
       <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></span>
       <span aria-hidden="true"></span>
     </div>
 
     <div class="stage" id="stepStage">
       <section class="sstep" data-step="0">
-        <h2 class="sstep-title">有多少隊參賽？</h2>
-        <div class="bignum">
-          <button class="round-btn" id="teamMinus" aria-label="減少一隊">−</button>
-          <input id="teamInput" type="number" inputmode="numeric" min="2" max="8" step="1" value="2" aria-label="隊伍數量">
-          <button class="round-btn" id="teamPlus" aria-label="增加一隊">+</button>
+        <h2 class="sstep-title">隊伍與陣容</h2>
+        <div class="setup-counters">
+          <div class="counter-card">
+            <span class="counter-lbl">隊伍數</span>
+            <div class="bignum">
+              <button class="round-btn" id="teamMinus" aria-label="減少一隊">−</button>
+              <input id="teamInput" type="number" inputmode="numeric" min="2" max="8" step="1" value="2" aria-label="隊伍數量">
+              <button class="round-btn" id="teamPlus" aria-label="增加一隊">+</button>
+            </div>
+          </div>
+          <div class="counter-card">
+            <span class="counter-lbl">每隊回合</span>
+            <div class="bignum">
+              <button class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
+              <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
+              <button class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
+            </div>
+          </div>
         </div>
-        <div class="sstep-hint">最少 2 隊，最多 8 隊</div>
-      </section>
-
-      <section class="sstep" data-step="1">
-        <h2 class="sstep-title">每隊出場幾回合？</h2>
-        <div class="bignum">
-          <button class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
-          <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
-          <button class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
-        </div>
-        <div class="sstep-hint">1 至 5 回合</div>
-        <div class="sstep-hint" id="roundSum">4 隊 × 2 回合 = 共 8 回合</div>
-      </section>
-
-      <section class="sstep" data-step="2">
-        <h2 class="sstep-title">為每一隊命名</h2>
+        <div class="sstep-hint round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</div>
         <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
       </section>
 
-      <section class="sstep" data-step="3">
-        <h2 class="sstep-title">每回合時間</h2>
-        <div class="bignum bignum-sec">
-          <input id="secInput" type="number" min="5" max="600" step="5" aria-label="每回合秒數">
-          <span class="bignum-unit">秒</span>
-        </div>
-        <div class="chips" id="secChips">
-          <button type="button" data-sec="30">30</button>
-          <button type="button" data-sec="60">60</button>
-          <button type="button" data-sec="90">90</button>
-          <button type="button" data-sec="120">120</button>
-        </div>
-      </section>
-
-      <section class="sstep" data-step="4">
-        <h2 class="sstep-title">規則</h2>
-        <div class="rules">
-          <div class="rule" id="ruleSkip">
-            <div class="rule-txt"><b>可以跳過</b><span>主持可按「↓ 跳過」直接換下一題</span></div>
-            <button class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+      <section class="sstep" data-step="1">
+        <h2 class="sstep-title">時間與規則</h2>
+        <div class="setup-bento">
+          <div class="setup-panel panel-time">
+            <span class="panel-lbl">每回合時間</span>
+            <div class="bignum bignum-sec">
+              <input id="secInput" type="number" min="5" max="600" step="5" aria-label="每回合秒數">
+              <span class="bignum-unit">秒</span>
+            </div>
+            <div class="chips" id="secChips">
+              <button type="button" data-sec="30">30</button>
+              <button type="button" data-sec="60">60</button>
+              <button type="button" data-sec="90">90</button>
+              <button type="button" data-sec="120">120</button>
+            </div>
+            <details class="key-details">
+              <summary class="key-summary">鍵盤快捷鍵（選填）</summary>
+              <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
+              <div class="key-rows" id="keyRows"></div>
+              <button class="key-edit" id="keysReset" type="button">還原預設</button>
+            </details>
           </div>
-          <div class="rule sub" id="ruleSkipCap">
-            <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
-            <div class="mini-step tight">
-              <button class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
-              <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
-              <button class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
+
+          <div class="setup-panel panel-rules">
+            <span class="panel-lbl">規則</span>
+            <div class="rules">
+              <div class="rule" id="ruleSkip">
+                <div class="rule-txt"><b>可以跳過</b><span>主持可按「跳過」直接換下一題</span></div>
+                <button class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+              </div>
+              <div class="rule sub" id="ruleSkipCap">
+                <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
+                <div class="mini-step tight">
+                  <button class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
+                  <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
+                  <button class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
+                </div>
+              </div>
+              <div class="rule" id="ruleSkipPen">
+                <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
+                <button class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
+              </div>
+              <div class="rule" id="ruleFoulPen">
+                <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
+                <button class="switch" id="swFoulPen" role="switch" aria-checked="false" aria-label="犯規扣分"><i></i></button>
+              </div>
             </div>
           </div>
-          <div class="rule" id="ruleSkipPen">
-            <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
-            <button class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
-          </div>
-          <div class="rule" id="ruleFoulPen">
-            <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
-            <button class="switch" id="swFoulPen" role="switch" aria-checked="false" aria-label="犯規扣分"><i></i></button>
-          </div>
-
         </div>
       </section>
-
-      <section class="sstep" data-step="5">
-        <h2 class="sstep-title">鍵盤快捷鍵</h2>
-        <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
-        <div class="key-rows" id="keyRows"></div>
-        <button class="key-edit" id="keysReset" type="button">還原預設</button>
-      </section>
-
     </div>
 
     <div class="setup-foot">
@@ -184,6 +184,7 @@
 
     <main class="card question" id="stage">
       <div class="card-word" id="pText"></div>
+      <div class="stage-mascot" id="stageMascot" aria-hidden="true"></div>
     </main>
     <div class="flash-hud" id="hud">
       <button class="key key-foul" data-judge="foul" aria-label="犯規">犯規</button>
@@ -216,8 +217,6 @@
 
   </section>
 
-  
-
   <!-- ========== 結果 ========== -->
   <section class="view" id="v-result">
     <div class="confetti" id="confetti" aria-hidden="true"></div>
@@ -230,20 +229,6 @@
       <button class="btn-primary btn-big" id="btnBackHome">返回主頁</button>
     </div>
   </section>
-
-  <!-- ========== 題庫（雲端共用） ========== -->
-  
-
-  
-
-
-
-
-
-
-
-
-
 
 </div>
 
