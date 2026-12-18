@@ -397,9 +397,11 @@ function renderSetup(){
   const sum = $("#roundSum");
   if(sum) sum.textContent = isEn() ? `${cfg.teams} teams × ${cfg.roundsPer} rounds = ${cfg.teams * cfg.roundsPer} turns` : `${cfg.teams} 隊 × ${cfg.roundsPer} 回合 = 共 ${cfg.teams * cfg.roundsPer} 回合`;
 
+  const nl = $("#nameList");
+  if(nl) nl.dataset.count = String(cfg.teams);
   $("#nameList").innerHTML = Array.from({length:cfg.teams},(_,i)=>{
     const a = animalAt(i);
-    return `<div class="name-row" style="--tc:${a.color}">
+    return `<div class="name-row" data-team="${a.id}" style="--tc:${a.color}">
       <button class="animal-btn" data-animal="${i}" aria-label="${esc(T("更改隊色"))} ${i+1}" title="${esc(T("更改隊色"))}">
         <span class="animal-mark">${ICONS[a.id]}</span>
         <svg class="animal-edit" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4l10-10-4-4L4 16v4z"/></svg>
@@ -532,6 +534,11 @@ function goStep(i: number, dir: number): void {
   $$("#stepDots i").forEach((d,n)=>{
     d.classList.toggle("on", n <= SETUP.i);
     d.classList.toggle("cur", n === SETUP.i);
+  });
+  $$("#stepPills .step-pill").forEach((p,n)=>{
+    const cur = n === SETUP.i;
+    p.classList.toggle("cur", cur);
+    p.setAttribute("aria-selected", String(cur));
   });
   $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
   syncNext();
@@ -1238,14 +1245,18 @@ function endGame(): void {
   });
 
   const champs = ranked.filter(t=>t.rank === 1).length;
-  $("#rankList").classList.toggle("compact", champs >= 4);
-  $("#rankList").innerHTML = ranked.map(t=>`
-    <div class="rk" data-champ="${t.rank === 1 ? 1 : 0}" style="--tc:${t.color}">
+  const rl = $("#rankList");
+  rl.classList.toggle("compact", champs >= 4);
+  rl.classList.toggle("podium", ranked.length >= 2 && champs === 1);
+  rl.dataset.count = String(ranked.length);
+  rl.innerHTML = ranked.map((t, idx)=>`
+    <div class="rk" data-champ="${t.rank === 1 ? 1 : 0}" data-rank="${t.rank}" data-pos="${idx + 1}" data-team="${t.id}" style="--tc:${t.color}">
       <div class="flip">
         <div class="face front"><div class="front-card"></div></div>
         <div class="face back">
           <div class="no">${t.rank}</div>
           <div class="rk-tile"><span class="rk-mark">${ICONS[t.id] || ""}</span></div>
+          <div class="rk-mascot" aria-hidden="true">${idx < 3 ? spriteImg(t.id, idx === 0 ? "correct" : "idle") : ""}</div>
           <div class="nm">${esc(t.name)}
             <div class="st">${statLine(t, { bold:false, lang:getLang(), skipPenalty: G?.skipPenalty })}</div>
           </div>
@@ -1566,6 +1577,20 @@ $("#btnPause").onclick = ()=>{
   renderTimer();
 };
 
+$$("#stepPills .step-pill").forEach(p=>{
+  p.onclick = ()=>{
+    const target = Number(p.dataset.goStep);
+    if(!Number.isNaN(target) && target !== SETUP.i) goStep(target, target > SETUP.i ? 1 : -1);
+  };
+});
+const playAgainBtn = $("#btnPlayAgain");
+if(playAgainBtn){
+  playAgainBtn.onclick = ()=>{
+    clearReveal();
+    stopBgm();
+    launchGame();
+  };
+}
 $("#btnBackHome").onclick = ()=>{
   stopBgm(); clearReveal(); wakeOff();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }   // 清乾淨舊局，唔留 phase:'done' 殘留

@@ -60,6 +60,10 @@
       <button class="icon-btn" id="btnStepBack" aria-label="上一步" title="上一步（Esc）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
+      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟">
+        <button type="button" class="step-pill cur" data-go-step="0" role="tab" aria-selected="true"><span class="step-pill-num">1</span>隊伍與陣容</button>
+        <button type="button" class="step-pill" data-go-step="1" role="tab" aria-selected="false"><span class="step-pill-num">2</span>時間與規則</button>
+      </div>
       <div class="dots" id="stepDots" aria-hidden="true"><i></i><i></i></div>
       <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></span>
       <span aria-hidden="true"></span>
@@ -68,6 +72,10 @@
     <div class="stage" id="stepStage">
       <section class="sstep" data-step="0">
         <h2 class="sstep-title">隊伍與陣容</h2>
+        <div class="setup-console">
+          <span class="console-spark tr" aria-hidden="true">✦</span>
+          <span class="console-spark bl" aria-hidden="true">✦</span>
+          <span class="console-spark br" aria-hidden="true">✦</span>
         <div class="setup-counters">
           <div class="counter-card">
             <span class="counter-lbl">隊伍數</span>
@@ -88,10 +96,15 @@
         </div>
         <div class="sstep-hint round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</div>
         <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
+        </div>
       </section>
 
       <section class="sstep" data-step="1">
         <h2 class="sstep-title">時間與規則</h2>
+        <div class="setup-console">
+          <span class="console-spark tr" aria-hidden="true">✦</span>
+          <span class="console-spark bl" aria-hidden="true">✦</span>
+          <span class="console-spark br" aria-hidden="true">✦</span>
         <div class="setup-bento">
           <div class="setup-panel panel-time">
             <span class="panel-lbl">每回合時間</span>
@@ -138,6 +151,7 @@
               </div>
             </div>
           </div>
+        </div>
         </div>
       </section>
     </div>
@@ -220,13 +234,16 @@
   <!-- ========== 結果 ========== -->
   <section class="view" id="v-result">
     <div class="confetti" id="confetti" aria-hidden="true"></div>
+    <img class="res-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
     <div class="res-head">
+      <img class="res-trophy" src="/art/ui/trophy.webp" alt="" decoding="async">
       <h1>最終排名</h1>
-      <p class="kv" id="rSub" style="margin:0 0 14px"></p>
+      <p class="kv" id="rSub"></p>
     </div>
     <div class="rank" id="rankList"></div>
     <div class="result-actions">
-      <button class="btn-primary btn-big" id="btnBackHome">返回主頁</button>
+      <button class="btn-primary btn-big" id="btnPlayAgain">再玩一局</button>
+      <button class="btn-big" id="btnBackHome">返回主頁</button>
     </div>
   </section>
 

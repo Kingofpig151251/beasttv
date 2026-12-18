@@ -1,89 +1,160 @@
-  /* ---------- 設定（精簡兩步：隊伍陣容 → 時間與規則） ---------- */
+  /* ---------- 設定（Version A 綜藝棚 1:1：隊伍陣容 → 時間與規則） ---------- */
   #v-setup{display:none}
   #v-setup.active{display:flex; flex-direction:column; min-height:calc(100dvh - 44px)}
-  .setup-top{display:grid; grid-template-columns:44px 1fr 44px; align-items:center; gap:12px;
-    margin-inline:calc(50% - 50vw);
-    padding:0 max(22px, env(safe-area-inset-right)) 0 max(22px, env(safe-area-inset-left))}
-  .dots{display:flex; justify-content:center; align-items:center; gap:10px}
-  .dots i{width:12px; height:12px; border-radius:var(--pill); background:rgba(255,255,255,.24);
-    transition:background-color .28s var(--ease), width .28s var(--spring)}
-  .dots i.on{background:var(--gold)}
-  .dots i.cur{width:34px; background:var(--gold); box-shadow:0 0 12px rgba(255,210,76,.55)}
 
-  .stage{position:relative; flex:1; min-height:0; margin:8px 0}
+  /* 頂欄：立體藍圓返回掣 + 雙步膠囊進度條 */
+  .setup-top{display:grid; grid-template-columns:56px 1fr 56px; align-items:center; gap:12px;
+    margin-inline:calc(50% - 50vw);
+    padding:4px max(22px, env(safe-area-inset-right)) 4px max(22px, env(safe-area-inset-left))}
+  #btnStepBack{width:54px; height:54px; border-radius:50%;
+    background:linear-gradient(180deg, #56B4FF 0%, #2478E8 58%, #1655BC 100%);
+    border:3px solid #FFFFFF; color:#FFFFFF;
+    box-shadow:0 5px 0 #0D3A8C, 0 10px 20px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.55)}
+  #btnStepBack:active{transform:translateY(3px);
+    box-shadow:0 2px 0 #0D3A8C, 0 4px 10px rgba(4,10,30,.36)}
+  #btnStepBack svg{width:24px; height:24px; stroke-width:3}
+
+  /* 隱藏原圓點供無障礙與腳本相容 */
+  .dots{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; pointer-events:none}
+
+  /* 雙步金／玻璃膠囊（對齊藍圖頂部進度條） */
+  .step-pills{justify-self:center; display:inline-flex; align-items:center; gap:4px; padding:4px;
+    border-radius:var(--pill);
+    background:linear-gradient(180deg, rgba(164,205,255,.26) 0%, rgba(56,104,194,.42) 100%);
+    border:2px solid rgba(195,224,255,.42);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+    box-shadow:0 6px 18px rgba(4,10,30,.35), inset 0 1px 0 rgba(255,255,255,.32)}
+  .step-pill{display:inline-flex; align-items:center; gap:9px; min-height:44px; padding:0 22px;
+    border:0; border-radius:var(--pill); background:transparent; color:rgba(255,255,255,.84);
+    font-family:var(--font-display); font-size:17px; font-weight:800; letter-spacing:.02em;
+    cursor:pointer; transition:transform .16s var(--ease), color .2s var(--ease), background .22s var(--ease)}
+  .step-pill-num{display:grid; place-items:center; width:26px; height:26px; border-radius:50%;
+    font-size:14px; font-weight:900; font-variant-numeric:tabular-nums;
+    background:rgba(255,255,255,.18); border:1.5px solid rgba(255,255,255,.42); color:#FFFFFF}
+  .step-pill.cur{position:relative;
+    background:linear-gradient(180deg, #FFE878 0%, #FBBF24 55%, #DF8B0E 100%);
+    border:2px solid #FFF7CF; color:#422006;
+    box-shadow:0 4px 0 #A86406, 0 6px 18px rgba(251,191,36,.42), inset 0 2px 0 rgba(255,255,255,.68)}
+  .step-pill.cur .step-pill-num{background:rgba(120,53,15,.85); border-color:#FFF7CF; color:#FFE878}
+  .step-pill:active{transform:translateY(2px)}
+
+  .stage{position:relative; flex:1; min-height:0; margin:10px 0 6px}
   .js .sstep{opacity:0; transform:translateX(56px); pointer-events:none}
   .sstep{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; gap:16px; text-align:center;
+    justify-content:center; gap:14px; text-align:center;
     overflow-y:auto; overscroll-behavior:contain; padding:6px 4px;
     transition:opacity .38s var(--ease), transform .38s var(--ease)}
   @supports (justify-content: safe center){ .sstep{justify-content: safe center} }
   .js .sstep.on{opacity:1; transform:none; pointer-events:auto}
   .js .sstep.back{transform:translateX(-56px)}
   .sstep.on > *{animation:rise .45s var(--ease) both}
-  .sstep.on > *:nth-child(1){animation-delay:.03s}
-  .sstep.on > *:nth-child(2){animation-delay:.08s}
-  .sstep.on > *:nth-child(3){animation-delay:.13s}
-  .sstep.on > *:nth-child(4){animation-delay:.18s}
 
-  .sstep-title{margin:0; font-family:var(--font-display); font-size:clamp(28px,4.2vh,40px);
-    font-weight:900; letter-spacing:-.01em; color:var(--ink);
-    text-shadow:0 3px 0 rgba(4,10,30,.35)}
-  .sstep-hint{font-size:14.5px; font-weight:600; color:var(--ink-2)}
+  /* 視覺上已由頂部膠囊呈現步驟名，保留語意標題給無障礙與窄屏 */
+  .sstep-title{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .sstep-hint{font-size:14px; font-weight:700; color:var(--ink-2)}
 
-  /* Step 1 頂部並排計數卡（隊伍數 + 每隊回合） */
+  /* 綜藝棚主控玻璃框 + 內鑲金屬金線與四角星芒（1:1 藍圖） */
+  .setup-console{position:relative; width:min(980px, 100%); padding:26px 30px 28px;
+    border-radius:30px; display:flex; flex-direction:column; align-items:center; gap:18px;
+    background:linear-gradient(180deg, rgba(46,92,184,.58) 0%, rgba(16,42,108,.76) 100%);
+    border:2px solid rgba(186,218,255,.38);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 18px 46px rgba(4,10,30,.48), inset 0 2px 0 rgba(255,255,255,.28)}
+  .setup-console::before{content:""; position:absolute; inset:10px; border-radius:21px;
+    border:2px solid rgba(255,214,92,.72); pointer-events:none;
+    box-shadow:inset 0 0 18px rgba(255,214,92,.14)}
+  .setup-console::after{content:"✦"; position:absolute; top:4px; left:10px;
+    font-size:16px; color:#FFE885; text-shadow:0 0 10px rgba(255,220,90,.85); pointer-events:none}
+  .console-spark{position:absolute; font-size:15px; color:#FFE885; pointer-events:none;
+    text-shadow:0 0 10px rgba(255,220,90,.85); line-height:1}
+  .console-spark.tr{top:5px; right:11px}
+  .console-spark.bl{bottom:5px; left:11px}
+  .console-spark.br{bottom:5px; right:11px}
+
+  /* Step 1 頂部計數膠囊（隊伍數 + 每隊回合 + 總回合提示） */
   .setup-counters{display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px;
-    width:min(680px, 100%)}
-  .counter-card{display:flex; flex-direction:column; align-items:center; gap:8px;
-    padding:14px 16px; border-radius:var(--r-xl);
-    background:var(--glass); border:2px solid var(--glass-border);
-    box-shadow:0 6px 0 rgba(4,10,30,.28), inset 0 1px 0 rgba(255,255,255,.16)}
-  .counter-lbl{font-size:14px; font-weight:800; letter-spacing:.06em; color:var(--gold)}
+    width:min(680px, 100%); position:relative; z-index:1}
+  .counter-card{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:10px 16px; border-radius:var(--pill);
+    background:linear-gradient(180deg, rgba(164,205,255,.22) 0%, rgba(18,45,112,.52) 100%);
+    border:2px solid rgba(195,224,255,.36);
+    box-shadow:0 6px 16px rgba(4,10,30,.28), inset 0 1px 0 rgba(255,255,255,.26)}
+  .counter-lbl{font-size:15px; font-weight:900; letter-spacing:.05em; color:#FFE58F; white-space:nowrap;
+    padding-left:6px}
   .round-sum-pill{display:inline-flex; align-items:center; justify-content:center;
-    padding:5px 16px; border-radius:var(--pill);
-    background:rgba(255,210,76,.14); border:1.5px solid rgba(255,210,76,.42);
-    color:#FFF3C4; font-size:14px; font-weight:700}
+    padding:5px 18px; border-radius:var(--pill); position:relative; z-index:1;
+    background:rgba(255,214,92,.16); border:1.5px solid rgba(255,214,92,.48);
+    color:#FFF5CC; font-size:14px; font-weight:800; letter-spacing:.02em}
 
-  .bignum{display:flex; align-items:center; gap:clamp(12px,2vw,24px)}
+  .bignum{display:flex; align-items:center; gap:clamp(10px,1.6vw,18px)}
   .bignum input{width:2ch; min-height:0; padding:0; background:transparent; border:0; box-shadow:none; text-align:center;
-    font-family:var(--font-display); font-size:clamp(42px,6.4vh,64px); font-weight:900; color:var(--ink);
-    letter-spacing:-.03em; line-height:1; -moz-appearance:textfield; font-variant-numeric:tabular-nums}
+    font-family:var(--font-display); font-size:clamp(32px,4.8vh,46px); font-weight:900; color:#FFFFFF;
+    letter-spacing:-.02em; line-height:1; -moz-appearance:textfield; font-variant-numeric:tabular-nums;
+    text-shadow:0 2px 0 rgba(4,10,30,.4)}
   .bignum input:focus{outline:none; box-shadow:none}
   .bignum input::-webkit-outer-spin-button,.bignum input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
   .bignum-sec{justify-content:center; align-items:baseline; margin:4px 0}
-  .bignum-sec input{width:3ch; font-size:clamp(54px,9vh,88px); color:var(--gold);
-    text-shadow:0 3px 0 rgba(4,10,30,.35)}
+  .bignum-sec input{width:3ch; font-size:clamp(54px,9vh,84px); color:#FFE066;
+    text-shadow:0 4px 0 rgba(4,10,30,.42)}
   .bignum-unit{font-family:var(--font-display); font-size:clamp(20px,2.8vh,28px); font-weight:800; color:var(--ink-2); margin-left:2px}
   .pop{animation:pop .3s var(--spring)}
   @keyframes pop{0%{transform:scale(1)} 42%{transform:scale(1.12)} 100%{transform:scale(1)}}
 
-  /* Step 1 隊名與動物陣容（iPad/TV 橫屏自動多欄一屏睇完） */
-  .namegrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px 14px;
-    width:min(960px,100%)}
-  .name-row{display:grid; grid-template-columns:54px minmax(0,1fr); gap:10px; align-items:center;
-    padding:8px 10px 8px 8px; border-radius:var(--r-lg);
-    background:var(--glass); border:2px solid var(--glass-border);
-    box-shadow:0 4px 0 rgba(4,10,30,.24)}
-  .animal-btn{position:relative; width:54px; height:54px; min-height:0; aspect-ratio:1; flex:none; padding:0; border-radius:50%;
-    display:grid; place-items:center; line-height:1;
-    background:color-mix(in oklab, var(--tc) 26%, rgba(255,255,255,.92));
-    border:2.5px solid var(--tc);
-    box-shadow:0 4px 0 color-mix(in oklab, var(--tc) 45%, #000)}
-  .animal-mark{display:block; font-size:30px; color:var(--tc)}
-  .animal-mark svg,.animal-mark .mark-img{display:block; width:1em; height:1em;
-    filter:drop-shadow(0 2px 3px rgba(4,10,30,.22))}
-  .animal-edit{position:absolute; right:-3px; bottom:-3px; width:20px; height:20px; padding:4px;
-    border-radius:50%; background:var(--tc); border:2px solid #FFFFFF;
-    fill:none; stroke:var(--on-accent); stroke-width:2.5; stroke-linejoin:round}
-  .animal-btn:active{transform:translateY(3px); box-shadow:0 1px 0 color-mix(in oklab, var(--tc) 45%, #000)}
+  /* Step 1 隊伍立體亮面彩色卡片（對齊藍圖 4 欄隊伍卡 + 破框圓形大頭照） */
+  .namegrid{display:grid; grid-template-columns:repeat(auto-fit, minmax(176px, 1fr)); gap:18px 16px;
+    width:100%; position:relative; z-index:1; padding-top:10px}
+  .namegrid[data-count="2"]{max-width:460px; grid-template-columns:repeat(2, minmax(0,1fr))}
+  .namegrid[data-count="3"]{max-width:680px; grid-template-columns:repeat(3, minmax(0,1fr))}
+  .namegrid[data-count="4"]{grid-template-columns:repeat(4, minmax(0,1fr))}
+  .namegrid[data-count="5"],.namegrid[data-count="6"]{grid-template-columns:repeat(3, minmax(0,1fr)); max-width:740px}
+  .namegrid[data-count="7"],.namegrid[data-count="8"]{grid-template-columns:repeat(4, minmax(0,1fr))}
+
+  .name-row{position:relative; display:flex; flex-direction:column; align-items:center; gap:10px;
+    padding:14px 12px 14px; border-radius:22px;
+    background:linear-gradient(180deg,
+      color-mix(in oklab, var(--tc) 82%, #FFFFFF) 0%,
+      var(--tc) 42%,
+      color-mix(in oklab, var(--tc) 78%, #071234) 100%);
+    border:2.5px solid color-mix(in oklab, var(--tc) 45%, #FFFFFF);
+    box-shadow:0 7px 0 color-mix(in oklab, var(--tc) 52%, #040A1E),
+               0 14px 26px rgba(4,10,30,.36),
+               inset 0 2px 0 rgba(255,255,255,.52);
+    transition:transform .16s var(--ease)}
+  .name-row:hover{transform:translateY(-2px)}
+
+  .animal-btn{position:relative; width:92px; height:92px; min-height:0; aspect-ratio:1; flex:none; padding:0;
+    margin-top:-24px; border-radius:50%; display:grid; place-items:center; line-height:1;
+    background:radial-gradient(circle at 35% 28%, #FFFFFF 0%, color-mix(in oklab, var(--tc) 16%, #FFFFFF) 100%);
+    border:4px solid #FFFFFF;
+    box-shadow:0 5px 0 color-mix(in oklab, var(--tc) 55%, #040A1E), 0 8px 18px rgba(4,10,30,.28)}
+  .animal-mark{display:block; font-size:74px; color:var(--tc); line-height:1}
+  .animal-mark svg,.animal-mark .mark-img{display:block; width:1em; height:1em; border-radius:50%; object-fit:cover;
+    filter:drop-shadow(0 2px 4px rgba(4,10,30,.18))}
+  .animal-edit{position:absolute; right:-2px; bottom:-2px; width:26px; height:26px; padding:5px;
+    border-radius:50%; background:#0F235C; border:2.5px solid #FFFFFF;
+    fill:none; stroke:#FFFFFF; stroke-width:2.4; stroke-linejoin:round;
+    box-shadow:0 3px 6px rgba(4,10,30,.35)}
+  .animal-btn:active{transform:translateY(3px); box-shadow:0 2px 0 color-mix(in oklab, var(--tc) 55%, #040A1E)}
+
+  .name-row input{min-height:40px; padding:6px 10px; border-radius:12px; text-align:center;
+    font-family:var(--font-display); font-size:20px; font-weight:900; letter-spacing:.02em;
+    background:rgba(4,10,30,.18); border:1.5px solid rgba(255,255,255,.32); color:#FFFFFF;
+    text-shadow:0 2px 0 rgba(4,10,30,.36)}
+  .name-row input:focus{background:rgba(4,10,30,.34); border-color:#FFFFFF;
+    box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+  /* 小雞隊黃色高對比深褐字 */
+  .name-row[data-team="chick"] input{color:#3A1F00; text-shadow:0 1px 0 rgba(255,255,255,.55);
+    background:rgba(255,255,255,.32); border-color:rgba(58,31,0,.22)}
+  .name-row[data-team="chick"] input:focus{background:rgba(255,255,255,.55); border-color:#3A1F00}
 
   /* Step 2 橫屏雙欄 Bento（時間＋快捷鍵 | 遊戲規則） */
   .setup-bento{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:18px;
-    width:min(960px, 100%); align-items:start}
+    width:100%; align-items:start; position:relative; z-index:1}
   .setup-panel{display:flex; flex-direction:column; align-items:center; gap:14px;
-    padding:20px 22px; border-radius:var(--r-xl);
-    background:var(--glass); border:2px solid var(--glass-border);
-    box-shadow:0 8px 0 rgba(4,10,30,.28), inset 0 1px 0 rgba(255,255,255,.16)}
-  .panel-lbl{font-size:14px; font-weight:800; letter-spacing:.08em; color:var(--gold); align-self:flex-start}
+    padding:20px 22px; border-radius:22px;
+    background:rgba(8,22,64,.48); border:2px solid rgba(186,218,255,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16)}
+  .panel-lbl{font-size:15px; font-weight:900; letter-spacing:.08em; color:#FFE58F; align-self:flex-start}
   .panel-rules{align-items:stretch}
 
   /* 選填鍵盤快捷鍵折疊面板 */
@@ -140,15 +211,24 @@
   .animal-opt.taken{background:#F1F5F9; cursor:not-allowed; border-color:#CBD5E1; box-shadow:none}
   .animal-opt.taken .opt-mark,.animal-opt.taken .opt-name{opacity:.38}
   .mark-img{display:block; width:1em; height:1em; object-fit:contain; margin:0 auto}
-  .animal-opt .opt-mark{font-size:32px; line-height:1; color:var(--tc)}
-  .animal-opt .opt-mark svg,.animal-opt .opt-mark .mark-img{display:block; width:1em; height:1em}
+  .animal-opt .opt-mark{font-size:36px; line-height:1; color:var(--tc)}
+  .animal-opt .opt-mark svg,.animal-opt .opt-mark .mark-img{display:block; width:1em; height:1em; border-radius:50%}
   .animal-opt .opt-name{font-size:13px; font-weight:800; color:var(--card-ink)}
   .sheet-cancel{min-height:48px; border-radius:var(--r-md); background:#EEF2F9; border:2px solid #CBD5E1;
     box-shadow:0 3px 0 #CBD5E1; color:var(--card-ink); font-size:17px; font-weight:800}
   .sheet-cancel:active{transform:translateY(2px); box-shadow:0 1px 0 #CBD5E1}
 
+  /* 底部立體亮面黃金主按鈕（無箭頭） */
   .setup-foot{display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px 0 8px}
-  .setup-foot .btn-primary{min-width:280px; min-height:58px; font-size:21px; font-weight:900; border-radius:var(--pill)}
+  .setup-foot .btn-primary{position:relative; min-width:300px; min-height:64px; padding:0 40px;
+    font-family:var(--font-display); font-size:26px; font-weight:900; letter-spacing:.06em;
+    border-radius:22px;
+    background:linear-gradient(180deg, #FFF099 0%, #FFD040 48%, #E59610 100%);
+    border:3px solid #FFF7CF; color:#422006;
+    text-shadow:0 1px 0 rgba(255,255,255,.55);
+    box-shadow:0 7px 0 #A86406, 0 14px 28px rgba(4,10,30,.46), inset 0 2px 0 rgba(255,255,255,.78)}
+  .setup-foot .btn-primary:active{transform:translateY(4px);
+    box-shadow:0 3px 0 #A86406, 0 6px 14px rgba(4,10,30,.38)}
 
   /* 開始遊戲：綜藝舞台幕 */
   .launch{position:fixed; inset:0; z-index:80; pointer-events:none; overflow:hidden}
@@ -188,13 +268,14 @@
   body.is-launch .setup-foot{opacity:0; transform:translateY(18px); transition:opacity .3s, transform .38s var(--ease)}
   body.is-launch .setup-top{opacity:0; transition:opacity .24s}
 
-  /* stepper：立體玻璃圓掣 */
-  .round-btn{width:48px; height:48px; border-radius:50%;
-    background:rgba(255,255,255,.16); border:2px solid var(--glass-border);
-    box-shadow:0 4px 0 var(--neutral-lip), inset 0 1px 0 rgba(255,255,255,.25);
-    color:var(--ink); font-size:26px; font-weight:800;
+  /* stepper：立體亮面藍玻璃圓掣 */
+  .round-btn{width:42px; height:42px; border-radius:50%;
+    background:linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(160,200,255,.16) 100%);
+    border:2px solid rgba(255,255,255,.46);
+    box-shadow:0 4px 0 rgba(4,10,30,.38), inset 0 1px 0 rgba(255,255,255,.45);
+    color:#FFFFFF; font-size:24px; font-weight:900;
     display:grid; place-items:center; line-height:1; padding:0}
-  .round-btn:active{background:rgba(255,255,255,.26); transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
+  .round-btn:active{background:rgba(255,255,255,.32); transform:translateY(3px); box-shadow:0 1px 0 rgba(4,10,30,.38)}
   .sstep-hint + .sstep-hint{margin-top:2px; text-wrap:pretty}
   .mini-step{display:flex; align-items:center; justify-content:center; gap:10px; margin:14px 0 6px}
   .mini-step.tight{gap:6px; margin:0}
@@ -215,14 +296,15 @@
   /* 秒數 chips */
   .chips{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
   .chips button{min-height:46px; padding:0 22px; border-radius:var(--pill);
-    background:rgba(255,255,255,.12); border:2px solid var(--glass-border);
-    box-shadow:0 4px 0 var(--neutral-lip);
+    background:linear-gradient(180deg, rgba(255,255,255,.2) 0%, rgba(120,170,255,.12) 100%);
+    border:2px solid rgba(200,226,255,.38);
+    box-shadow:0 4px 0 rgba(4,10,30,.36);
     color:var(--ink); font-size:17px; font-weight:800; font-variant-numeric:tabular-nums}
-  .chips button:active{transform:translateY(3px); box-shadow:0 1px 0 var(--neutral-lip)}
+  .chips button:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(4,10,30,.36)}
   .chips button[aria-pressed="true"]{
-    background:linear-gradient(180deg, var(--gold) 0%, var(--gold-mid) 100%);
-    border-color:var(--gold-lip); box-shadow:0 4px 0 var(--gold-lip); color:var(--gold-ink)}
-  .chips button[aria-pressed="true"]:active{transform:translateY(3px); box-shadow:0 1px 0 var(--gold-lip)}
+    background:linear-gradient(180deg, #FFE878 0%, #FBBF24 58%, #DF8B0E 100%);
+    border-color:#FFF7CF; box-shadow:0 4px 0 #A86406, 0 6px 14px rgba(251,191,36,.35); color:#422006}
+  .chips button[aria-pressed="true"]:active{transform:translateY(3px); box-shadow:0 1px 0 #A86406}
 
   /* inputs */
   input,textarea,select{font-family:inherit; font-size:17px; font-weight:700; color:var(--ink);
