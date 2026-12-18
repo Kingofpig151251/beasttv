@@ -101,8 +101,24 @@ let lines: string[] = [];                        // 題目：一行一題
 /* 8 個動物 SVG（單色，跟 currentColor；唔靠 emoji 字型） */
 /* 8 個動物圖示：Twemoji（CC-BY 4.0, github.com/jdecked/twemoji）— 內嵌 SVG，唔靠字型 */
 const TEAM_IDS = ["frog","fox","penguin","octopus","chick","bunny","dolphin","bear"];
+type SpritePose = "idle" | "correct" | "skip" | "foul";
+const SPRITE_POSES: readonly SpritePose[] = ["idle", "correct", "skip", "foul"];
+/* 圓形大頭照徽章（隊伍膠囊、選隊、排行榜） */
 const ICONS: Record<string, string> = Object.fromEntries(TEAM_IDS.map(id =>
   [id, `<img class="mark-img" src="/art/team/${id}.webp" alt="" decoding="async">`]));
+/* 動作精靈圖（idle / correct / skip / foul，供出場準備、題卡吉祥物與回合結算使用） */
+const spriteSrc = (id: string, pose: SpritePose = "idle"): string => `/art/team/${id}-${pose}.webp`;
+const spriteImg = (id: string, pose: SpritePose = "idle"): string =>
+  `<img class="mark-img sprite-img" src="${spriteSrc(id, pose)}" alt="" decoding="async">`;
+const PRELOADED_TEAMS = new Set<string>();
+function preloadTeamSprites(id: string): void {
+  if (typeof Image === "undefined" || PRELOADED_TEAMS.has(id)) return;
+  PRELOADED_TEAMS.add(id);
+  for (const pose of SPRITE_POSES) {
+    const img = new Image();
+    img.src = spriteSrc(id, pose);
+  }
+}
 
 /* 隊伍動物：名稱、圖示、顏色三者綁定；改動物＝改色，但唔會覆蓋自己改過嘅隊名 */
 const ANIMALS: Animal[] = [
@@ -280,10 +296,35 @@ function forceReflow(el: HTMLElement): void {
   el.getBoundingClientRect();
 }
 
+let MASCOT_POSE_T = 0;
+let MASCOT_TEAM = "";
+function setMascotPose(teamId: string, pose: SpritePose, holdMs = 0): void {
+  const mascot = $("#stageMascot");
+  if (!mascot) return;
+  clearTimeout(MASCOT_POSE_T);
+  MASCOT_POSE_T = 0;
+  MASCOT_TEAM = teamId;
+  mascot.dataset.pose = pose;
+  const img = mascot.querySelector<HTMLImageElement>("img");
+  const nextSrc = spriteSrc(teamId, pose);
+  if (img) {
+    if (img.getAttribute("src") !== nextSrc) img.setAttribute("src", nextSrc);
+  } else {
+    mascot.innerHTML = spriteImg(teamId, pose);
+  }
+  if (holdMs > 0) {
+    MASCOT_POSE_T = setTimeout(() => {
+      MASCOT_POSE_T = 0;
+      if (MASCOT_TEAM === teamId) setMascotPose(teamId, "idle", 0);
+    }, holdMs);
+  }
+}
+
 function fxOk(): void {
   const q = $(".question");
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-right");                 // 放大淡出（CSS: wordOutZoom）
+  if (G) setMascotPose(curTeam().id, "correct", 650);
 }
 
 /* +1 / −1 分數浮字 */
@@ -300,11 +341,13 @@ function fxFoul(bad: boolean): void {
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-left");                  // 震動（CSS: fxShake）
   if(bad) q.classList.add("fx-bad");
+  if (G) setMascotPose(curTeam().id, "foul", 720);
 }
 function fxSkipDown(): void {
   const q = $(".question");
   q.classList.remove("fx-ok","fx-skip","fx-bad","fx-down","fx-left","fx-right"); forceReflow(q);
   q.classList.add("fx-down");
+  if (G) setMascotPose(curTeam().id, "skip", 540);
 }
 
 /* ================= 主頁 / 設定流程 ================= */
@@ -664,7 +707,8 @@ function enterReady(){
   setPauseIcon(false);
   $("#rdRound").textContent = isEn() ? `Round ${G.turn+1} of ${G.rounds}` : `第 ${G.turn+1} 回合，共 ${G.rounds} 回合`;
   const cur = curTeam();
-  $("#rdMark").innerHTML = ICONS[cur.id] || "";
+  preloadTeamSprites(cur.id);
+  $("#rdMark").innerHTML = spriteImg(cur.id, "idle");
   $("#rdTeam").textContent = cur.name;
   $("#rdTeam").style.setProperty("--tc", cur.color);
   $("#readyOverlay").style.setProperty("--tc", cur.color);
@@ -712,6 +756,7 @@ function startRound(){
   $("#btnReady").style.display = "none";
   syncQuitFloat();
   const t = curTeam();
+  preloadTeamSprites(t.id);
   const box = $("#countdown"), num = $("#cdNum"), prog = $("#cdProg"), team = $("#cdTeam");
   box.style.setProperty("--tc", t.color);
   team.dataset.team = t.id;
@@ -860,8 +905,9 @@ function renderPlay(){
     chip.dataset.team = t.id;
     $("#turnMark").innerHTML = ICONS[t.id] || "";
     $("#turnName").textContent = t.name;
-    const mascot = $("#stageMascot");
-    if(mascot) mascot.innerHTML = ICONS[t.id] || "";
+    if (!MASCOT_POSE_T || MASCOT_TEAM !== t.id) {
+      setMascotPose(t.id, "idle", 0);
+    }
     const stageEl = $("#stage");
     if(stageEl) stageEl.style.setProperty("--tc", t.color);
   }
@@ -961,6 +1007,8 @@ function undoJudge(){
   G.cur = snap.item;
   const q = $(".question");
   if(q) q.classList.remove("fx-down","fx-left","fx-right","fx-ok","fx-bad");
+  clearTimeout(MASCOT_POSE_T);
+  MASCOT_POSE_T = 0;
   syncSkipBtn();
   renderPlay();
   paintUndo();
@@ -1059,7 +1107,8 @@ function showTurnEnd(team: Team, stats: RoundStats, done: () => void): void {
   clearTimeout(TE_TIMER); clearInterval(TE_IV);
   TE_FINISH = done;
   const mark = $("#teMark"), name = $("#teName"), sc = $("#teScore");
-  mark.innerHTML = ICONS[team.id] || "";
+  const endPose: SpritePose = stats.score > 0 ? "correct" : (stats.foul > 0 ? "foul" : "idle");
+  mark.innerHTML = spriteImg(team.id, endPose);
   name.textContent = team.name;
   sc.classList.toggle("zero", stats.score === 0);
   const target = stats.score;

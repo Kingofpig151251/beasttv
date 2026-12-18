@@ -73,7 +73,7 @@
     overflow:visible;
     width:min(1040px, calc(100% - 48px));
     margin:10px auto 14px;
-    padding:0 clamp(32px,5vw,76px);
+    padding:10px clamp(36px,5.5vw,84px) 18px;
     background:linear-gradient(180deg, #FFFFFF 0%, #F7F9FE 100%);
     border-radius:32px;
     border:4px solid var(--gold);
@@ -87,13 +87,13 @@
     color:var(--card-ink);
     font-size:clamp(64px,21vh,210px)}
 
-  /* 探頭助威吉祥物（趴在題卡右下角，唔會遮字、會跟判定彈跳／震動！） */
-  .stage-mascot{position:absolute; right:clamp(14px,2.4vw,28px); bottom:clamp(-12px,-1.2vh,-6px);
+  /* 探頭助威吉祥物（立體破框停在題卡右下角外側，絕不遮擋長題字，並隨判定切換表情動作） */
+  .stage-mascot{position:absolute; right:clamp(-14px,-1vw,-6px); bottom:clamp(-24px,-2.6vh,-14px);
     z-index:3; pointer-events:none;
-    width:clamp(74px,15vh,148px); height:clamp(74px,15vh,148px);
+    width:clamp(88px,17.5vh,172px); height:clamp(88px,17.5vh,172px);
     display:grid; place-items:center;
     transform-origin:50% 85%;
-    filter:drop-shadow(0 0 3px rgba(255,255,255,.9)) drop-shadow(0 10px 16px rgba(4,10,30,.32))}
+    filter:drop-shadow(0 0 3px rgba(255,255,255,.92)) drop-shadow(0 10px 18px rgba(4,10,30,.36))}
   .stage-mascot .mark-img,
   .stage-mascot svg{display:block; width:100%; height:100%; object-fit:contain}
 
@@ -106,24 +106,28 @@
     .stage-mascot{animation:mascotIdle 3.2s ease-in-out infinite}
     @keyframes mascotIdle{0%,100%{transform:translateY(0) rotate(-2deg)} 50%{transform:translateY(-6px) rotate(2.5deg)}}
 
-    .question.fx-right .stage-mascot{animation:mascotCheer .44s var(--ease-spring)}
+    .question.fx-right .stage-mascot,
+    .stage-mascot[data-pose="correct"]{animation:mascotCheer .56s var(--ease-spring)}
     @keyframes mascotCheer{
       0%{transform:scale(1) translateY(0)}
-      40%{transform:scale(1.22) translateY(-22px) rotate(-6deg)}
-      75%{transform:scale(.95) translateY(2px) rotate(4deg)}
+      35%{transform:scale(1.2) translateY(-22px) rotate(-5deg)}
+      72%{transform:scale(.96) translateY(2px) rotate(3deg)}
       100%{transform:scale(1) translateY(0)}
     }
     .question.fx-left .stage-mascot,
-    .question.fx-bad .stage-mascot{animation:mascotShock .36s var(--ease)}
+    .question.fx-bad .stage-mascot,
+    .stage-mascot[data-pose="foul"]{animation:mascotShock .46s var(--ease)}
     @keyframes mascotShock{
       0%,100%{transform:translateX(0) rotate(0)}
-      25%{transform:translateX(-9px) rotate(-10deg)}
-      60%{transform:translateX(8px) rotate(8deg)}
+      22%{transform:translateX(-10px) rotate(-9deg)}
+      55%{transform:translateX(9px) rotate(7deg)}
+      80%{transform:translateX(-4px) rotate(-3deg)}
     }
-    .question.fx-down .stage-mascot{animation:mascotSkip .26s var(--ease)}
+    .question.fx-down .stage-mascot,
+    .stage-mascot[data-pose="skip"]{animation:mascotSkip .42s var(--ease)}
     @keyframes mascotSkip{
-      0%,100%{transform:translateY(0)}
-      50%{transform:translateY(10px) scale(.92)}
+      0%,100%{transform:translateX(0) translateY(0)}
+      45%{transform:translateX(10px) translateY(6px) scale(.95)}
     }
 
     .card-word{animation:wordIn .32s var(--ease-spring)}
