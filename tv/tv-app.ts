@@ -35,6 +35,41 @@ export type TvScreen = "home" | "banks" | "game" | "result";
 export type TvDirection = "up" | "down" | "left" | "right";
 export type TvPhase = "ready" | "playing" | "paused" | "turnEnd" | "finished";
 export type JudgeAction = "ok" | "skip" | "foul";
+export type TvTeamId = "A" | "B";
+export type TvAnimalId = "bunny" | "bear";
+export type TvSpritePose = "idle" | "correct" | "skip" | "foul";
+
+/** 客廳版固定動物隊伍：沿用 art/team 的兔兔與棕熊素材，唔使打字改名。 */
+export interface TvTeamConfig {
+  id: TvTeamId;
+  animal: TvAnimalId;
+  name: string;
+  color: string;
+}
+
+export const TV_TEAMS: readonly TvTeamConfig[] = [
+  { id: "A", animal: "bunny", name: "兔兔隊", color: "#F472B6" },
+  { id: "B", animal: "bear", name: "棕熊隊", color: "#E0A15A" },
+];
+
+const TEAM_CONFIG_BY_ID: Record<TvTeamId, TvTeamConfig> = {
+  A: TV_TEAMS[0]!,
+  B: TV_TEAMS[1]!,
+};
+
+export function tvTeamConfig(teamId: TvTeamId): TvTeamConfig {
+  return TEAM_CONFIG_BY_ID[teamId];
+}
+
+/** 圓形大頭照（隊伍膠囊、分數板、選隊提示用）。 */
+export function tvTeamIcon(teamId: TvTeamId): string {
+  return `/art/team/${tvTeamConfig(teamId).animal}.webp`;
+}
+
+/** 動作精靈圖：idle / correct / skip / foul。 */
+export function tvTeamSprite(teamId: TvTeamId, pose: TvSpritePose = "idle"): string {
+  return `/art/team/${tvTeamConfig(teamId).animal}-${pose}.webp`;
+}
 
 export interface TvQuestion {
   id: string;
@@ -50,7 +85,7 @@ export interface TvBank {
 }
 
 export interface TvTeamState {
-  id: "A" | "B";
+  id: TvTeamId;
   name: string;
   score: number;
   correct: number;
@@ -488,8 +523,8 @@ export class TvGame {
     this.remainingMs = this.roundSeconds * 1000;
     this.rng = rng;
     this.teams = [
-      { id: "A", name: "A 隊", score: 0, correct: 0, skip: 0, foul: 0 },
-      { id: "B", name: "B 隊", score: 0, correct: 0, skip: 0, foul: 0 },
+      { id: "A", name: tvTeamConfig("A").name, score: 0, correct: 0, skip: 0, foul: 0 },
+      { id: "B", name: tvTeamConfig("B").name, score: 0, correct: 0, skip: 0, foul: 0 },
     ];
     this.deck = this.shuffleIndexes();
     this.currentQuestion = this.bank.questions[this.deck[0]!]!;
@@ -680,9 +715,22 @@ function renderHomeHtml(soundOn: boolean): string {
     <section class="screen home-screen" aria-label="百獸台主頁">
       <div class="home-hero">
         <div class="home-kicker">BEAST TV · 客廳版</div>
+        <div class="home-mascots" aria-hidden="true">
+          <img class="home-mascot mascot-fox" src="/art/team/fox-idle.webp" alt="" decoding="async">
+          <img class="home-mascot mascot-frog" src="/art/team/frog-idle.webp" alt="" decoding="async">
+          <img class="home-mascot mascot-lead team-a" src="${tvTeamSprite("A")}" alt="" decoding="async">
+          <img class="home-mascot mascot-lead team-b" src="${tvTeamSprite("B")}" alt="" decoding="async">
+          <img class="home-mascot mascot-penguin" src="/art/team/penguin-idle.webp" alt="" decoding="async">
+          <img class="home-mascot mascot-chick" src="/art/team/chick-idle.webp" alt="" decoding="async">
+        </div>
         <img class="home-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
         <h1 class="home-title">百獸台</h1>
         <p class="home-sub">遙控器一按即玩 · 派對猜詞主持台</p>
+        <div class="home-teams">
+          <span class="home-team-chip team-a"><img src="${tvTeamIcon("A")}" alt="" decoding="async">${escHtml(tvTeamConfig("A").name)}</span>
+          <span class="home-vs">VS</span>
+          <span class="home-team-chip team-b"><img src="${tvTeamIcon("B")}" alt="" decoding="async">${escHtml(tvTeamConfig("B").name)}</span>
+        </div>
       </div>
       <div class="home-actions">
         <button type="button" class="tv-btn primary home-start" data-focus-id="tv-home-start" data-action="home-start">開始遊戲</button>
@@ -739,7 +787,7 @@ function renderBanksContentHtml(banks: readonly TvBank[], roundSeconds: TvRoundS
             <span class="time-hint">← → 切換 60 / 90</span>
           </button>
           <ul class="bank-rules">
-            <li>兩隊固定為 A 隊、B 隊</li>
+            <li>兩隊固定為 ${escHtml(tvTeamConfig("A").name)}、${escHtml(tvTeamConfig("B").name)}</li>
             <li>每隊輪流挑戰 ${TURNS_PER_TEAM} 回合</li>
             <li>正確 +1 · 犯規 −1 · 跳過 0</li>
           </ul>
@@ -768,7 +816,7 @@ function renderBanksHtml(
 function scorePillHtml(team: TvTeamState, active: boolean): string {
   return `
     <div class="score-pill team-${team.id.toLowerCase()}${active ? " is-active" : ""}">
-      <span class="team-dot" aria-hidden="true"></span>
+      <img class="score-avatar" src="${tvTeamIcon(team.id)}" alt="" decoding="async">
       <span class="score-team-name">${escHtml(team.name)}</span>
       <b class="score-value" id="tv-score-${team.id.toLowerCase()}">${team.score}</b>
     </div>`;
@@ -778,6 +826,7 @@ function readyOverlayHtml(g: TvGame): string {
   const team = g.currentTeam;
   return `<div class="game-overlay overlay-ready" role="dialog" aria-modal="true" aria-label="準備開始">
     <div class="overlay-card ready-card team-${team.id.toLowerCase()}">
+      <img class="overlay-avatar ready-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
       <div class="ready-team">${escHtml(team.name)}</div>
       <div class="ready-label">第 ${g.turnIndex + 1} / ${g.totalTurns} 回合 · 準備好未？</div>
       <div class="ready-count" id="tv-ready-count">${g.readySeconds}</div>
@@ -790,6 +839,7 @@ function pausedOverlayHtml(g: TvGame): string {
   const team = g.currentTeam;
   return `<div class="game-overlay overlay-paused" role="dialog" aria-modal="true" aria-label="已暫停">
     <div class="overlay-card team-${team.id.toLowerCase()}">
+      <img class="overlay-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
       <div class="overlay-kicker">已暫停</div>
       <h2 class="overlay-title">${escHtml(team.name)} · 第 ${g.turnIndex + 1} / ${g.totalTurns} 回合</h2>
       <p class="overlay-note">計時已暫停，按 Back 可以繼續。</p>
@@ -806,15 +856,18 @@ function turnEndOverlayHtml(g: TvGame): string {
   return `<div class="game-overlay overlay-turn-end" role="dialog" aria-modal="true" aria-label="回合結束">
     <div class="overlay-card team-${team.id.toLowerCase()}">
       <div class="overlay-kicker">回合結束</div>
-      <h2 class="overlay-title">${escHtml(team.name)} 本回合</h2>
+      <div class="overlay-title-row">
+        <img class="overlay-avatar overlay-avatar-sm" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
+        <h2 class="overlay-title">${escHtml(team.name)} 本回合</h2>
+      </div>
       <div class="turn-stats">
         <div class="turn-stat stat-correct"><span>正確</span><b>+${g.turnStats.correct}</b></div>
         <div class="turn-stat stat-skip"><span>跳過</span><b>${g.turnStats.skip}</b></div>
         <div class="turn-stat stat-foul"><span>犯規</span><b>${g.turnStats.foul}</b></div>
       </div>
       <div class="turn-standings">
-        <span class="standings-item team-a"><i class="team-dot"></i>A 隊 <b>${g.teams[0].score}</b> 分</span>
-        <span class="standings-item team-b"><i class="team-dot"></i>B 隊 <b>${g.teams[1].score}</b> 分</span>
+        <span class="standings-item team-a"><img class="standings-avatar" src="${tvTeamIcon("A")}" alt="" decoding="async">${escHtml(tvTeamConfig("A").name)} <b>${g.teams[0].score}</b> 分</span>
+        <span class="standings-item team-b"><img class="standings-avatar" src="${tvTeamIcon("B")}" alt="" decoding="async">${escHtml(tvTeamConfig("B").name)} <b>${g.teams[1].score}</b> 分</span>
       </div>
       <button type="button" class="tv-btn primary overlay-main-btn" data-focus-id="tv-turn-next" data-action="turn-next">${g.isLastTurn ? "查看頒獎台" : "下一隊準備"}</button>
     </div>
@@ -851,7 +904,7 @@ function renderGameHtml(g: TvGame): string {
     <section class="screen game-screen team-${team.id.toLowerCase()}" data-team="${team.id}" data-phase="${g.phase}" aria-label="遊戲進行中">
       <header class="game-top">
         <div class="turn-badge">
-          <span class="team-dot" aria-hidden="true"></span>
+          <img class="turn-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
           <span class="turn-team">${escHtml(team.name)}</span>
           <span class="turn-round">第 ${g.turnIndex + 1} / ${g.totalTurns} 回合</span>
         </div>
@@ -864,13 +917,19 @@ function renderGameHtml(g: TvGame): string {
           ${scorePillHtml(g.teams[0], g.currentTeamIndex === 0)}
           ${scorePillHtml(g.teams[1], g.currentTeamIndex === 1)}
         </div>
-        <div class="question-card${g.phase === "playing" ? " flip-in" : ""}" id="tv-question-card">
-          <div class="question-meta">
-            <span class="question-bank">${escHtml(g.bank.name)}</span>
-            <span class="question-count">第 <b id="tv-question-serial">${g.questionSerial}</b> 題</span>
+        <div class="play-row">
+          <div class="mascot-panel" aria-hidden="true">
+            <div class="mascot-bubble" id="tv-mascot-bubble">加油！</div>
+            <img class="game-mascot" id="tv-game-mascot" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
           </div>
-          <div class="question-word ${questionSizeClass(g.currentQuestion.text)}" id="tv-question-word">${escHtml(g.currentQuestion.text)}</div>
-          <div class="question-sub">${escHtml(team.name)} 用動作或語言描述，等隊友估中！</div>
+          <div class="question-card${g.phase === "playing" ? " flip-in" : ""}" id="tv-question-card">
+            <div class="question-meta">
+              <span class="question-bank">${escHtml(g.bank.name)}</span>
+              <span class="question-count">第 <b id="tv-question-serial">${g.questionSerial}</b> 題</span>
+            </div>
+            <div class="question-word ${questionSizeClass(g.currentQuestion.text)}" id="tv-question-word">${escHtml(g.currentQuestion.text)}</div>
+            <div class="question-sub">${escHtml(team.name)} 用動作或語言描述，等隊友估中！</div>
+          </div>
         </div>
       </main>
       ${gameHintHtml(g)}
@@ -887,11 +946,13 @@ function placeLabel(rank: number, tie: boolean): string {
 }
 
 function podiumPlaceHtml(entry: PodiumEntry, index: number, tie: boolean): string {
+  const pose: TvSpritePose = entry.rank === 1 ? "correct" : "idle";
   return `
     <div class="podium-place rank-${entry.rank}" style="animation-delay:${index * 110}ms">
-      <div class="podium-team team-${entry.id.toLowerCase()}">
-        <span class="team-dot" aria-hidden="true"></span>${escHtml(entry.name)}
+      <div class="podium-mascot-wrap team-${entry.id.toLowerCase()}">
+        <img class="podium-mascot" src="${tvTeamSprite(entry.id, pose)}" alt="" decoding="async">
       </div>
+      <div class="podium-team team-${entry.id.toLowerCase()}">${escHtml(entry.name)}</div>
       <div class="podium-score">${entry.score}<small>分</small></div>
       <div class="podium-sub">正確 ${entry.correct} · 犯規 ${entry.foul} · 跳過 ${entry.skip}</div>
       <div class="podium-block">${placeLabel(entry.rank, tie)}</div>
@@ -1183,7 +1244,26 @@ class TvAppController {
       card.classList.add("flip-in");
     }
     this.updateScores();
+    this.updateMascotReaction(action);
     this.triggerFlash(action);
+  }
+
+  /** 答對／跳過／犯規：換對應動物表情圖、重播彈跳動畫並更新對話泡泡。 */
+  private updateMascotReaction(action: JudgeAction): void {
+    if (!this.game) return;
+    const mascot = this.doc.getElementById("tv-game-mascot");
+    const bubble = this.doc.getElementById("tv-mascot-bubble");
+    const pose: TvSpritePose = action === "ok" ? "correct" : action === "foul" ? "foul" : "skip";
+    if (mascot) {
+      mascot.setAttribute("src", tvTeamSprite(this.game.currentTeam.id, pose));
+      mascot.classList.remove("react-correct", "react-skip", "react-foul");
+      void (mascot as HTMLElement).offsetWidth;
+      mascot.classList.add(`react-${pose}`);
+    }
+    if (bubble) {
+      bubble.textContent = action === "ok" ? "太棒了！" : action === "foul" ? "哎呀！" : "跳過～";
+      bubble.className = `mascot-bubble bubble-${pose}`;
+    }
   }
 
   /* ---------- 流程操作 ---------- */

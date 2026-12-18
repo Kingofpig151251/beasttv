@@ -24,6 +24,10 @@ import {
   MAX_TV_BANKS,
   TV_BANKS_ENDPOINT,
   SCORE,
+  TV_TEAMS,
+  tvTeamConfig,
+  tvTeamIcon,
+  tvTeamSprite,
   OFFLINE_BANKS_JSON,
   offlineBanks,
   parseBanksResponse,
@@ -407,6 +411,24 @@ describe("回合時間、字級、escape、按鍵映射", () => {
     assert.equal(isBackKey("ArrowLeft"), false);
   });
 
+  test("TV 隊伍固定為兔兔隊 / 棕熊隊，沿用 art/team 動物頭像與表情素材", () => {
+    assert.deepEqual(
+      TV_TEAMS.map((team) => [team.id, team.animal, team.name, team.color]),
+      [
+        ["A", "bunny", "兔兔隊", "#F472B6"],
+        ["B", "bear", "棕熊隊", "#E0A15A"],
+      ],
+    );
+    assert.equal(tvTeamConfig("A").name, "兔兔隊");
+    assert.equal(tvTeamConfig("B").animal, "bear");
+    assert.equal(tvTeamIcon("A"), "/art/team/bunny.webp");
+    assert.equal(tvTeamIcon("B"), "/art/team/bear.webp");
+    assert.equal(tvTeamSprite("A"), "/art/team/bunny-idle.webp");
+    assert.equal(tvTeamSprite("A", "correct"), "/art/team/bunny-correct.webp");
+    assert.equal(tvTeamSprite("A", "skip"), "/art/team/bunny-skip.webp");
+    assert.equal(tvTeamSprite("B", "foul"), "/art/team/bear-foul.webp");
+  });
+
   test("常數：2 隊 × 每隊 2 回合、最多顯示 8 類題庫", () => {
     assert.equal(TURNS_PER_TEAM, 2);
     assert.equal(TOTAL_TURNS, 4);
@@ -419,16 +441,19 @@ describe("回合時間、字級、escape、按鍵映射", () => {
 /* ================= 6. TvGame 遊戲核心 ================= */
 
 describe("TvGame 遊戲核心", () => {
-  test("建立時固定 A 隊 / B 隊、ready 狀態與完整回合時間", () => {
+  test("建立時固定兔兔隊 / 棕熊隊、ready 狀態與完整回合時間", () => {
     const game = new TvGame(makeBank(), 90, () => 0);
     assert.equal(game.roundSeconds, 90);
     assert.equal(game.phase, "ready");
     assert.equal(game.turnIndex, 0);
     assert.equal(game.totalTurns, 4);
     assert.equal(game.currentTeam.id, "A");
-    assert.equal(game.currentTeam.name, "A 隊");
-    assert.equal(game.teams[1].name, "B 隊");
-    assert.deepEqual(game.teams.map((t) => [t.id, t.name, t.score]), [["A", "A 隊", 0], ["B", "B 隊", 0]]);
+    assert.equal(game.currentTeam.name, "兔兔隊");
+    assert.equal(game.teams[1].name, "棕熊隊");
+    assert.deepEqual(
+      game.teams.map((t) => [t.id, t.name, t.score]),
+      [["A", "兔兔隊", 0], ["B", "棕熊隊", 0]],
+    );
     assert.equal(game.remainingMs, 90000);
     assert.equal(game.remainingSeconds, 90);
     assert.equal(game.readyRemainingMs, 3000);
@@ -498,7 +523,7 @@ describe("TvGame 遊戲核心", () => {
     assert.equal(game.currentTeam.score, 0);
     assert.equal(game.currentTeam.foul, 1);
     assert.equal(game.questionSerial, 4);
-    assert.equal(game.teams[1].score, 0, "B 隊未受影響");
+    assert.equal(game.teams[1].score, 0, "棕熊隊未受影響");
   });
 
   test("題庫用盡會重新洗牌，currentQuestion 一直有效", () => {
@@ -672,6 +697,19 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(root.style.getPropertyValue("--tv-scale"), "0.5");
       assert.equal(stage.dataset.screen, "home");
       assert.match(env.doc.querySelector(".home-title").textContent, /百獸台/);
+      assert.equal(env.doc.querySelectorAll(".home-mascot").length, 6);
+      assert.match(
+        env.doc.querySelector(".home-mascot.mascot-lead.team-a").getAttribute("src"),
+        /\/art\/team\/bunny-idle\.webp$/,
+      );
+      assert.match(
+        env.doc.querySelector(".home-mascot.mascot-lead.team-b").getAttribute("src"),
+        /\/art\/team\/bear-idle\.webp$/,
+      );
+      const homeChips = env.doc.querySelectorAll(".home-team-chip");
+      assert.equal(homeChips.length, 2);
+      assert.match(homeChips[0].textContent, /兔兔隊/);
+      assert.match(homeChips[1].textContent, /棕熊隊/);
       assert.equal(focusedId(env.doc), "tv-home-start");
 
       env.win._resize(1280, 720);
@@ -838,7 +876,7 @@ describe("bootTvApp DOM 互動", () => {
       env.doc.querySelectorAll(".bank-card")[1].click();
       assert.equal(stage.dataset.screen, "game");
       assert.equal(stage.dataset.phase, "ready");
-      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /兔兔隊/);
       assert.equal(focusedId(env.doc), null);
       assert.equal(env.doc.activeElement, env.doc.body);
     } finally {
@@ -865,11 +903,15 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(stage.dataset.screen, "game");
       assert.equal(stage.dataset.phase, "ready");
       assert.ok(env.doc.querySelector(".overlay-ready"));
-      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /兔兔隊/);
       assert.equal(env.doc.getElementById("tv-ready-count").textContent, "3");
       assert.equal(env.doc.getElementById("tv-timer-value").textContent, "60");
       assert.equal(focusedId(env.doc), null);
       assert.match(env.doc.querySelector(".hint-bar").textContent, /立即開始/);
+      assert.match(
+        env.doc.querySelector(".overlay-ready .overlay-avatar").getAttribute("src"),
+        /\/art\/team\/bunny-idle\.webp$/,
+      );
 
       env.win._advance(1000);
       assert.equal(env.doc.getElementById("tv-ready-count").textContent, "2");
@@ -883,6 +925,17 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(env.doc.querySelector(".overlay-ready"), null);
       assert.match(env.doc.querySelector(".hint-bar").textContent, /正確/);
       assert.equal(env.doc.querySelector(".question-card").classList.contains("flip-in"), true);
+      const gameMascot = env.doc.getElementById("tv-game-mascot");
+      assert.match(gameMascot.getAttribute("src"), /\/art\/team\/bunny-idle\.webp$/);
+      assert.equal(env.doc.getElementById("tv-mascot-bubble").textContent, "加油！");
+      assert.match(
+        env.doc.querySelector(".turn-avatar").getAttribute("src"),
+        /\/art\/team\/bunny-idle\.webp$/,
+      );
+      const scoreAvatars = env.doc.querySelectorAll(".score-avatar");
+      assert.equal(scoreAvatars.length, 2);
+      assert.equal(scoreAvatars[0].getAttribute("src"), "/art/team/bunny.webp");
+      assert.equal(scoreAvatars[1].getAttribute("src"), "/art/team/bear.webp");
 
       const firstQuestion = env.doc.getElementById("tv-question-word").textContent;
       const playingUp = pressKey(env.doc, "ArrowUp");
@@ -897,18 +950,31 @@ describe("bootTvApp DOM 互動", () => {
       assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-correct"));
       assert.match(env.doc.getElementById("tv-question-word").className, /question-word size-/);
       assert.ok(env.played.some((entry) => entry.src === "/sfx/dingdong.mp3"));
+      assert.match(gameMascot.getAttribute("src"), /\/art\/team\/bunny-correct\.webp$/);
+      assert.equal(gameMascot.classList.contains("react-correct"), true);
+      assert.equal(env.doc.getElementById("tv-mascot-bubble").textContent, "太棒了！");
+      assert.ok(env.doc.getElementById("tv-mascot-bubble").classList.contains("bubble-correct"));
 
       const skipEvent = pressKey(env.doc, "ArrowRight");
       assert.equal(skipEvent.defaultPrevented, true);
       assert.equal(env.doc.getElementById("tv-score-a").textContent, "1");
       assert.equal(env.doc.getElementById("tv-question-serial").textContent, "3");
       assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-skip"));
+      assert.match(gameMascot.getAttribute("src"), /\/art\/team\/bunny-skip\.webp$/);
+      assert.equal(gameMascot.classList.contains("react-skip"), true);
+      assert.equal(env.doc.getElementById("tv-mascot-bubble").textContent, "跳過～");
+      assert.ok(env.doc.getElementById("tv-mascot-bubble").classList.contains("bubble-skip"));
+
       const foulEvent = pressKey(env.doc, "ArrowLeft");
       assert.equal(foulEvent.defaultPrevented, true);
       assert.equal(env.doc.getElementById("tv-score-a").textContent, "0");
       assert.equal(env.doc.getElementById("tv-question-serial").textContent, "4");
       assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-foul"));
       assert.ok(env.played.some((entry) => entry.src === "/sfx/foul.mp3"));
+      assert.match(gameMascot.getAttribute("src"), /\/art\/team\/bunny-foul\.webp$/);
+      assert.equal(gameMascot.classList.contains("react-foul"), true);
+      assert.equal(env.doc.getElementById("tv-mascot-bubble").textContent, "哎呀！");
+      assert.ok(env.doc.getElementById("tv-mascot-bubble").classList.contains("bubble-foul"));
 
       env.win._advance(1000);
       assert.equal(env.doc.getElementById("tv-timer-value").textContent, "59");
@@ -922,24 +988,37 @@ describe("bootTvApp DOM 互動", () => {
       assert.match(env.doc.querySelector(".turn-stats").textContent, /\+1/);
       assert.match(env.doc.querySelector(".overlay-main-btn").textContent, /下一隊準備/);
       assert.ok(env.played.some((entry) => entry.src === "/sfx/whistle.mp3"));
+      assert.match(
+        env.doc.querySelector(".overlay-turn-end .overlay-avatar").getAttribute("src"),
+        /\/art\/team\/bunny-idle\.webp$/,
+      );
 
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "ready");
-      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /棕熊隊/);
+      assert.match(
+        env.doc.querySelector(".overlay-ready .overlay-avatar").getAttribute("src"),
+        /\/art\/team\/bear-idle\.webp$/,
+      );
       assert.equal(focusedId(env.doc), null);
       env.win._advance(3000);
       assert.equal(stage.dataset.phase, "playing");
-      assert.match(env.doc.querySelector(".turn-team").textContent, /B 隊/);
+      assert.match(env.doc.querySelector(".turn-team").textContent, /棕熊隊/);
+      const bearMascot = env.doc.getElementById("tv-game-mascot");
+      assert.match(bearMascot.getAttribute("src"), /\/art\/team\/bear-idle\.webp$/);
       assert.equal(focusedId(env.doc), null);
       pressKey(env.doc, "ArrowRight");
       assert.equal(env.doc.getElementById("tv-score-b").textContent, "0");
+      assert.match(bearMascot.getAttribute("src"), /\/art\/team\/bear-skip\.webp$/);
+      assert.equal(bearMascot.classList.contains("react-skip"), true);
+      assert.equal(env.doc.getElementById("tv-mascot-bubble").textContent, "跳過～");
       env.win._advance(60000);
       assert.equal(stage.dataset.phase, "turnEnd");
-      assert.match(env.doc.querySelector(".overlay-title").textContent, /B 隊 本回合/);
+      assert.match(env.doc.querySelector(".overlay-title").textContent, /棕熊隊 本回合/);
 
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "ready");
-      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /兔兔隊/);
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "playing");
       pressKey(env.doc, "Enter");
@@ -949,7 +1028,7 @@ describe("bootTvApp DOM 互動", () => {
 
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "ready");
-      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /棕熊隊/);
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "playing");
       pressKey(env.doc, "ArrowLeft");
@@ -962,13 +1041,23 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(stage.dataset.screen, "result");
       assert.equal(env.doc.querySelectorAll(".podium-place").length, 2);
       assert.equal(env.doc.querySelectorAll(".podium-place.rank-1").length, 1);
-      assert.match(env.doc.querySelector(".podium-place.rank-1 .podium-team").textContent, /A 隊/);
-      assert.match(env.doc.querySelector(".podium-place.rank-2 .podium-team").textContent, /B 隊/);
-      assert.match(env.doc.querySelector(".result-champion").textContent, /A 隊 勝出/);
+      assert.match(env.doc.querySelector(".podium-place.rank-1 .podium-team").textContent, /兔兔隊/);
+      assert.match(env.doc.querySelector(".podium-place.rank-2 .podium-team").textContent, /棕熊隊/);
+      assert.match(env.doc.querySelector(".result-champion").textContent, /兔兔隊 勝出/);
       assert.equal(env.doc.querySelector(".podium-place.rank-1 .podium-block").textContent, "冠軍");
       assert.equal(env.doc.querySelector(".podium-place.rank-2 .podium-block").textContent, "亞軍");
       assert.equal(focusedId(env.doc), "tv-result-again");
       assert.ok(env.played.some((entry) => entry.src === "/sfx/champion.mp3" && entry.volume === 0.5));
+      const podiumMascots = env.doc.querySelectorAll(".podium-mascot");
+      assert.equal(podiumMascots.length, 2);
+      assert.match(
+        env.doc.querySelector(".podium-place.rank-1 .podium-mascot").getAttribute("src"),
+        /\/art\/team\/bunny-correct\.webp$/,
+      );
+      assert.match(
+        env.doc.querySelector(".podium-place.rank-2 .podium-mascot").getAttribute("src"),
+        /\/art\/team\/bear-idle\.webp$/,
+      );
 
       pressKey(env.doc, "ArrowRight");
       assert.equal(focusedId(env.doc), "tv-result-home");
@@ -1035,6 +1124,12 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(env.doc.querySelectorAll(".podium-place.rank-1").length, 2);
       assert.match(env.doc.querySelector(".result-champion").textContent, /並列冠軍/);
       assert.equal(env.doc.querySelector(".podium-block").textContent, "並列冠軍");
+      const tieMascots = env.doc.querySelectorAll(".podium-place.rank-1 .podium-mascot");
+      assert.equal(tieMascots.length, 2);
+      assert.deepEqual(
+        tieMascots.map((img) => img.getAttribute("src")).sort(),
+        ["/art/team/bear-correct.webp", "/art/team/bunny-correct.webp"],
+      );
       assert.equal(focusedId(env.doc), "tv-result-again");
       assert.ok(env.doc.querySelector(".result-head .eyebrow").textContent.includes("60 秒"));
 
@@ -1066,7 +1161,7 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(focusedId(env.doc), "tv-turn-next");
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "ready");
-      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+      assert.match(env.doc.querySelector(".ready-team").textContent, /棕熊隊/);
 
       pressKey(env.doc, "Escape");
       assert.equal(stage.dataset.phase, "paused");
