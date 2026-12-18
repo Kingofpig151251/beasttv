@@ -71,26 +71,7 @@
       box-shadow:0 16px 38px rgba(4,10,30,.46); filter:none}
   }
 
-  /* 1:1 藍圖頂部快速隊數分段膠囊條（2隊｜3隊｜4隊｜6隊｜8隊） */
-  .team-chips{display:inline-flex; align-items:center; justify-content:center; gap:6px; flex-wrap:wrap;
-    padding:5px 7px; border-radius:var(--pill); position:relative; z-index:1;
-    background:linear-gradient(180deg, rgba(164,205,255,.24) 0%, rgba(18,45,112,.58) 100%);
-    border:2px solid rgba(195,224,255,.42);
-    box-shadow:0 6px 18px rgba(4,10,30,.32), inset 0 1px 0 rgba(255,255,255,.28)}
-  .team-chips button{min-height:44px; min-width:76px; padding:0 18px; border-radius:var(--pill);
-    background:transparent; border:0; color:rgba(255,255,255,.88);
-    font-family:var(--font-display); font-size:17px; font-weight:900; letter-spacing:.03em;
-    font-variant-numeric:tabular-nums;
-    transition:transform .14s var(--ease), color .18s var(--ease), filter .18s var(--ease)}
-  .team-chips button:hover{color:#FFFFFF; background:rgba(255,255,255,.10)}
-  .team-chips button[aria-pressed="true"]{
-    background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat;
-    color:#3A1F00; padding-bottom:3px;
-    text-shadow:0 1px 0 rgba(255,255,255,.55);
-    filter:drop-shadow(0 6px 12px rgba(4,10,30,.38))}
-  .team-chips button:active{transform:translateY(2px) scale(.97)}
-
-  /* 緊湊微調計數列（保留自訂 5/7 隊與每隊回合控制，相容全部單元測試） */
+  /* 緊湊微調計數列（隊伍數 2–8 隊 ＋ 每隊回合 1–5 回合） */
   .setup-counters{display:flex; align-items:center; justify-content:center; gap:12px; flex-wrap:wrap;
     width:100%; position:relative; z-index:1}
   .counter-card{display:inline-flex; align-items:center; justify-content:space-between; gap:10px;

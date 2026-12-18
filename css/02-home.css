@@ -2,7 +2,7 @@
   #v-home{display:none}
   #v-home.active{display:flex; flex-direction:column; position:relative; overflow:hidden;
     min-height:calc(100dvh - 44px)}
-  body[data-view="home"]{overflow:hidden}
+  body[data-view="home"]{overflow-x:hidden; overflow-y:auto}
   body[data-view="home"] .wrap{max-width:none; padding:max(14px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left))}
   #v-home.active::before{content:none}
 

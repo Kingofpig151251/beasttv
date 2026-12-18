@@ -270,10 +270,6 @@
     .flash-hud{width:calc(100% - 16px); gap:10px; padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
   }
   @media (max-width:430px){
-    .undo-btn{padding:0 10px; font-size:12px; gap:4px; min-width:auto}
-    .undo-btn .glyph{font-size:13px}
-    .top-right{gap:8px}
     .icon-btn{width:46px; height:46px}
-    .ring{width:76px; height:76px}
     .ring svg{top:12%; left:13%; width:74%; height:74%}
   }
