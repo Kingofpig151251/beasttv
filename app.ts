@@ -388,6 +388,11 @@ function renderSetup(){
   $("#teamInput").value = String(cfg.teams);
   $("#teamMinus").disabled = cfg.teams <= 2;
   $("#teamPlus").disabled  = cfg.teams >= 8;
+  $$("#teamChips button").forEach(b=>{
+    const n = +(b.dataset.teams || 0);
+    b.setAttribute("aria-pressed", String(n === cfg.teams));
+    b.textContent = isEn() ? `${n} Teams` : `${n}隊`;
+  });
   const rp = $("#rpInput");
   if(rp){
     rp.value = String(cfg.roundsPer);
@@ -1414,6 +1419,7 @@ function setTeams(n: number): void {
 $("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
 $("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1);
+$$("#teamChips button").forEach(b=> b.onclick = ()=> setTeams(+(b.dataset.teams || 2)));
 function setRounds(n: number): void {
   cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+n || 2)));
   saveCfg(); renderSetup();

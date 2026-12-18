@@ -4,11 +4,10 @@
    - 圖片、音效：cache-first（檔名不變、內容少變）
    - /api/*：唔攔，永遠直上網絡（題庫唯一真相源在雲端）
 */
-const CACHE = "beast-v31";
+const CACHE = "beast-v30";
 const SHELL = [
-  "/", "/edit", "/credits", "/tv",
+  "/", "/edit", "/credits",
   "/styles.css", "/app.ts",
-  "/tv/tv.css", "/tv/tv-app.ts",
   /* styles.css 只是 8 條 @import 的聚合器；拆檔後 8 個分片要一併預快取，
      否則 cache-first 下首次離線載入會 miss 掉分片、整個樣式失效。 */
   "/css/01-base.css", "/css/02-home.css", "/css/03-setup.css",
@@ -17,6 +16,10 @@ const SHELL = [
   "/manifest.json",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico",
   "/art/ui/studio-bg.webp", "/art/ui/logo-marquee.webp", "/art/ui/trophy.webp",
+  "/art/ui/podium-1st.webp", "/art/ui/podium-2nd.webp", "/art/ui/podium-3rd.webp",
+  "/art/ui/btn-gold.webp", "/art/ui/btn-red.webp", "/art/ui/btn-amber.webp",
+  "/art/ui/btn-green.webp", "/art/ui/btn-glass.webp", "/art/ui/btn-blue-orb.webp",
+  "/art/ui/timer-ring-bezel.webp", "/art/ui/console-frame.webp",
   "/art/team/frog.webp", "/art/team/fox.webp", "/art/team/penguin.webp", "/art/team/octopus.webp",
   "/art/team/chick.webp", "/art/team/bunny.webp", "/art/team/dolphin.webp", "/art/team/bear.webp",
   /* 只預快取「核心四聲」(SFX_CORE)：tap/ding/whoosh/tick ≈ 29KB。

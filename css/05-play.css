@@ -16,14 +16,20 @@
   .play-logo{display:block; height:clamp(54px, 8.8vh, 84px); width:auto; object-fit:contain; flex:0 0 auto;
     filter:drop-shadow(0 6px 14px rgba(4,10,30,.52))}
 
-  /* 左上藍底光澤立體圓形返回／退出鍵（1:1 對標設計圖） */
-  .icon-btn{width:54px; height:54px; padding:0; display:grid; place-items:center; border-radius:50%;
+  /* 左上藍底光澤立體圓形返回／退出鍵（返回模式直用實圖 btn-blue-orb.webp） */
+  .icon-btn{width:56px; height:56px; padding:0; display:grid; place-items:center; border-radius:50%;
     background:linear-gradient(180deg, #5BB6FF 0%, #2478EB 65%, #1659C4 100%);
-    border:3px solid rgba(255,255,255,.88);
+    border:3px solid rgba(255,255,255,.90);
     box-shadow:0 5px 0 #0D3A8C, 0 10px 20px rgba(4,10,30,.44), inset 0 2px 0 rgba(255,255,255,.55);
     color:#FFFFFF}
   .icon-btn svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round}
   .icon-btn:active{transform:translateY(3px); box-shadow:0 2px 0 #0D3A8C}
+  .icon-btn[data-mode="back"]{
+    background:url("/art/ui/btn-blue-orb.webp") center / contain no-repeat;
+    border:0; box-shadow:none;
+    filter:drop-shadow(0 8px 16px rgba(4,10,30,.46))}
+  .icon-btn[data-mode="back"]:active{transform:translateY(3px) scale(.96);
+    filter:brightness(.96) drop-shadow(0 4px 10px rgba(4,10,30,.38))}
   .icon-btn.report{width:44px; height:44px;
     background:rgba(255,255,255,.14); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
     border:2px solid rgba(255,255,255,.32);
@@ -33,7 +39,7 @@
     inset-inline-start:24px; inset-inline-end:auto}
   .icon-btn .i-back{display:none}
   .icon-btn[data-mode="back"] .i-close{display:none}
-  .icon-btn[data-mode="back"] .i-back{display:block}
+  .icon-btn[data-mode="back"] .i-back{display:none}
 
   /* 頂欄隊伍膠囊：飽和隊色光澤立體膠囊 ＋ 圓形大頭照徽章 */
   .turn-chip{display:inline-flex; align-items:center; gap:10px;
@@ -53,25 +59,27 @@
   .turn-chip[data-team="chick"]{color:#3A1F00}
   .turn-chip[data-team="chick"] .turn-name{text-shadow:0 1px 0 rgba(255,255,255,.45)}
 
-  /* 右上發光黃金倒數計時環（厚白外框 ＋ 深藍內盤 ＋ 發光琥珀進度環） */
-  .ring{position:relative; width:clamp(74px, 11vh, 96px); height:clamp(74px, 11vh, 96px);
+  /* 右上發光黃金倒數計時環（實圖 timer-ring-bezel.webp ＋ 動態 SVG 進度環） */
+  .ring{position:relative; width:clamp(84px, 12vh, 108px); height:clamp(84px, 12vh, 108px);
     padding:0; display:grid; place-items:center;
-    border:4px solid rgba(255,255,255,.92); border-radius:50%;
-    background:radial-gradient(circle at 50% 35%, #23439C 0%, #0E1F54 100%);
-    box-shadow:0 6px 0 rgba(4,10,30,.52), 0 0 26px rgba(255,210,76,.35), inset 0 2px 6px rgba(0,0,0,.45);
+    border:0; border-radius:50%;
+    background:url("/art/ui/timer-ring-bezel.webp") center / contain no-repeat;
+    box-shadow:none;
+    filter:drop-shadow(0 8px 18px rgba(4,10,30,.50));
     color:var(--ink)}
-  .ring:active{transform:translateY(3px); box-shadow:0 2px 0 rgba(4,10,30,.52)}
-  .ring svg{position:absolute; inset:3px; width:calc(100% - 6px); height:calc(100% - 6px); transform:rotate(-90deg)}
-  .ring-track{fill:none; stroke:rgba(255,255,255,.16); stroke-width:4.6}
-  .ring-prog{fill:none; stroke:#FFC83D; stroke-width:4.6; stroke-linecap:round;
+  .ring:active{transform:translateY(3px) scale(.97); filter:drop-shadow(0 4px 10px rgba(4,10,30,.42))}
+  .ring svg{position:absolute; inset:11px; width:calc(100% - 22px); height:calc(100% - 22px); transform:rotate(-90deg)}
+  .ring-track{fill:none; stroke:rgba(255,255,255,.16); stroke-width:4.4}
+  .ring-prog{fill:none; stroke:#FFC83D; stroke-width:4.4; stroke-linecap:round;
     filter:drop-shadow(0 0 4px rgba(255,200,61,.85));
     stroke-dasharray:100.5; stroke-dashoffset:0; transition:stroke-dashoffset .25s linear}
   .ring.warn .ring-prog{stroke:#FF9F1A}
-  .ring.dead{border-color:#FF8080; box-shadow:0 6px 0 rgba(4,10,30,.52), 0 0 32px rgba(255,92,92,.68)}
+  .ring.dead{filter:drop-shadow(0 0 22px rgba(255,82,82,.78)) drop-shadow(0 8px 18px rgba(4,10,30,.50))}
   .ring.dead .ring-prog{stroke:var(--red)}
   .ring.paused .ring-prog{stroke:var(--ink-3)}
-  .clock{font-family:var(--font-display); font-size:clamp(26px, 4.2vh, 38px); font-weight:900; font-variant-numeric:tabular-nums;
-    letter-spacing:-.02em; color:#FFE07D; text-shadow:0 2px 0 rgba(4,10,30,.55)}
+  .clock{position:relative; z-index:2; padding-bottom:2px;
+    font-family:var(--font-display); font-size:clamp(26px, 4vh, 36px); font-weight:900; font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em; color:#FFE07D; text-shadow:0 2px 0 rgba(4,10,30,.65)}
   .clock.warn{color:var(--gold)}
   .clock.dead{color:#FF7A7A}
 
@@ -189,26 +197,27 @@
     100%{opacity:0; translate:0 -64px; scale:1}
   }
 
-  /* 底部磨砂玻璃控制台托盤 ＋ 三色光澤 3D 街機判定掣（1:1 對標設計圖，無方向箭嘴） */
+  /* 底部磨砂玻璃控制台托盤 ＋ 三色光澤 3D 街機實圖判定掣（無方向箭嘴） */
   .flash-hud{position:relative; z-index:3; display:grid; grid-template-columns:repeat(3, 1fr);
-    gap:clamp(14px, 2.2vw, 28px); align-items:center; justify-items:center;
-    width:min(820px, calc(100% - 32px)); margin:0 auto;
-    padding:clamp(14px, 2vh, 20px) clamp(18px, 2.8vw, 32px) calc(clamp(16px, 2.4vh, 24px) + env(safe-area-inset-bottom));
+    gap:clamp(12px, 2.2vw, 26px); align-items:center; justify-items:center;
+    width:min(840px, calc(100% - 32px)); margin:0 auto;
+    padding:clamp(12px, 1.8vh, 18px) clamp(18px, 2.8vw, 32px) calc(clamp(14px, 2.2vh, 22px) + env(safe-area-inset-bottom));
     border-radius:30px 30px 0 0;
     background:linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,.08) 100%);
     backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
     border:2px solid rgba(255,255,255,.32); border-bottom:0;
     box-shadow:0 -10px 32px rgba(4,10,30,.36), inset 0 2px 0 rgba(255,255,255,.32)}
 
-  .flash-hud .key{position:relative; overflow:hidden;
-    display:inline-flex; align-items:center; justify-content:center; gap:10px;
-    width:100%; max-width:236px; height:clamp(66px, 10vh, 86px); border-radius:22px;
-    font-family:var(--font-display); font-size:clamp(22px, 3.1vh, 29px); font-weight:900; letter-spacing:.06em;
-    transition:transform .11s var(--ease), box-shadow .11s var(--ease), filter .16s var(--ease)}
-  .flash-hud .key::before{content:""; position:absolute; left:8px; right:8px; top:4px; height:36%;
-    border-radius:16px 16px 50% 50%;
-    background:linear-gradient(180deg, rgba(255,255,255,.45) 0%, rgba(255,255,255,0) 100%);
-    pointer-events:none}
+  .flash-hud .key{position:relative;
+    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    width:100%; max-width:248px; height:clamp(74px, 11.2vh, 96px);
+    padding:0 16px 8px; border:0; border-radius:22px; box-shadow:none;
+    font-family:var(--font-display); font-size:clamp(22px, 3.2vh, 30px); font-weight:900; letter-spacing:.06em;
+    filter:drop-shadow(0 10px 18px rgba(4,10,30,.48));
+    transition:transform .11s var(--ease), filter .16s var(--ease)}
+  .flash-hud .key::before{content:none}
+  .flash-hud .key:active{transform:translateY(4px) scale(.97);
+    filter:brightness(.95) drop-shadow(0 4px 10px rgba(4,10,30,.40))}
 
   .undo-btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; height:44px; padding:0 15px; white-space:nowrap;
     min-width:86px;
@@ -223,55 +232,48 @@
   .undo-btn.fresh{background:rgba(255,210,76,.22); color:var(--gold);
     border-color:rgba(255,210,76,.65); box-shadow:0 3px 0 rgba(4,10,30,.36)}
 
-  /* 判定鍵唔顯示方向符號（使用者指示 2026-11-06） */
+  /* 判定鍵實圖貼圖（無方向箭嘴） */
   .flash-hud .key-foul{
-    background:linear-gradient(180deg, #FF6B6B 0%, #E63939 100%);
-    color:#FFFFFF; border:2.5px solid rgba(255,215,215,.72);
-    box-shadow:0 8px 0 #991B1B, 0 14px 24px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.42);
-    text-shadow:0 2px 0 rgba(120,10,10,.40)}
-  .flash-hud .key-foul:active{transform:translateY(6px); box-shadow:0 2px 0 #991B1B, 0 4px 10px rgba(4,10,30,.3)}
+    background:url("/art/ui/btn-red.webp") center / 100% 100% no-repeat;
+    color:#FFFFFF;
+    text-shadow:0 2px 3px rgba(100,8,8,.58)}
 
   .flash-hud .key-pass{
-    background:linear-gradient(180deg, #FFE47A 0%, #F5A623 100%);
-    color:#4A2600; border:2.5px solid rgba(255,248,214,.85);
-    box-shadow:0 8px 0 #B45309, 0 14px 24px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.55);
-    text-shadow:0 1px 0 rgba(255,255,255,.45)}
-  .flash-hud .key-pass:active{transform:translateY(6px); box-shadow:0 2px 0 #B45309, 0 4px 10px rgba(4,10,30,.3)}
+    background:url("/art/ui/btn-amber.webp") center / 100% 100% no-repeat;
+    color:#FFFFFF;
+    text-shadow:0 2px 3px rgba(120,45,0,.58)}
 
   .flash-hud.bad-foul .key-foul,
   .flash-hud.bad-pass .key-pass{
-    background:linear-gradient(180deg, #FF6B6B 0%, #E63939 100%);
-    color:#FFFFFF; border:2.5px solid rgba(255,215,215,.72);
-    box-shadow:0 8px 0 #991B1B, 0 14px 24px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.42);
-    text-shadow:0 2px 0 rgba(120,10,10,.40)}
-  .flash-hud.bad-foul .key-foul:active,
-  .flash-hud.bad-pass .key-pass:active{transform:translateY(6px); box-shadow:0 2px 0 #991B1B}
+    background:url("/art/ui/btn-red.webp") center / 100% 100% no-repeat;
+    color:#FFFFFF;
+    text-shadow:0 2px 3px rgba(100,8,8,.58)}
 
   .flash-hud .key-foul::after,
   .flash-hud .key-pass::after{content:""}
   .flash-hud.bad-foul .key-foul::after,
   .flash-hud.bad-pass .key-pass::after{content:"−1"; color:#FFFFFF;
-    background:rgba(0,0,0,.28); padding:2px 8px; border-radius:var(--pill);
+    background:rgba(0,0,0,.32); padding:2px 8px; border-radius:var(--pill);
     font-size:clamp(12px, 1.5vh, 14px); font-weight:900; margin-left:4px}
   .flash-hud.no-skip .key-pass{display:none}
   .flash-hud.no-skip{grid-template-columns:1fr 1fr}
 
   .flash-hud .key-ok{
-    background:linear-gradient(180deg, #4CE87E 0%, #1DB954 100%);
-    color:#FFFFFF; border:2.5px solid rgba(215,255,228,.75);
-    box-shadow:0 8px 0 #0F6E31, 0 14px 24px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.45);
-    text-shadow:0 2px 0 rgba(10,80,35,.40)}
-  .flash-hud .key-ok:active{transform:translateY(6px); box-shadow:0 2px 0 #0F6E31, 0 4px 10px rgba(4,10,30,.3)}
+    background:url("/art/ui/btn-green.webp") center / 100% 100% no-repeat;
+    color:#FFFFFF;
+    text-shadow:0 2px 3px rgba(6,72,28,.58)}
 
   @media (max-width:720px){
     .play-logo{display:none}
     .flash-top{padding:6px 14px}
     #stage{width:calc(100% - 28px); padding:10px 20px 18px}
-    .flash-hud{width:calc(100% - 16px); gap:10px; padding:12px 12px calc(14px + env(safe-area-inset-bottom))}
+    .flash-hud{width:calc(100% - 16px); gap:10px; padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
   }
   @media (max-width:430px){
     .undo-btn{padding:0 10px; font-size:12px; gap:4px; min-width:auto}
     .undo-btn .glyph{font-size:13px}
     .top-right{gap:8px}
-    .icon-btn{width:44px; height:44px}
+    .icon-btn{width:46px; height:46px}
+    .ring{width:76px; height:76px}
+    .ring svg{inset:9px; width:calc(100% - 18px); height:calc(100% - 18px)}
   }

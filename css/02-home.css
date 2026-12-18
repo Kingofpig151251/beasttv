@@ -54,7 +54,7 @@
     align-items:end; justify-items:center;
     gap:clamp(8px, 2.2vw, 32px);
     width:min(860px, 94vw);
-    margin:clamp(4px, 1.4vh, 14px) auto clamp(12px, 2.4vh, 24px);
+    margin:clamp(4px, 1.4vh, 14px) auto clamp(10px, 2vh, 20px);
     pointer-events:none}
   .beast{position:relative; width:clamp(108px, 22vh, 212px); max-width:100%;
     animation:stageBob var(--d,3.8s) ease-in-out var(--i,0s) infinite alternate}
@@ -65,24 +65,14 @@
     0%{transform:translateY(0) scale(1)}
     100%{transform:translateY(-8px) scale(1.025)}}
 
-  /* 金色立體 3D 開始遊戲主掣 */
-  .landing-go{position:relative; overflow:hidden;
-    margin-top:0; width:clamp(250px, 32vw, 330px); max-width:92vw; min-height:clamp(62px, 8.8vh, 76px);
-    font-family:var(--font-display); font-size:clamp(24px, 3.2vh, 30px); font-weight:900; letter-spacing:.08em;
-    border-radius:22px;
-    background:linear-gradient(180deg, #FFE885 0%, #FFD24C 45%, #F59E0B 100%);
-    color:#3A1F00;
-    border:3px solid rgba(255,248,214,.85);
-    box-shadow:0 8px 0 #B45309, 0 18px 34px rgba(4,10,30,.52), inset 0 3px 0 rgba(255,255,255,.68);
-    text-shadow:0 1px 0 rgba(255,255,255,.55);
+  /* 金色立體 3D 開始遊戲主掣（實圖貼圖 btn-gold.webp） */
+  .landing-go{position:relative;
+    margin-top:0; width:clamp(256px, 31vw, 336px); max-width:92vw;
+    height:clamp(76px, 10.6vh, 96px); padding:0 28px 6px;
+    font-family:var(--font-display); font-size:clamp(26px, 3.4vh, 32px); font-weight:900; letter-spacing:.08em;
     animation:rise .62s .16s var(--ease) both}
-  .landing-go::after{content:""; position:absolute; left:10px; right:10px; top:4px; height:36%;
-    border-radius:16px 16px 50% 50%;
-    background:linear-gradient(180deg, rgba(255,255,255,.52) 0%, rgba(255,255,255,0) 100%);
-    pointer-events:none}
-  .landing-go:active{transform:translateY(6px); box-shadow:0 2px 0 #B45309, 0 6px 14px rgba(4,10,30,.42)}
 
-  .landing-sub{margin:clamp(10px, 1.8vh, 16px) 0 0; font-size:clamp(13px, 1.9vh, 16px);
+  .landing-sub{margin:clamp(8px, 1.6vh, 14px) 0 0; font-size:clamp(13px, 1.9vh, 16px);
     font-weight:800; color:#FFF7DC; letter-spacing:.08em;
     padding:6px 20px; border-radius:var(--pill);
     background:rgba(10,24,66,.56); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);

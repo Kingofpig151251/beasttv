@@ -1,4 +1,4 @@
-  /* ---------- result：Version A 綜藝棚 1:1 頒獎台揭榜 ---------- */
+  /* ---------- result：Version A 綜藝棚 1:1 實圖三級頒獎台 ---------- */
   #v-result{position:relative; overflow:hidden}
   #v-result.active{display:flex; flex-direction:column; justify-content:center;
     min-height:calc(100dvh - 48px)}
@@ -11,23 +11,23 @@
   /* 中央黃金獎盃與金屬標題 */
   .res-head{position:relative; z-index:3; text-align:center;
     display:flex; flex-direction:column; align-items:center;
-    margin:0 auto clamp(10px, 2vh, 20px); width:min(760px, 100%)}
-  .res-trophy{height:clamp(74px, 13vh, 128px); width:auto; margin-bottom:-10px;
+    margin:0 auto clamp(8px, 1.6vh, 16px); width:min(760px, 100%)}
+  .res-trophy{height:clamp(70px, 12vh, 120px); width:auto; margin-bottom:-10px;
     filter:drop-shadow(0 0 18px rgba(255,214,76,.62)) drop-shadow(0 8px 14px rgba(4,10,30,.48));
     animation:trophyFloat 3.2s ease-in-out infinite}
-  #v-result h1{margin:0; font-family:var(--font-display); font-size:clamp(34px, 5.4vh, 54px);
+  #v-result h1{margin:0; font-family:var(--font-display); font-size:clamp(32px, 5vh, 52px);
     font-weight:900; letter-spacing:.04em;
     background:linear-gradient(180deg, #FFFDF0 0%, #FFE57F 48%, #F59E0B 100%);
     -webkit-background-clip:text; background-clip:text; color:transparent;
     filter:drop-shadow(0 4px 0 rgba(92,42,4,.82)) drop-shadow(0 10px 22px rgba(4,10,30,.55))}
   #rSub{display:inline-flex; align-items:center; justify-content:center;
-    margin:8px 0 0; padding:5px 20px; border-radius:var(--pill);
+    margin:6px 0 0; padding:5px 20px; border-radius:var(--pill);
     background:linear-gradient(180deg, #FFE878 0%, #EAB308 100%);
     border:2px solid #FFF7CF; color:#422006;
-    font-size:14.5px; font-weight:900; letter-spacing:.03em;
+    font-size:14px; font-weight:900; letter-spacing:.03em;
     box-shadow:0 4px 0 #A86406, 0 8px 18px rgba(4,10,30,.35)}
 
-  #v-result .rank, #v-result .result-actions{width:min(880px, 100%); margin-inline:auto}
+  #v-result .rank, #v-result .result-actions{width:min(900px, 100%); margin-inline:auto}
 
   .confetti{position:absolute; inset:0; z-index:1; overflow:hidden; pointer-events:none; display:none}
   .confetti.on{display:block}
@@ -108,10 +108,10 @@
   .rk.is-champ.charging{background:transparent; border-color:transparent; box-shadow:none}
   .rk.is-champ.charging::before{display:none}
 
-  /* ========== 1:1 綜藝棚三級頒獎台（iPad 橫屏 / TV 寬屏） ========== */
+  /* ========== 1:1 綜藝棚實圖三級圓柱頒獎台（iPad 橫屏 / TV 寬屏） ========== */
   @media (min-width: 720px) and (min-height: 540px) {
-    .rank.podium{display:grid; grid-template-columns:1fr 1.22fr 1fr;
-      align-items:end; gap:14px 18px; padding-top:8px}
+    .rank.podium{display:grid; grid-template-columns:1fr 1.15fr 1fr;
+      align-items:end; justify-items:center; gap:10px 14px; padding-top:4px}
     .rank.podium[data-count="2"]{grid-template-columns:1fr 1.15fr; max-width:620px}
     .rank.podium[data-count="2"] .rk[data-pos="1"]{grid-column:2; grid-row:1}
     .rank.podium[data-count="2"] .rk[data-pos="2"]{grid-column:1; grid-row:1}
@@ -121,112 +121,89 @@
     .rank.podium .rk[data-pos="1"]{grid-column:2; grid-row:1}
     .rank.podium .rk[data-pos="3"]{grid-column:3; grid-row:1}
 
-    /* 三甲卡片化為立體舞台底座 */
     .rank.podium .rk[data-pos="1"],
     .rank.podium .rk[data-pos="2"],
     .rank.podium .rk[data-pos="3"]{
-      margin:0; padding:0; background:transparent; border:0; box-shadow:none; border-radius:26px}
-    .rank.podium .rk[data-pos="1"]::before{inset:-18px -12px; opacity:.85}
+      width:100%; margin:0; padding:0; background:transparent; border:0; box-shadow:none; border-radius:0}
+    .rank.podium .rk[data-pos="1"]::before{inset:-18px -12px; opacity:.78}
 
     .rank.podium .rk[data-pos="1"] .face.back,
     .rank.podium .rk[data-pos="2"] .face.back,
     .rank.podium .rk[data-pos="3"] .face.back{
       display:flex; flex-direction:column; align-items:center; gap:0; text-align:center}
 
-    /* 全身美食店主精靈站喺頒獎台頂部 */
+    /* 3D 底座本身已有立體 1/2/3 獎牌，隱藏重複小圓標與數字 */
     .rank.podium .rk[data-pos="1"] .rk-tile,
     .rank.podium .rk[data-pos="2"] .rk-tile,
-    .rank.podium .rk[data-pos="3"] .rk-tile{display:none}
+    .rank.podium .rk[data-pos="3"] .rk-tile,
+    .rank.podium .rk[data-pos="1"] .no,
+    .rank.podium .rk[data-pos="2"] .no,
+    .rank.podium .rk[data-pos="3"] .no{display:none}
+
+    /* 全身美食店主精靈直接企喺 3D 圓柱頒獎台頂部 */
     .rank.podium .rk[data-pos="1"] .rk-mascot,
     .rank.podium .rk[data-pos="2"] .rk-mascot,
     .rank.podium .rk[data-pos="3"] .rk-mascot{
       display:flex; align-items:flex-end; justify-content:center; order:1;
-      height:clamp(112px, 18vh, 168px); margin-bottom:-18px; position:relative; z-index:2;
+      height:clamp(108px, 16.5vh, 156px); margin-bottom:-36px; position:relative; z-index:3;
       pointer-events:none}
     .rank.podium .rk[data-pos="1"] .rk-mascot{
-      height:clamp(138px, 22vh, 206px); margin-bottom:-22px}
+      height:clamp(128px, 20vh, 188px); margin-bottom:-44px}
     .rank.podium .rk-mascot img{height:100%; width:auto; object-fit:contain;
-      filter:drop-shadow(0 10px 16px rgba(4,10,30,.52))}
+      filter:drop-shadow(0 12px 18px rgba(4,10,30,.56))}
     .rank.podium .rk[data-pos="1"] .rk-mascot img{animation:sway 2.6s ease-in-out infinite}
 
-    /* 分數緞帶橫幅（位於吉祥物腳下、底座上方） */
+    /* 實圖 3D 圓柱底座（分數直接落於底座底部金屬緞帶牌中央） */
     .rank.podium .rk[data-pos="1"] .pt,
     .rank.podium .rk[data-pos="2"] .pt,
     .rank.podium .rk[data-pos="3"] .pt{
-      order:2; position:relative; z-index:3; margin-bottom:-14px;
-      padding:4px 24px; border-radius:14px; line-height:1.15;
-      font-size:clamp(24px, 3.4vh, 34px); font-weight:900}
+      order:2; position:relative; z-index:2;
+      display:flex; align-items:flex-end; justify-content:center;
+      line-height:1; font-weight:900; border:0; box-shadow:none;
+      filter:drop-shadow(0 14px 26px rgba(4,10,30,.54))}
     .rank.podium .rk[data-pos="1"] .pt::after,
     .rank.podium .rk[data-pos="2"] .pt::after,
-    .rank.podium .rk[data-pos="3"] .pt::after{content:"分"; font-size:.54em; margin-left:2px; font-weight:800}
+    .rank.podium .rk[data-pos="3"] .pt::after{content:"分"; font-size:.52em; margin-left:2px; font-weight:900}
     html[lang="en"] .rank.podium .rk[data-pos="1"] .pt::after,
     html[lang="en"] .rank.podium .rk[data-pos="2"] .pt::after,
     html[lang="en"] .rank.podium .rk[data-pos="3"] .pt::after{content:" pts"}
 
     .rank.podium .rk[data-pos="1"] .pt{
-      font-size:clamp(30px, 4.2vh, 42px); color:#422006;
-      background:linear-gradient(180deg, #FFF3B0 0%, #FBBF24 60%, #D97706 100%);
-      border:2.5px solid #FFFDF0;
-      box-shadow:0 5px 0 #92400E, 0 8px 18px rgba(4,10,30,.42)}
+      width:clamp(192px, 23vw, 244px); aspect-ratio:378 / 378;
+      padding-bottom:clamp(22px, 3vh, 30px);
+      background:url("/art/ui/podium-1st.webp") center bottom / contain no-repeat;
+      font-size:clamp(26px, 3.6vh, 36px); color:#3A1F00;
+      text-shadow:0 1px 0 rgba(255,255,255,.65)}
     .rank.podium .rk[data-pos="2"] .pt{
-      color:#1E293B;
-      background:linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 65%, #94A3B8 100%);
-      border:2.5px solid #FFFFFF;
-      box-shadow:0 4px 0 #475569, 0 8px 16px rgba(4,10,30,.38)}
+      width:clamp(176px, 21vw, 224px); aspect-ratio:366 / 300;
+      padding-bottom:clamp(18px, 2.5vh, 26px);
+      background:url("/art/ui/podium-2nd.webp") center bottom / contain no-repeat;
+      font-size:clamp(22px, 3vh, 30px); color:#1E293B;
+      text-shadow:0 1px 0 rgba(255,255,255,.72)}
     .rank.podium .rk[data-pos="3"] .pt{
-      color:#431407;
-      background:linear-gradient(180deg, #FDE68A 0%, #E08A4F 60%, #B45309 100%);
-      border:2.5px solid #FEF3C7;
-      box-shadow:0 4px 0 #7C2D12, 0 8px 16px rgba(4,10,30,.38)}
+      width:clamp(170px, 20vw, 218px); aspect-ratio:356 / 242;
+      padding-bottom:clamp(16px, 2.2vh, 22px);
+      background:url("/art/ui/podium-3rd.webp") center bottom / contain no-repeat;
+      font-size:clamp(20px, 2.8vh, 28px); color:#3E1605;
+      text-shadow:0 1px 0 rgba(255,235,205,.62)}
 
-    /* 底座本體（包含名次徽章、隊名、明細） */
+    /* 底座下方隊名銘牌（唔會遮擋 3D 底座獎牌與分數緞帶） */
     .rank.podium .rk[data-pos="1"] .nm,
     .rank.podium .rk[data-pos="2"] .nm,
     .rank.podium .rk[data-pos="3"] .nm{
-      order:3; width:100%; max-width:none; text-align:center;
-      padding:26px 14px 16px; border-radius:20px 20px 24px 24px;
-      color:#FFFFFF; font-size:clamp(19px, 2.5vh, 24px); font-weight:900;
+      order:3; width:min(94%, 250px); max-width:none; text-align:center;
+      margin-top:-6px; padding:7px 14px; border-radius:16px;
+      background:rgba(10,24,68,.76); border:2px solid rgba(195,224,255,.36);
+      box-shadow:0 6px 16px rgba(4,10,30,.42);
+      color:#FFFFFF; font-size:clamp(17px, 2.3vh, 22px); font-weight:900;
       text-shadow:0 2px 0 rgba(4,10,30,.45)}
     .rank.podium .rk[data-pos="1"] .nm{
-      padding:30px 16px 22px; font-size:clamp(22px, 3vh, 28px);
-      background:linear-gradient(180deg, #2758C8 0%, #153482 58%, #0E225C 100%);
-      border:3px solid #FBBF24; border-top-width:6px;
-      box-shadow:0 10px 0 #B4690E, 0 18px 34px rgba(4,10,30,.55), inset 0 2px 0 rgba(255,240,160,.45)}
-    .rank.podium .rk[data-pos="2"] .nm{
-      padding:24px 14px 16px;
-      background:linear-gradient(180deg, #284E9E 0%, #16306D 62%, #0E204D 100%);
-      border:2.5px solid #CBD5E1; border-top-width:5px;
-      box-shadow:0 8px 0 #64748B, 0 14px 28px rgba(4,10,30,.48), inset 0 2px 0 rgba(255,255,255,.35)}
-    .rank.podium .rk[data-pos="3"] .nm{
-      padding:20px 14px 14px;
-      background:linear-gradient(180deg, #244691 0%, #142B63 62%, #0D1C45 100%);
-      border:2.5px solid #E08A4F; border-top-width:5px;
-      box-shadow:0 8px 0 #9A3412, 0 14px 28px rgba(4,10,30,.48), inset 0 2px 0 rgba(254,215,170,.3)}
-
+      border-color:rgba(255,214,92,.78); font-size:clamp(19px, 2.6vh, 25px);
+      background:linear-gradient(180deg, rgba(32,64,148,.86) 0%, rgba(12,28,78,.92) 100%)}
     .rank.podium .rk[data-pos="1"] .st,
     .rank.podium .rk[data-pos="2"] .st,
     .rank.podium .rk[data-pos="3"] .st{
-      color:rgba(226,238,255,.82); font-size:13px; font-weight:700; margin-top:4px}
-
-    /* 底座中央大獎牌數字 */
-    .rank.podium .rk[data-pos="1"] .no,
-    .rank.podium .rk[data-pos="2"] .no,
-    .rank.podium .rk[data-pos="3"] .no{
-      order:4; position:relative; z-index:4; margin-top:-12px;
-      width:44px; height:44px; border-radius:50%; display:grid; place-items:center;
-      font-size:22px; font-weight:900}
-    .rank.podium .rk[data-pos="1"] .no{
-      width:54px; height:54px; font-size:28px; margin-top:-16px; color:#422006;
-      background:linear-gradient(180deg, #FFF3B0 0%, #FBBF24 55%, #D97706 100%);
-      border:3px solid #FFFDF0; box-shadow:0 4px 0 #92400E, 0 6px 14px rgba(4,10,30,.45)}
-    .rank.podium .rk[data-pos="2"] .no{
-      color:#1E293B;
-      background:linear-gradient(180deg, #F8FAFC 0%, #CBD5E1 60%, #94A3B8 100%);
-      border:2.5px solid #FFFFFF; box-shadow:0 3px 0 #475569}
-    .rank.podium .rk[data-pos="3"] .no{
-      color:#431407;
-      background:linear-gradient(180deg, #FDE68A 0%, #E08A4F 60%, #B45309 100%);
-      border:2.5px solid #FEF3C7; box-shadow:0 3px 0 #7C2D12}
+      color:rgba(226,238,255,.82); font-size:12px; font-weight:700; margin-top:2px}
 
     /* 4–8 名緊湊霧面條，排喺頒獎台下方 */
     .rank.podium .rk[data-pos="4"],
@@ -234,7 +211,7 @@
     .rank.podium .rk[data-pos="6"],
     .rank.podium .rk[data-pos="7"],
     .rank.podium .rk[data-pos="8"]{
-      grid-column:1 / -1; padding:8px 16px; border-radius:16px;
+      grid-column:1 / -1; width:100%; padding:8px 16px; border-radius:16px;
       background:rgba(12,30,82,.68); border:1.5px solid rgba(186,218,255,.28)}
     .rank.podium .rk[data-pos="4"] .rk-tile,
     .rank.podium .rk[data-pos="5"] .rk-tile,
@@ -304,25 +281,20 @@
   .switch[aria-checked="true"] i{transform:translateX(20px)}
   .switch:disabled{cursor:default}
 
-  /* 底部雙掣：立體黃金「再玩一局」 + 霧面玻璃「返回主頁」 */
-  .result-actions{display:flex; justify-content:center; gap:16px; margin-top:22px; flex-wrap:wrap;
+  /* 底部雙掣：實圖黃金「再玩一局」 + 實圖霧面藍玻璃「返回主頁」 */
+  .result-actions{display:flex; justify-content:center; gap:18px; margin-top:16px; flex-wrap:wrap;
     opacity:0; pointer-events:none; transition:opacity .45s var(--ease); position:relative; z-index:4}
   .result-actions.on{opacity:1; pointer-events:auto}
-  .result-actions .btn-big{flex:0 1 260px; min-width:210px; min-height:60px; padding:0 28px;
+  .result-actions .btn-big{flex:0 1 258px; min-width:214px; height:72px; padding:0 28px 6px;
     border-radius:20px; font-family:var(--font-display); font-size:23px; font-weight:900; letter-spacing:.05em}
-  #btnPlayAgain{
-    background:linear-gradient(180deg, #FFF099 0%, #FFD040 48%, #E59610 100%);
-    border:3px solid #FFF7CF; color:#422006;
-    text-shadow:0 1px 0 rgba(255,255,255,.55);
-    box-shadow:0 7px 0 #A86406, 0 14px 28px rgba(4,10,30,.46), inset 0 2px 0 rgba(255,255,255,.78)}
-  #btnPlayAgain:active{transform:translateY(4px); box-shadow:0 3px 0 #A86406}
   #btnBackHome{
-    background:linear-gradient(180deg, rgba(164,205,255,.28) 0%, rgba(56,104,194,.46) 100%);
-    border:2.5px solid rgba(210,234,255,.55); color:#FFFFFF;
-    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-    text-shadow:0 2px 0 rgba(4,10,30,.35);
-    box-shadow:0 7px 0 rgba(14,34,92,.72), 0 14px 26px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.32)}
-  #btnBackHome:active{transform:translateY(4px); box-shadow:0 3px 0 rgba(14,34,92,.72)}
+    background:url("/art/ui/btn-glass.webp") center / 100% 100% no-repeat;
+    border:0; box-shadow:none; color:#FFFFFF;
+    text-shadow:0 2px 3px rgba(4,10,30,.48);
+    filter:drop-shadow(0 10px 20px rgba(4,10,30,.48))}
+  #btnBackHome:hover{filter:brightness(1.07) drop-shadow(0 12px 24px rgba(4,10,30,.52))}
+  #btnBackHome:active{transform:translateY(3px) scale(.98);
+    filter:brightness(.96) drop-shadow(0 4px 10px rgba(4,10,30,.40))}
 
   @keyframes fall{from{transform:translate3d(0,0,0) rotate(0)}
     to{transform:translate3d(var(--dx,0px),108vh,0) rotate(var(--rot,540deg))}}
