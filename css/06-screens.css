@@ -1,57 +1,75 @@
   /* ---------- ready ---------- */
-  .ready{position:fixed; inset:0; z-index:60; display:none; background:var(--surface)}
+  .ready{position:fixed; inset:0; z-index:60; display:none; background:var(--bg); overflow:hidden}
+  .ready::before{content:""; position:absolute; inset:0; pointer-events:none;
+    background:radial-gradient(62% 54% at 50% 34%,
+      color-mix(in oklab, var(--tc, var(--blue-fill)) 16%, transparent), transparent 72%)}
   .ready[style*="flex"]{display:flex}
-  .readyCard{width:100%; height:100%; display:flex; flex-direction:column; align-items:center;
+  .readyCard{position:relative; z-index:1; width:100%; height:100%; display:flex; flex-direction:column; align-items:center;
     justify-content:center; text-align:center; padding:clamp(24px,6vh,56px) clamp(20px,4vw,48px); gap:6px}
-  .readyRound{font-size:15px; color:var(--ink-2); letter-spacing:.02em}
-  .readyMark{font-size:clamp(54px,10vh,104px); line-height:1; color:var(--tc); margin-bottom:6px}
+  .readyRound{font-size:14px; font-weight:700; color:var(--ink-2); letter-spacing:.03em;
+    padding:5px 14px; border-radius:var(--pill);
+    background:var(--surface); border:1.5px solid var(--border); box-shadow:0 2px 0 rgba(30,36,51,.05)}
+  .readyMark{font-size:clamp(58px,11vh,112px); line-height:1; color:var(--tc); margin:8px 0 4px;
+    filter:drop-shadow(0 8px 14px rgba(30,36,51,.15))}
   .readyMark svg,.readyMark .mark-img{display:block; width:1em; height:1em; margin:0 auto}
-  .readyTeam{font-family:var(--font-display); font-weight:700; font-size:clamp(52px,13vh,140px);
-    letter-spacing:-.03em; line-height:1.02; margin:10px 0 16px}
+  .readyTeam{font-family:var(--font-display); font-weight:800; font-size:clamp(50px,12.5vh,136px);
+    letter-spacing:-.03em; line-height:1.02; margin:6px 0 14px; color:var(--ink)}
   .readyScores{display:grid; grid-template-columns:repeat(var(--cols,4), minmax(0,1fr));
-    gap:10px; justify-content:center; margin-top:clamp(16px,2.8vh,28px); width:min(620px,100%)}
+    gap:10px; justify-content:center; margin-top:clamp(14px,2.4vh,26px); width:min(640px,100%)}
   .readyScores.many .score-tile{padding:7px 8px}
   .readyScores.many .pill-mark{width:18px; height:18px; font-size:18px}
   .readyScores.many .score-name{font-size:12px}
   .readyScores.many b{font-size:15px}
-  .readyScores .score-tile{display:flex; flex-direction:column; align-items:center; gap:2px;
-    min-width:0; padding:9px 10px; border-radius:var(--r-md);
-    background:var(--fill); box-shadow:inset 0 0 0 1px var(--sep)}
-  .readyScores .score-tile.cur{background:color-mix(in oklab, var(--tc) 18%, var(--surface));
-    box-shadow:inset 0 0 0 2.5px var(--tc)}
-  .readyScores .pill-mark{display:block; width:22px; height:22px; font-size:22px; color:var(--tc)}
+  .readyScores .score-tile{display:flex; flex-direction:column; align-items:center; gap:3px;
+    min-width:0; padding:10px 10px; border-radius:var(--r-md);
+    background:var(--surface); border:2px solid var(--border);
+    box-shadow:0 3px 0 var(--neutral-lip)}
+  .readyScores .score-tile.cur{background:color-mix(in oklab, var(--tc) 14%, var(--surface));
+    border-color:var(--tc);
+    box-shadow:0 4px 0 color-mix(in oklab, var(--tc) 42%, transparent);
+    transform:translateY(-2px)}
+  .readyScores .pill-mark{display:block; width:24px; height:24px; font-size:24px; color:var(--tc)}
   .readyScores .pill-mark svg,.readyScores .pill-mark .mark-img{display:block; width:1em; height:1em}
-  .readyScores .score-name{font-size:13px; font-weight:600; color:var(--ink);
+  .readyScores .score-name{font-size:13px; font-weight:700; color:var(--ink);
     max-width:12ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .readyScores b{font-family:var(--font-display); font-size:17px; font-weight:600; color:var(--ink);
+  .readyScores b{font-family:var(--font-display); font-size:18px; font-weight:800; color:var(--ink);
     font-variant-numeric:tabular-nums}
-  .readyCard button{margin-top:clamp(24px,4vh,36px); min-height:56px; padding:0 40px;
-    background:var(--blue-fill); color:var(--on-accent); font-size:19px; font-weight:600; border-radius:var(--r-lg)}
+  .readyCard button{margin-top:clamp(22px,3.8vh,34px); min-height:58px; padding:0 44px;
+    background:var(--blue-fill); color:var(--on-accent); font-family:var(--font-display);
+    font-size:20px; font-weight:800; border-radius:var(--pill);
+    box-shadow:0 5px 0 var(--blue-lip), 0 8px 20px rgba(43,127,255,.26)}
+  .readyCard button:active{background:var(--blue-fill-press); transform:translateY(4px);
+    box-shadow:0 1px 0 var(--blue-lip), 0 2px 6px rgba(43,127,255,.20)}
   /* 「準備好」唔再顯示 → ：鍵位可自訂，方向符號會誤導（同 HUD 三粒鍵一致） */
   /* ---------- 倒數（獨立過場動畫） ---------- */
   .countdown{position:fixed; inset:0; z-index:70; display:none; place-items:center;
-    background:var(--surface); overflow:hidden}
+    background:var(--bg); overflow:hidden}
   .countdown.on{display:grid}
   .countdown::before{content:""; position:absolute; inset:0; pointer-events:none;
     background:radial-gradient(58% 58% at 50% 50%,
-      color-mix(in oklab, var(--tc, var(--blue)) 15%, transparent), transparent 72%)}
-  .cd-inner{position:relative; display:grid; place-items:center; gap:clamp(10px,1.8vh,18px)}
+      color-mix(in oklab, var(--tc, var(--blue-fill)) 20%, transparent), transparent 72%)}
+  .cd-inner{position:relative; display:grid; place-items:center; gap:clamp(12px,2vh,20px)}
   .cd-dial{position:relative; display:grid; place-items:center;
-    width:clamp(216px,33vh,312px); height:clamp(216px,33vh,312px)}
+    width:clamp(216px,33vh,312px); height:clamp(216px,33vh,312px);
+    border-radius:50%; background:var(--surface);
+    box-shadow:0 10px 0 rgba(30,36,51,.06), 0 18px 36px rgba(30,36,51,.08)}
   .cd-dial svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg)}
-  .cd-track{fill:none; stroke-width:4; stroke:color-mix(in oklab, var(--tc, var(--blue)) 16%, transparent)}
-  .cd-prog{fill:none; stroke-width:4; stroke-linecap:round; stroke:var(--tc, var(--blue));
+  .cd-track{fill:none; stroke-width:6.5; stroke:color-mix(in oklab, var(--tc, var(--blue-fill)) 16%, transparent)}
+  .cd-prog{fill:none; stroke-width:6.5; stroke-linecap:round; stroke:var(--tc, var(--blue-fill));
     stroke-dasharray:339.3; stroke-dashoffset:0; transition:stroke-dashoffset 1s linear}
-  .cd-num{font-family:var(--font-display); font-weight:700; color:var(--ink);
+  .cd-num{font-family:var(--font-display); font-weight:800; color:var(--ink);
     font-size:clamp(92px,19vh,184px); line-height:1; letter-spacing:-.04em;
     font-variant-numeric:tabular-nums}
   .cd-num.word{font-size:clamp(38px,8vh,72px); letter-spacing:.02em; text-align:center}
-  .cd-num.beat{animation:cdBeat .55s var(--ease)}
-  @keyframes cdBeat{0%{transform:scale(1.24); opacity:.3} 100%{transform:scale(1); opacity:1}}
-  .cd-team{display:flex; align-items:center; gap:12px; font-weight:600;
+  .cd-num.beat{animation:cdBeat .55s var(--spring)}
+  @keyframes cdBeat{0%{transform:scale(1.26); opacity:.3} 100%{transform:scale(1); opacity:1}}
+  .cd-team{display:flex; align-items:center; gap:12px; font-weight:800;
     font-family:var(--font-display); letter-spacing:-.01em;
-    font-size:clamp(22px,3.2vh,32px); color:var(--tc, var(--blue))}
-  .cd-team .cd-mark{font-size:1.15em; line-height:1}
+    padding:8px 20px 8px 14px; border-radius:var(--pill);
+    background:var(--surface); border:2px solid color-mix(in oklab, var(--tc, var(--blue-fill)) 40%, transparent);
+    box-shadow:0 4px 0 color-mix(in oklab, var(--tc, var(--blue-fill)) 20%, transparent);
+    font-size:clamp(20px,3vh,30px); color:var(--tc, var(--blue))}
+  .cd-team .cd-mark{font-size:1.2em; line-height:1}
   .cd-team .cd-mark svg,.cd-team .cd-mark .mark-img{display:block; width:1em; height:1em}
 
   /* ---------- 落閘（重用開場幕布） ---------- */
@@ -65,42 +83,46 @@
   .gate.opening .gate-body{opacity:0; transition:none}
   .js .gate.opening .te-card{opacity:0; transform:translateY(-12%) scale(.985);
     transition:opacity .16s var(--ease), transform .3s var(--ease)}   /* 跟住開幕一齊滑走 */
-  .gate-hit{white-space:nowrap;position:absolute; text-align:center; font-family:var(--font-display);
-    font-weight:700; font-size:clamp(44px,8.4vh,88px); letter-spacing:-.02em;
+  .gate-hit{white-space:nowrap; position:absolute; text-align:center; font-family:var(--font-display);
+    font-weight:800; font-size:clamp(44px,8.4vh,88px); letter-spacing:-.02em;
+    text-shadow:0 5px 0 rgba(15,23,42,.22);
     transition:opacity .26s var(--ease), transform .3s var(--ease)}
   .js .gate.settle .gate-hit{opacity:0; transform:scale(1.05)}
 
   .te-card{display:grid; justify-items:center; gap:clamp(6px,1.2vh,12px); text-align:center;
     padding:clamp(20px,4vh,40px) clamp(24px,4vw,56px); color:var(--on-accent);
     transition:opacity .3s var(--ease), transform .34s var(--ease)}
-  .js .te-card{opacity:0; transform:scale(.97)}
+  .js .te-card{opacity:0; transform:scale(.96)}
   .gate.settle .te-card{opacity:1; transform:none}
   @keyframes teCard{from{transform:scale(.965)} to{transform:scale(1)}}
-  .te-mark{font-size:clamp(60px,10.4vh,96px); line-height:1; color:var(--on-accent)}
-  .te-mark svg{display:block; width:1em; height:1em}
-  .te-name{font-family:var(--font-display); font-weight:700; font-size:clamp(38px,7.6vh,68px);
-    letter-spacing:-.03em; line-height:1.06; color:var(--on-accent)}
-  .te-score{font-family:var(--font-display); font-weight:700; color:var(--on-accent);
+  .te-mark{font-size:clamp(64px,11vh,102px); line-height:1; color:var(--on-accent);
+    filter:drop-shadow(0 8px 14px rgba(15,23,42,.28))}
+  .te-mark svg,.te-mark .mark-img{display:block; width:1em; height:1em}
+  .te-name{font-family:var(--font-display); font-weight:800; font-size:clamp(38px,7.6vh,68px);
+    letter-spacing:-.03em; line-height:1.06; color:var(--on-accent);
+    text-shadow:0 3px 0 rgba(15,23,42,.18)}
+  .te-score{font-family:var(--font-display); font-weight:800; color:var(--on-accent);
     font-size:clamp(60px,12vh,112px); line-height:1; letter-spacing:-.04em;
+    text-shadow:0 4px 0 rgba(15,23,42,.18);
     margin-top:clamp(2px,.4vh,4px); font-variant-numeric:tabular-nums}
-  .te-score em{font-style:normal; font-size:.32em; font-weight:600;
-    color:color-mix(in oklab, var(--on-accent) 74%, transparent);
+  .te-score em{font-style:normal; font-size:.32em; font-weight:700;
+    color:color-mix(in oklab, var(--on-accent) 80%, transparent);
     margin-left:10px; letter-spacing:0}
-  .te-score.zero{color:color-mix(in oklab, var(--on-accent) 46%, transparent)}
-  .te-stats{display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-top:clamp(2px,.8vh,8px)}
-  .stat{display:flex; align-items:center; gap:6px; padding:5px 8px 5px 12px; border-radius:999px;
-    background:color-mix(in oklab, var(--on-accent) 10%, transparent)}
-  .stat i{font-style:normal; font-size:13px; letter-spacing:.02em;
-    color:color-mix(in oklab, var(--on-accent) 62%, transparent)}
-  .stat b{min-width:15px; font-size:15px; font-variant-numeric:tabular-nums}
+  .te-score.zero{color:color-mix(in oklab, var(--on-accent) 52%, transparent)}
+  .te-stats{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:clamp(4px,.8vh,10px)}
+  .stat{display:flex; align-items:center; gap:6px; padding:6px 10px 6px 14px; border-radius:999px;
+    background:rgba(255,255,255,.14); border:1.5px solid rgba(255,255,255,.22)}
+  .stat i{font-style:normal; font-size:13px; font-weight:700; letter-spacing:.02em;
+    color:rgba(255,255,255,.82)}
+  .stat b{min-width:16px; font-size:16px; font-weight:800; font-variant-numeric:tabular-nums}
   /* 命中區 44×44（iPad 手指都夠大），視覺圓點仍然 30px：用 ::before 畫圓，
      負 margin 抵銷多出嘅尺寸，所以藥丸高度、字距、整體節奏一律不變 */
   .stat button{position:relative; width:44px; height:44px; margin:-7px; min-height:0; padding:0; border:0;
-    border-radius:50%; display:grid; place-items:center; font-size:17px; line-height:1; color:var(--on-accent);
+    border-radius:50%; display:grid; place-items:center; font-size:17px; font-weight:800; line-height:1; color:var(--on-accent);
     background:transparent; touch-action:manipulation}
   .stat button::before{content:""; position:absolute; inset:7px; border-radius:50%;
-    background:color-mix(in oklab, var(--on-accent) 16%, transparent)}
-  .stat button:active::before{background:color-mix(in oklab, var(--on-accent) 32%, transparent)}
+    background:rgba(255,255,255,.22)}
+  .stat button:active::before{background:rgba(255,255,255,.40)}
   /* 矮視窗（手機橫屏）：結算卡連覆核列都要塞得入 */
   @media (max-height:420px){
     .te-card{gap:4px; padding:10px 18px}
@@ -115,10 +137,10 @@
     .stat button::before{inset:10px}
     .te-next{margin-top:8px; min-height:38px; padding:0 22px; font-size:15px}
   }
-  .te-next{margin-top:clamp(22px,3.6vh,36px); min-height:56px; padding:0 34px;
+  .te-next{margin-top:clamp(22px,3.6vh,36px); min-height:58px; padding:0 38px;
     display:inline-flex; align-items:center; gap:12px;
-    background:var(--on-accent); color:var(--blue); font-size:19px; font-weight:600;
-    border-radius:var(--r-lg)}
-  .te-next:active{background:color-mix(in oklab, var(--on-accent) 84%, var(--blue))}
+    background:var(--on-accent); color:var(--blue-press); font-family:var(--font-display);
+    font-size:20px; font-weight:800; border-radius:var(--pill);
+    box-shadow:0 5px 0 rgba(15,23,42,.24)}
+  .te-next:active{background:#EEF4FF; transform:translateY(4px); box-shadow:0 1px 0 rgba(15,23,42,.24)}
   /* 結算卡「繼續」同樣唔顯示 → */
-

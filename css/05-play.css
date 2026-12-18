@@ -1,8 +1,7 @@
   /* ---------- play ---------- */
-  body[data-view="play"]{background:var(--surface)}
+  body[data-view="play"]{background:var(--bg); overflow:hidden}
   #v-play{position:relative; height:100dvh; overflow:hidden; flex-direction:column;
     padding:max(4px,env(safe-area-inset-top)) 0 0}   /* 令頂欄第一粒鍵落在 22px，同其他畫面一致 */
-  body[data-view="play"]{overflow:hidden}
   body[data-view="play"] .wrap{padding:0; max-width:none}
   #v-play.active{display:flex}
 
@@ -11,67 +10,86 @@
   .top-left{display:flex; align-items:center; gap:8px; justify-self:start; min-width:0}
   .top-right{display:flex; align-items:center; gap:12px; justify-self:end; min-width:0}
   .icon-btn{width:44px; height:44px; padding:0; display:grid; place-items:center; border-radius:50%;
-    background:var(--fill); color:var(--ink)}
-  .icon-btn svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
-  .icon-btn:active{background:var(--fill-2)}
+    background:var(--surface); border:1.5px solid var(--border);
+    box-shadow:0 3px 0 var(--neutral-lip); color:var(--ink)}
+  .icon-btn svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round}
+  .icon-btn:active{background:var(--surface-2); transform:translateY(2px); box-shadow:0 1px 0 var(--neutral-lip)}
   /* 浮動退出鍵：z-index 要蓋過 ready(60)／countdown(65)，但唔參與版面流 */
   /* 與其他畫面的離開鍵同一角：左上 20px、上 22px；固定係「退出遊戲」（×） */
   .quit-float{position:fixed; z-index:90; top:calc(22px + env(safe-area-inset-top));
-    inset-inline-start:20px; inset-inline-end:auto; background:var(--fill); color:var(--ink);
-    box-shadow:inset 0 0 0 1px var(--sep)}
-  .quit-float:active{background:var(--fill-2); color:var(--ink)}
+    inset-inline-start:20px; inset-inline-end:auto;
+    background:var(--surface); color:var(--ink);
+    border:1.5px solid var(--border); box-shadow:0 3px 0 var(--neutral-lip)}
+  .quit-float:active{background:var(--surface-2); color:var(--ink); transform:translateY(2px); box-shadow:0 1px 0 var(--neutral-lip)}
 
-  .turn-chip{display:inline-flex; align-items:center; gap:8px; height:44px; padding:0 16px 0 10px;
-    border-radius:var(--pill); background:color-mix(in oklab, var(--tc,var(--ink-2)) 14%, transparent);
+  .turn-chip{display:inline-flex; align-items:center; gap:9px; height:46px; padding:0 18px 0 11px;
+    border-radius:var(--pill);
+    background:var(--surface);
+    border:2.5px solid color-mix(in oklab, var(--tc,var(--blue-fill)) 65%, transparent);
+    box-shadow:0 3px 0 color-mix(in oklab, var(--tc,var(--blue-fill)) 28%, transparent);
     color:var(--ink); max-width:46vw}
-  .turn-mark{display:grid; place-items:center; font-size:22px; color:var(--tc); flex:0 0 auto}
+  .turn-mark{display:grid; place-items:center; font-size:24px; color:var(--tc); flex:0 0 auto}
   .turn-mark svg,.turn-mark .mark-img{display:block; width:1em; height:1em}
-  .turn-name{font-size:16px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .turn-name{font-family:var(--font-display); font-size:16px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .icon-btn .i-back{display:none}
   .icon-btn[data-mode="back"] .i-close{display:none}
   .icon-btn[data-mode="back"] .i-back{display:block}
 
   .ring{position:relative; width:64px; height:64px; padding:0; display:grid; place-items:center;
-    border:0; border-radius:50%; background:transparent; color:var(--ink)}
+    border:1.5px solid var(--border); border-radius:50%;
+    background:var(--surface); box-shadow:0 3px 0 var(--neutral-lip); color:var(--ink)}
+  .ring:active{transform:translateY(2px); box-shadow:0 1px 0 var(--neutral-lip)}
   .ring svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg)}
-  .ring-track{fill:none; stroke:var(--fill-2); stroke-width:3}
-  .ring-prog{fill:none; stroke:var(--blue); stroke-width:3; stroke-linecap:round;
+  .ring-track{fill:none; stroke:var(--fill-2); stroke-width:4}
+  .ring-prog{fill:none; stroke:var(--blue-fill); stroke-width:4; stroke-linecap:round;
     stroke-dasharray:100.5; stroke-dashoffset:0; transition:stroke-dashoffset .25s linear}
   .ring.warn .ring-prog{stroke:var(--amber)}
+  .ring.dead{border-color:color-mix(in oklab, var(--red) 45%, transparent)}
   .ring.dead .ring-prog{stroke:var(--red)}
   .ring.paused .ring-prog{stroke:var(--ink-3)}
-  .clock{font-family:var(--font-display); font-size:19px; font-weight:600; font-variant-numeric:tabular-nums;
-    letter-spacing:-.01em}
-  .clock.warn{color:var(--amber)}
+  .clock{font-family:var(--font-display); font-size:20px; font-weight:800; font-variant-numeric:tabular-nums;
+    letter-spacing:-.02em}
+  .clock.warn{color:var(--amber-lip)}
   .clock.dead{color:var(--red)}
 
   #stage{flex:1; display:flex; align-items:center; justify-content:center; overflow:hidden;
-    padding:0 max(40px,env(safe-area-inset-right)) 0 max(40px,env(safe-area-inset-left))}
-  .card-word{font-family:var(--font-display); font-weight:700; letter-spacing:-.03em; line-height:1.02;
+    margin:6px max(18px,env(safe-area-inset-right)) 8px max(18px,env(safe-area-inset-left));
+    padding:0 clamp(24px,4vw,56px);
+    background:var(--surface); border-radius:var(--r-xl);
+    border:2px solid var(--border);
+    box-shadow:0 8px 0 rgba(30,36,51,.06), 0 12px 28px rgba(30,36,51,.06)}
+  .card-word{font-family:var(--font-display); font-weight:800; letter-spacing:-.03em; line-height:1.04;
     text-align:center; text-wrap:balance; word-break:break-word; max-width:100%;
-    font-size:clamp(64px,21vh,200px)}
+    color:var(--ink);
+    font-size:clamp(60px,20vh,196px)}
   /* ---------- 判定／切題微動畫 ----------
    * 全部只包在 prefers-reduced-motion: no-preference 之下；
    * 08-responsive.css 另有全域 reduce 保險（animation/transition 縮到 0.001ms）。
    * 只動 transform / opacity（compositor 友好）、時長 ≤ .5s，唔拖慢答題節奏。 */
   @media (prefers-reduced-motion: no-preference){
     #v-play{--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+    /* 最後倒數緊急脈動 */
+    .ring.dead{animation:ringUrgent .7s ease-in-out infinite}
+    @keyframes ringUrgent{
+      0%,100%{transform:scale(1)}
+      50%{transform:scale(1.06)}
+    }
     /* 題詞卡切換：輕微 spring 彈入（renderPlay 每題都會重播 wordIn） */
     .card-word{animation:wordIn .34s var(--ease-spring)}
     @keyframes wordIn{
-      0%{opacity:0; transform:scale(.93) translateY(7px)}
-      58%{opacity:1; transform:scale(1.018) translateY(0)}
+      0%{opacity:0; transform:scale(.92) translateY(8px)}
+      58%{opacity:1; transform:scale(1.02) translateY(0)}
       100%{opacity:1; transform:scale(1)}
     }
 
     /* 判定底色脈衝：答對亮綠、犯規泛紅（只動 opacity／transform） */
     .question{position:relative}
-    .question::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0}
+    .question::before{content:""; position:absolute; inset:0; pointer-events:none; opacity:0; border-radius:inherit}
     .question.fx-right::before{
-      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--green) 26%, transparent), transparent 62%);
+      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--green) 28%, transparent), transparent 64%);
       animation:okPulse .5s var(--ease) forwards}
     .question.fx-left::before{
-      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--red) 20%, transparent), transparent 60%);
+      background:radial-gradient(circle at 50% 50%, color-mix(in oklab, var(--red) 24%, transparent), transparent 62%);
       animation:foulFlash .42s var(--ease) forwards}
     @keyframes okPulse{
       0%{opacity:0; transform:scale(.96)}
@@ -110,36 +128,38 @@
     }
   }
   .fx-score{position:absolute; left:50%; top:12%; transform:translateX(-50%);
-    font-family:var(--font-display); font-size:clamp(76px,13vh,132px); font-weight:700;
+    font-family:var(--font-display); font-size:clamp(76px,13vh,132px); font-weight:800;
     letter-spacing:-.03em; line-height:1; font-variant-numeric:tabular-nums;
+    text-shadow:0 4px 0 rgba(255,255,255,.85);
     pointer-events:none; animation:fxScore .85s var(--ease) forwards}
-  .fx-score.plus{color:var(--green)}
+  .fx-score.plus{color:var(--green-press)}
   .fx-score.minus{color:var(--red)}
   @keyframes fxScore{
     0%{opacity:0; translate:0 12px; scale:.86}
-    22%{opacity:1; translate:0 0; scale:1.06}
+    22%{opacity:1; translate:0 0; scale:1.08}
     36%{scale:1}
     100%{opacity:0; translate:0 -64px; scale:1}
   }
 
-  .flash-hud{position:relative; display:grid; grid-template-columns:1fr auto 1fr; gap:clamp(8px,1.6vw,16px); align-items:center;
-    padding:12px max(18px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
-  .flash-hud .key{display:inline-flex; align-items:center; justify-content:center; gap:12px;
-    width:clamp(104px,22vw,180px); height:clamp(62px,9.2vh,80px); border-radius:var(--r-lg);
-    font-size:clamp(18px,2.4vh,21px); font-weight:600;
-    transition:transform var(--dur) var(--ease), background-color var(--dur), color var(--dur)}
+  .flash-hud{position:relative; display:grid; grid-template-columns:1fr auto 1fr; gap:clamp(10px,1.6vw,18px); align-items:center;
+    padding:10px max(18px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+  .flash-hud .key{display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    width:clamp(108px,23vw,196px); height:clamp(62px,9.2vh,80px); border-radius:var(--r-lg);
+    font-family:var(--font-display); font-size:clamp(19px,2.5vh,22px); font-weight:800; letter-spacing:.01em;
+    transition:transform .12s var(--ease), box-shadow .12s var(--ease), background-color .16s var(--ease), color .16s var(--ease)}
   /* 撤回 = 控制鍵，同 × / 回報 / 計時環 同一排、同一 44px 高度，唔混入判定列 */
   .undo-btn{display:inline-flex; align-items:center; justify-content:center; gap:6px; height:44px; padding:0 15px; white-space:nowrap;
     min-width:88px;
-    border-radius:var(--pill); border:0; font:inherit; font-size:13.5px; font-weight:600;
-    color:var(--ink); background:var(--fill); touch-action:manipulation;
-    transition:background-color .2s var(--ease), color .2s var(--ease)}
+    border-radius:var(--pill); border:1.5px solid var(--border); font:inherit; font-size:13.5px; font-weight:700;
+    color:var(--ink); background:var(--surface); box-shadow:0 3px 0 var(--neutral-lip); touch-action:manipulation;
+    transition:background-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease)}
   .undo-btn .glyph{font-size:15px; line-height:1}
-  .undo-btn.off{background:transparent; color:var(--ink-3); cursor:default;
-    box-shadow:inset 0 0 0 1px var(--sep)}
-  .undo-btn:not(.off):active{background:var(--fill-2)}
-  .undo-btn.fresh{background:color-mix(in oklab, var(--blue) 7%, var(--fill)); color:var(--blue);
-    box-shadow:inset 0 0 0 1px color-mix(in oklab, var(--blue) 32%, transparent)}
+  .undo-btn.off{background:var(--fill-3); color:var(--ink-3); cursor:default;
+    border-color:var(--border); box-shadow:none}
+  .undo-btn:not(.off):active{background:var(--surface-2); transform:translateY(2px); box-shadow:0 1px 0 var(--neutral-lip)}
+  .undo-btn.fresh{background:color-mix(in oklab, var(--blue-fill) 10%, var(--surface)); color:var(--blue);
+    border-color:color-mix(in oklab, var(--blue-fill) 45%, transparent);
+    box-shadow:0 3px 0 color-mix(in oklab, var(--blue-fill) 24%, transparent)}
   /* 回報：同 × 一樣 44px 圓形，但細一級圖示 */
   .icon-btn.report{color:var(--ink-2)}
   .icon-btn.report svg{width:20px; height:20px}
@@ -149,22 +169,28 @@
     .top-right{gap:8px}
   }
   /* 判定鍵唔再顯示方向符號：鍵位可自訂，方向已無意義（使用者指示 2026-11-06） */
-  .flash-hud .key-foul{justify-self:start; background:var(--fill); color:var(--ink)}
-  .flash-hud .key-foul:active{background:var(--fill-2)}
-  .flash-hud .key-pass{justify-self:center; background:var(--fill); color:var(--ink)}
-  .flash-hud .key-pass:active{background:var(--fill-2)}
+  .flash-hud .key-foul{justify-self:start; background:#FFF2F2; color:#D92D20;
+    border:2px solid rgba(255,75,75,.38); box-shadow:0 6px 0 rgba(220,38,38,.28)}
+  .flash-hud .key-foul:active{background:#FFE4E4; transform:translateY(4px); box-shadow:0 2px 0 rgba(220,38,38,.28)}
+  .flash-hud .key-pass{justify-self:center; background:var(--surface); color:var(--ink);
+    border:2px solid var(--border-strong); box-shadow:0 6px 0 var(--neutral-lip)}
+  .flash-hud .key-pass:active{background:var(--surface-2); transform:translateY(4px); box-shadow:0 2px 0 var(--neutral-lip)}
   .flash-hud.bad-foul .key-foul,
-  .flash-hud.bad-pass .key-pass{background:color-mix(in oklab, var(--red) 13%, var(--fill)); color:var(--red)}
+  .flash-hud.bad-pass .key-pass{background:var(--red); color:var(--on-accent);
+    border:2px solid var(--red-lip); box-shadow:0 6px 0 var(--red-lip)}
   .flash-hud.bad-foul .key-foul:active,
-  .flash-hud.bad-pass .key-pass:active{background:color-mix(in oklab, var(--red) 22%, var(--fill))}
+  .flash-hud.bad-pass .key-pass:active{background:var(--red-press); transform:translateY(4px); box-shadow:0 2px 0 var(--red-lip)}
   /* F-19：扣分狀態清楚揭露「−1」；可依 cfg 條件顯示（由 app.js 上 bad-foul/bad-pass 才出現） */
   .flash-hud .key-foul::after,
   .flash-hud .key-pass::after{content:""}
-  .flash-hud.bad-foul .key-foul::after{content:"−1"; color:var(--red); font-size:clamp(13px,1.6vh,15px); font-weight:700; margin-left:6px}
-  .flash-hud.bad-pass .key-pass::after{content:"−1"; color:var(--red); font-size:clamp(13px,1.6vh,15px); font-weight:700; margin-left:6px}
+  .flash-hud.bad-foul .key-foul::after,
+  .flash-hud.bad-pass .key-pass::after{content:"−1"; color:var(--on-accent);
+    background:rgba(0,0,0,.18); padding:2px 7px; border-radius:var(--pill);
+    font-size:clamp(12px,1.5vh,14px); font-weight:800; margin-left:4px}
   .flash-hud.no-skip .key-pass{display:none}
   .flash-hud.no-skip{grid-template-columns:1fr 1fr}
-  .flash-hud .key-ok{justify-self:end; background:var(--blue-fill); color:var(--on-accent)}
-  .flash-hud .key-ok:active{background:var(--blue-fill-press)}
-
-
+  .flash-hud .key-ok{justify-self:end; background:var(--green); color:var(--on-accent);
+    border:2px solid var(--green-lip);
+    box-shadow:0 6px 0 var(--green-lip), 0 10px 20px rgba(34,197,94,.24)}
+  .flash-hud .key-ok:active{background:var(--green-press); transform:translateY(4px);
+    box-shadow:0 2px 0 var(--green-lip), 0 3px 8px rgba(34,197,94,.20)}
