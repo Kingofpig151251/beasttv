@@ -109,9 +109,9 @@ const ANIMALS: Animal[] = [
   { id:"frog", name:"青蛙隊", color:"#34C759" },
   { id:"fox", name:"狐狸隊", color:"#FF6200" },
   { id:"penguin", name:"企鵝隊", color:"#2563EB" },
-  { id:"octopus", name:"章魚隊", color:"#9333EA" },
+  { id:"octopus", name:"章魚隊", color:"#EF4444" },
   { id:"chick", name:"小雞隊", color:"#F5C400" },
-  { id:"bunny", name:"兔兔隊", color:"#FF2D55" },
+  { id:"bunny", name:"兔兔隊", color:"#EC4899" },
   { id:"dolphin", name:"海豚隊", color:"#14B8A6" },
   { id:"bear", name:"棕熊隊", color:"#8B5E3C" }
 ];
@@ -714,6 +714,7 @@ function startRound(){
   const t = curTeam();
   const box = $("#countdown"), num = $("#cdNum"), prog = $("#cdProg"), team = $("#cdTeam");
   box.style.setProperty("--tc", t.color);
+  team.dataset.team = t.id;
   team.innerHTML = `<span class="cd-mark">${ICONS[t.id] || ""}</span><span>${esc(t.name)}</span>`;
   box.classList.add("on");
   const BEAT = REDUCE ? 700 : 1000;
@@ -856,6 +857,7 @@ function renderPlay(){
   if(chip && G){
     const t = curTeam();
     chip.style.setProperty("--tc", t.color);
+    chip.dataset.team = t.id;
     $("#turnMark").innerHTML = ICONS[t.id] || "";
     $("#turnName").textContent = t.name;
     const mascot = $("#stageMascot");

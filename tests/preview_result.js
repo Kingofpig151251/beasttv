@@ -25,7 +25,7 @@ function buildPage(style) {
     ["frog", "青蛙隊", "#34C759", 8, 0, 16],
     ["fox", "狐狸隊", "#FF6200", 7, 1, 13],
     ["penguin", "企鵝隊", "#2563EB", 6, 2, 10],
-    ["octopus", "章魚隊", "#9333EA", 5, 3, 7],
+    ["octopus", "章魚隊", "#EF4444", 5, 3, 7],
     ["chick", "小雞隊", "#F5C400", 4, 4, 4],
   ];
   const rows = teams.map(([id, name, color, correct, skips, score], index) => {

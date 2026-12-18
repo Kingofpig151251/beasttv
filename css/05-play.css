@@ -42,6 +42,9 @@
   .turn-name{font-family:var(--font-display); font-size:20px; font-weight:900; letter-spacing:.02em;
     text-shadow:0 2px 0 rgba(4,10,30,.30);
     white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  /* 小雞隊黃底高對比度修復（電視與 iPad 遠距清晰可讀） */
+  .turn-chip[data-team="chick"]{color:#3A1F00}
+  .turn-chip[data-team="chick"] .turn-name{text-shadow:0 1px 0 rgba(255,255,255,.45)}
   .icon-btn .i-back{display:none}
   .icon-btn[data-mode="back"] .i-close{display:none}
   .icon-btn[data-mode="back"] .i-back{display:block}

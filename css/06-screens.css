@@ -81,6 +81,7 @@
     box-shadow:0 5px 0 rgba(4,10,30,.42);
     font-size:clamp(20px,3vh,30px); color:#FFFFFF;
     text-shadow:0 2px 0 rgba(4,10,30,.3)}
+  .cd-team[data-team="chick"]{color:#3A1F00; text-shadow:0 1px 0 rgba(255,255,255,.45)}
   .cd-team .cd-mark{font-size:1.25em; line-height:1}
   .cd-team .cd-mark svg,.cd-team .cd-mark .mark-img{display:block; width:1em; height:1em}
 
