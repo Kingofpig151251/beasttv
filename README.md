@@ -142,6 +142,19 @@ GET  /api/text      題目（讀）
 PUT  /api/text      整份取代（開放寫入，/edit 用）
 ```
 
+### TV 版獨立題庫（公開唯讀，免登入）
+
+```
+GET  /api/tv/banks        全部 tv_banks：[{ id, name, words: string[] }]
+GET  /api/tv/bank?id=<id> 單一分類：{ id, name, words: string[] }（缺 id → 400、找不到 → 404）
+```
+
+- 成功回應帶 `Cache-Control: public, max-age=60, s-maxage=300, stale-while-revalidate=600`；錯誤回應維持 `no-store`。
+- 資料表 `tv_banks` 由 `ensureSchema()` 建立；離線工具 `scripts/import-tv-banks.js` 負責匯入初始資料：
+  - `node scripts/import-tv-banks.js`：把現有 `banks` 的 `default` 題庫匯出為 `id=default`、名稱「預設分類」（若 `banks` 未建立則用 `samples/seed.txt`）
+  - `node scripts/import-tv-banks.js --bank <slug> [--id <id>] [--name <name>]`：匯出指定現有題庫
+  - `node scripts/import-tv-banks.js --file <path>`：從 JSON `[{ id, name, words: string[] }]`（或 `{ banks: [...] }`）匯入多個分類
+
 ## 設定頁密碼
 
 `/edit` 開頁要先輸入密碼（存在 Vercel 環境變數 `EDIT_KEY`，不在原始碼裡）。驗證在**伺服器**：
@@ -238,6 +251,7 @@ vercel.json         rewrites、function 設定
 tests/ci/           Node.js 靜態檢查、build server、Playwright smoke
 tests/edge.js       Playwright 遊戲邊界情境
 scripts/bank.js     Node.js 題庫管理工具
+scripts/import-tv-banks.js  TV 版獨立題庫匯入工具
 tests/*.test.js     API、遊戲狀態、回合、音效、儲存等回歸測試
 art/team/*.webp     八個隊伍圖示
 samples/            seed 題庫

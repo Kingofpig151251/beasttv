@@ -4,15 +4,16 @@
    - 圖片、音效：cache-first（檔名不變、內容少變）
    - /api/*：唔攔，永遠直上網絡（題庫唯一真相源在雲端）
 */
-const CACHE = "beast-v30";
+const CACHE = "beast-v31";
 const SHELL = [
-  "/", "/edit", "/credits",
+  "/", "/edit", "/credits", "/tv",
   "/styles.css", "/app.ts",
-  /* styles.css 只是 9 條 @import 的聚合器；拆檔後 9 個分片要一併預快取，
+  "/tv/tv.css", "/tv/tv-app.ts",
+  /* styles.css 只是 8 條 @import 的聚合器；拆檔後 8 個分片要一併預快取，
      否則 cache-first 下首次離線載入會 miss 掉分片、整個樣式失效。 */
   "/css/01-base.css", "/css/02-home.css", "/css/03-setup.css",
   "/css/04-buttons.css", "/css/05-play.css", "/css/06-screens.css",
-  "/css/07-result.css", "/css/08-responsive.css", "/css/09-tv.css",
+  "/css/07-result.css", "/css/08-responsive.css",
   "/manifest.json",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico",
   "/art/ui/studio-bg.webp", "/art/ui/logo-marquee.webp", "/art/ui/trophy.webp",

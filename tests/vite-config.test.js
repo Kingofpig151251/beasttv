@@ -49,6 +49,8 @@ function captureConsole(fn) {
 
 const SW_TEMPLATE = [
   "const SHELL = [",
+  '  "/tv",',
+  '  "/tv/tv.css", "/tv/tv-app.ts",',
   '  "/app.ts",',
   '  "/styles.css",',
   '  "/css/01-base.css",',
@@ -57,6 +59,8 @@ const SW_TEMPLATE = [
   "];",
   "",
 ].join("\n");
+
+const TV_ASSETS = { js: "tv-aaa123.js", css: "tv-bbb456.css" };
 
 test("findAssets 從 assets 目錄找出 app / main / css 的 hash 檔名", () => {
   withTempDir((outDir) => {
@@ -77,6 +81,24 @@ test("findAssets 從 assets 目錄找出 app / main / css 的 hash 檔名", () =
   });
 });
 
+test("findAssets 找到 tv-*.js / tv-*.css，並以 modulepreload-polyfill 作 main fallback", () => {
+  withTempDir((outDir) => {
+    write(path.join(outDir, "assets", "app-abc123.js"), "");
+    write(path.join(outDir, "assets", "modulepreload-polyfill-ccc999.js"), "");
+    write(path.join(outDir, "assets", "styles-ghi789.css"), "");
+    write(path.join(outDir, "assets", "tv-aaa111.js"), "");
+    write(path.join(outDir, "assets", "tv-bbb222.css"), "");
+
+    const found = findAssets(outDir);
+
+    assert.equal(found.app, "app-abc123.js");
+    assert.equal(found.main, "modulepreload-polyfill-ccc999.js");
+    assert.equal(found.css, "styles-ghi789.css");
+    assert.equal(found.tvJs, "tv-aaa111.js");
+    assert.equal(found.tvCss, "tv-bbb222.css");
+  });
+});
+
 test("findAssets 在沒有 assets 目錄時回傳 undefined 與空清單", () => {
   withTempDir((outDir) => {
     const found = findAssets(outDir);
@@ -93,7 +115,7 @@ test("rewriteServiceWorker 改寫 app / styles / CSS 分片並插入 main", () =
     write(path.join(outDir, "sw.js"), SW_TEMPLATE);
 
     const { logs, warns } = captureConsole(() => {
-      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css");
+      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css", TV_ASSETS);
     });
     const sw = readFileSync(path.join(outDir, "sw.js"), "utf8");
 
@@ -102,6 +124,10 @@ test("rewriteServiceWorker 改寫 app / styles / CSS 分片並插入 main", () =
     assert.ok(!sw.includes('"/css/01-base.css"'));
     assert.ok(!sw.includes('"/css/02-layout.css"'));
     assert.ok(sw.includes('"/index.html"'));
+    assert.ok(sw.includes('"/tv"'));
+    assert.ok(sw.includes('"/assets/tv-aaa123.js"'));
+    assert.ok(sw.includes('"/assets/tv-bbb456.css"'));
+    assert.ok(!sw.includes("/tv/tv-app.ts"));
     assert.equal(warns.length, 0);
     assert.equal(logs.length, 1);
     assert.ok(logs[0].includes("main=/assets/main-def.js"));
@@ -111,7 +137,7 @@ test("rewriteServiceWorker 改寫 app / styles / CSS 分片並插入 main", () =
 test("rewriteServiceWorker 在沒有 sw.js 時直接返回", () => {
   withTempDir((outDir) => {
     const { logs, warns } = captureConsole(() => {
-      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css");
+      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css", TV_ASSETS);
     });
 
     assert.deepEqual(logs, []);
@@ -126,7 +152,7 @@ test("rewriteServiceWorker 在 sw.js 沒有可改寫 token 時 warn 且不改動
     write(path.join(outDir, "sw.js"), original);
 
     const { logs, warns } = captureConsole(() => {
-      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css");
+      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css", TV_ASSETS);
     });
 
     assert.equal(readFileSync(path.join(outDir, "sw.js"), "utf8"), original);
@@ -143,7 +169,7 @@ test("rewriteServiceWorker 在缺少 hash 檔名時 warn 並仍改寫提供的�
     // 只有 css：改寫 /styles.css 與分片，app / main 缺失時 warn
     write(swPath, SW_TEMPLATE);
     let captured = captureConsole(() => {
-      rewriteServiceWorker(outDir, undefined, undefined, "styles-ghi.css");
+      rewriteServiceWorker(outDir, undefined, undefined, "styles-ghi.css", TV_ASSETS);
     });
     let sw = readFileSync(swPath, "utf8");
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
@@ -154,7 +180,7 @@ test("rewriteServiceWorker 在缺少 hash 檔名時 warn 並仍改寫提供的�
     // 只有 app：改寫 /app.ts，但不會插入 main；仍 warn
     write(swPath, SW_TEMPLATE);
     captured = captureConsole(() => {
-      rewriteServiceWorker(outDir, "app-abc.js", undefined, undefined);
+      rewriteServiceWorker(outDir, "app-abc.js", undefined, undefined, TV_ASSETS);
     });
     sw = readFileSync(swPath, "utf8");
     assert.ok(sw.includes('"/assets/app-abc.js"'));
@@ -172,6 +198,52 @@ test("rewriteServiceWorker 在缺少 hash 檔名時 warn 並仍改寫提供的�
     assert.equal(captured.warns.length, 2);
     assert.ok(captured.warns.some((w) => w.includes("沒有任何改動")));
     assert.ok(captured.warns.some((w) => w.includes("搵唔到 hash 檔名")));
+  });
+});
+
+test("rewriteServiceWorker 缺少 main / tvJs / tvCss 時會 warn 並仍改寫提供的項目", () => {
+  withTempDir((outDir) => {
+    write(path.join(outDir, "sw.js"), SW_TEMPLATE);
+    const { logs, warns } = captureConsole(() => {
+      rewriteServiceWorker(outDir, "app-abc.js", undefined, "styles-ghi.css");
+    });
+    const sw = readFileSync(path.join(outDir, "sw.js"), "utf8");
+    assert.ok(sw.includes('"/assets/app-abc.js"'));
+    assert.ok(sw.includes('"/assets/styles-ghi.css"'));
+    assert.equal(logs.length, 1);
+    assert.equal(warns.length, 1);
+    assert.ok(warns[0].includes("main=undefined"));
+    assert.ok(warns[0].includes("tvJs=undefined"));
+    assert.ok(warns[0].includes("tvCss=undefined"));
+  });
+});
+
+test("rewriteServiceWorker 改寫 tv entry JS 與 CSS，保留 /tv", () => {
+  withTempDir((outDir) => {
+    const template = [
+      "const SHELL = [",
+      '  "/tv",',
+      '  "/tv/tv.css", "/tv/tv-app.ts",',
+      '  "/styles.css", "/app.ts",',
+      "];",
+      "",
+    ].join("\n");
+    write(path.join(outDir, "sw.js"), template);
+    const { logs, warns } = captureConsole(() => {
+      rewriteServiceWorker(outDir, "app-abc.js", "main-def.js", "styles-ghi.css", {
+        js: "tv-aaa111.js",
+        css: "tv-bbb222.css",
+      });
+    });
+    const sw = readFileSync(path.join(outDir, "sw.js"), "utf8");
+    assert.ok(sw.includes('"/assets/tv-aaa111.js"'));
+    assert.ok(sw.includes('"/assets/tv-bbb222.css"'));
+    assert.ok(sw.includes('"/tv"'));
+    assert.ok(!sw.includes("/tv.html"));
+    assert.ok(!sw.includes("/tv/tv-app.ts"));
+    assert.ok(!sw.includes("/tv/tv.css"));
+    assert.equal(logs.length, 1);
+    assert.equal(warns.length, 0);
   });
 });
 
@@ -268,6 +340,8 @@ test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 
     write(path.join(outDir, "assets", "app-abc.js"), "");
     write(path.join(outDir, "assets", "main-def.js"), "");
     write(path.join(outDir, "assets", "styles-ghi.css"), "");
+    write(path.join(outDir, "assets", "tv-aaa123.js"), "");
+    write(path.join(outDir, "assets", "tv-bbb456.css"), "");
     write(path.join(outDir, "sw.js"), SW_TEMPLATE);
     for (const name of ["index.html", "edit.html", "credits.html"]) {
       write(path.join(outDir, name), '<!doctype html><script type="module" src="/app.ts"></script>');
@@ -295,7 +369,7 @@ test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 
 test("default export 保留 build.rollupOptions.input 的 keys 與 publicDir", () => {
   assert.deepEqual(
     Object.keys(viteConfig.build.rollupOptions.input),
-    ["main", "edit", "credits", "app", "styles"],
+    ["main", "edit", "credits", "tv", "app", "styles"],
   );
   assert.equal(viteConfig.publicDir, path.resolve(ROOT, ".vite-public"));
   assert.equal(viteConfig.root, ROOT);

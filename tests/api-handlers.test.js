@@ -11,6 +11,7 @@ class FakeDb {
   constructor() {
     this.users = [];
     this.banks = [];
+    this.tvBanks = [];
     this.sessions = [];
     this.reports = [];
     this.rl = [];
@@ -324,6 +325,23 @@ class FakeDb {
         bank.updated_at = timestamp;
       }
       return { rows: [], rowCount: bank ? 1 : 0 };
+    }
+
+    if (/^SELECT id,name,words FROM tv_banks ORDER BY sort_order,id$/.test(text)) {
+      const rows = [...this.tvBanks]
+        .sort((left, right) =>
+          Number(left.sort_order ?? 0) - Number(right.sort_order ?? 0) ||
+          String(left.id).localeCompare(String(right.id)))
+        .map((bank) => ({ id: bank.id, name: bank.name, words: bank.words }));
+      return { rows, rowCount: rows.length };
+    }
+    if (/^SELECT id,name,words FROM tv_banks WHERE id=\$1$/.test(text)) {
+      const [id] = params;
+      const bank = this.tvBanks.find((entry) => entry.id === id);
+      return {
+        rows: bank ? [{ id: bank.id, name: bank.name, words: bank.words }] : [],
+        rowCount: bank ? 1 : 0,
+      };
     }
 
     if (/^INSERT INTO reports \(created_at, kind, ua, vw, vh, body\)/.test(text)) {
@@ -1444,4 +1462,84 @@ test("handler 統一捕捉 500（非物件 body、壞 JSON、原始例外與 rol
   });
   assert.equal(primitive.status, 500);
   assert.ok(primitive.errors.some((line) => line.includes("API error UnknownError")));
+});
+
+test("/api/tv/banks 與 /api/tv/bank：公開唯讀、排序、words 正規化與快取標頭", async () => {
+  const saved = db.tvBanks.slice();
+  try {
+    db.tvBanks = [
+      { id: "food", name: " 港式小食 ", words: [" 雞蛋仔 ", "", "菠蘿包", 7, null], sort_order: 2 },
+      { id: "place", name: "香港地標", words: JSON.stringify(["山頂纜車", " 天星小輪 "]), sort_order: 0 },
+      { id: "music", name: "", words: "陳奕迅\n\n MIRROR \n", sort_order: 1 },
+    ];
+    const expected = [
+      { id: "place", name: "香港地標", words: ["山頂纜車", "天星小輪"] },
+      { id: "music", name: "music", words: ["陳奕迅", "MIRROR"] },
+      { id: "food", name: "港式小食", words: ["雞蛋仔", "菠蘿包"] },
+    ];
+
+    const list = await callApi({ url: "/api/tv/banks" });
+    assert.equal(list.status, 200);
+    assert.equal(list.headers["content-type"], "application/json; charset=utf-8");
+    assert.equal(
+      list.headers["cache-control"],
+      "public, max-age=60, s-maxage=300, stale-while-revalidate=600",
+    );
+    assert.deepEqual(list.body, expected);
+    assert.ok(db.queries.some((entry) => entry.sql.includes("CREATE TABLE IF NOT EXISTS tv_banks")));
+
+    const single = await callApi({ url: "/api/tv/bank?id=food" });
+    assert.equal(single.status, 200);
+    assert.equal(single.headers["cache-control"], list.headers["cache-control"]);
+    assert.deepEqual(single.body, expected[2]);
+
+    const missingRow = await callApi({ url: `/api/tv/bank?id=${encodeURIComponent("香港")}` });
+    assert.equal(missingRow.status, 404);
+    assert.deepEqual(missingRow.body, { error: "找不到題庫" });
+    assert.equal(missingRow.headers["cache-control"], "no-store");
+
+    const injection = await callApi({
+      url: `/api/tv/bank?id=${encodeURIComponent("food' OR 1=1 --")}`,
+    });
+    assert.equal(injection.status, 404);
+    const injectionQuery = [...db.queries].reverse().find((entry) =>
+      entry.sql.startsWith("SELECT id,name,words FROM tv_banks WHERE id=$1"));
+    assert.equal(injectionQuery.params[0], "food' OR 1=1 --");
+
+    for (const url of ["/api/tv/bank", "/api/tv/bank?id=", "/api/tv/bank?id=%20%20"]) {
+      const missing = await callApi({ url });
+      assert.equal(missing.status, 400);
+      assert.deepEqual(missing.body, { error: "缺少題庫 id" });
+      assert.equal(missing.headers["cache-control"], "no-store");
+    }
+
+    for (const url of ["/api/tv/banks", "/api/tv/bank?id=food"]) {
+      const post = await callApi({ method: "POST", url });
+      assert.equal(post.status, 405);
+      assert.deepEqual(post.body, { detail: "Method Not Allowed" });
+      assert.equal(post.headers["cache-control"], "no-store");
+    }
+
+    db.tvBanks = [{ id: "place", name: "香港地標", words: { not: "array" }, sort_order: 0 }];
+    const invalidWords = await callApi({ url: "/api/tv/banks" });
+    assert.equal(invalidWords.status, 200);
+    assert.deepEqual(invalidWords.body, [{ id: "place", name: "香港地標", words: [] }]);
+
+    db.tvBanks = [];
+    const empty = await callApi({ url: "/api/tv/banks" });
+    assert.equal(empty.status, 200);
+    assert.deepEqual(empty.body, []);
+    assert.equal(empty.headers["cache-control"], list.headers["cache-control"]);
+  } finally {
+    db.tvBanks = saved;
+  }
+});
+
+test("/api/tv/banks 資料庫錯誤時回 500 且不快取", async () => {
+  db.failNext("FROM tv_banks", new Error("tv banks down"));
+  const failed = await callSilenced({ url: "/api/tv/banks" });
+  assert.equal(failed.status, 500);
+  assert.deepEqual(failed.body, { error: "伺服器錯誤，請再試" });
+  assert.equal(failed.headers["cache-control"], "no-store");
+  assert.ok(failed.errors.some((line) => line.includes("API error Error")));
 });

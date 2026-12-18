@@ -24,7 +24,7 @@ import android.webkit.WebViewClient
  *
  * - Fullscreen landscape, screen kept on
  * - JavaScript + DOM Storage + autoplay without user gesture
- * - Loads BuildConfig.BEASTTV_URL with ?tv=1 appended
+ * - Loads BuildConfig.BEASTTV_URL (default https://beasttv.vercel.app/tv)
  * - Remote Back is translated to an Escape keydown for the web app; if the page
  *   does not handle it, the activity finishes.
  */
@@ -83,7 +83,7 @@ class MainActivity : Activity() {
         setContentView(webView)
 
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(startUrl())
+            webView.loadUrl(configuredBaseUrl())
         }
     }
 
@@ -106,17 +106,6 @@ class MainActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             true // No browser available; keep the WebView on the current page.
         }
-    }
-
-    /** Build the start URL from BuildConfig.BEASTTV_URL and ensure tv=1 is present. */
-    private fun startUrl(): String {
-        val base = configuredBaseUrl()
-        val uri = Uri.parse(base)
-        val builder = uri.buildUpon()
-        if (uri.getQueryParameter("tv") == null) {
-            builder.appendQueryParameter("tv", "1")
-        }
-        return builder.build().toString()
     }
 
     @Suppress("DEPRECATION")
@@ -183,7 +172,7 @@ class MainActivity : Activity() {
     }
 
     companion object {
-        private const val DEFAULT_URL = "https://beasttv.vercel.app"
+        private const val DEFAULT_URL = "https://beasttv.vercel.app/tv"
 
         private const val DISPATCH_ESCAPE_JS = """
             (() => {

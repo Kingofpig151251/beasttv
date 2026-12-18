@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Parser, Tokenizer } from "htmlparser2";
 
-const DEFAULT_PAGES = ["index.html", "edit.html", "credits.html"];
+const DEFAULT_PAGES = ["index.html", "edit.html", "credits.html", "tv.html"];
 const SCRIPT_DIR = path.dirname(fileURLToPath(import.meta.url));
 const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link",

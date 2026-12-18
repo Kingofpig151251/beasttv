@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val defaultBeastTvUrl = "https://beasttv.vercel.app"
+val defaultBeastTvUrl = "https://beasttv.vercel.app/tv"
 val beastTvUrl = (project.findProperty("beasttvUrl") as String?)
     ?.trim()
     ?.takeIf { it.isNotEmpty() }

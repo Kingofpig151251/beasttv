@@ -18,7 +18,6 @@ import { readJson, writeJson, getToken, clearToken, getBrand, setBrand, addRepor
 import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
 import { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport, type AccountResponse } from "./src/api.ts";
-import { initTvNav, refreshTvNav } from "./src/tv-nav.ts";
 
 type AppElement = HTMLElement & {
   value: string;
@@ -226,7 +225,6 @@ function showView(id: string): void {
   $$(".view").forEach(v=>v.classList.toggle("active", v.id===id));
   document.body.dataset.view = id.replace(/^v-/, "");
   window.scrollTo(0,0);
-  refreshTvNav();
 }
 let toastT: number | null = null;
 function toast(msg: string, ms=1800): void {
@@ -425,7 +423,6 @@ function renderSetup(){
   $("#secInput").value = String(cfg.sec);
   $$("#secChips button").forEach(b=>b.setAttribute("aria-pressed", String(+b.dataset.sec === +cfg.sec)));
   syncNext();
-  refreshTvNav();
 }
 
 function renderVsBoard(){
@@ -496,15 +493,8 @@ function openAnimals(i: number): void {
   setTrap(sheet);                                // F-05：焦點陷阱
   const first = $("#animalGrid .animal-opt:not([aria-disabled='true'])");
   if(first) setTimeout(()=>first.focus({preventScroll:true}), 40);   // F-05：初始焦點
-  refreshTvNav();
 }
-function closeAnimals(): void {
-  const sheet = $("#animalSheet");
-  sheet.classList.remove("on");
-  inertBackground(false);
-  clearTrap();
-  refreshTvNav();
-}
+function closeAnimals(): void { const sheet = $("#animalSheet"); sheet.classList.remove("on"); inertBackground(false); clearTrap(); }
 function animalOwner(id: string, except: number): number {
   for(let i=0;i<cfg.teams;i++) if(i !== except && cfg.animals[i] === id) return i;
   return -1;
@@ -552,7 +542,6 @@ function goStep(i: number, dir: number): void {
   });
   $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
   syncNext();
-  refreshTvNav();
 
 }
 
@@ -1370,7 +1359,6 @@ function finishReveal(){
   if(!isBgmWanted()) bgm("champion", 0.42);   // 已經喺 flip 時起咗就唔重播
   const acts = $("#v-result .result-actions");
   if(acts) acts.classList.add("on");
-  refreshTvNav();
 }
 
 function clearReveal(){
@@ -1537,13 +1525,11 @@ function askExit(){
     }
   }
   setTimeout(()=>$("#exitCancel").focus({preventScroll:true}), 40);
-  refreshTvNav();
 }
 function closeExit(){
   $("#exitSheet").classList.remove("on");
   inertBackground(false);                         // F-08
   clearTrap();                                   // F-05/F-08
-  refreshTvNav();
   if(!G?.canResume()) return;                     // 面板沒暫停過就無事可做
   const wasCountdown = G.sm.state === State.PAUSED_COUNTDOWN;
   if(!G.sm.resume()) return;                      // → PLAYING 或 COUNTDOWN
@@ -1634,7 +1620,7 @@ document.addEventListener("keydown", e=>{
     e.preventDefault();
     if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
   }else if(e.key === "Escape"){
-    if($("#animalSheet").classList.contains("on")){ e.preventDefault(); closeAnimals(); }   // F-05：Esc 只關面板，不跳步；TV Back 唔會退出 App
+    if($("#animalSheet").classList.contains("on")){ closeAnimals(); }   // F-05：Esc 只關面板，不跳步
     else { e.preventDefault(); $("#btnStepBack").click(); }
   }
 });
@@ -1830,7 +1816,6 @@ document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
 if(btnLang) btnLang.textContent = isEn() ? "中文" : "English";
 renderHome();
-initTvNav(document, window);
 async function initializeApp(): Promise<void> {
   try {
     await boot();

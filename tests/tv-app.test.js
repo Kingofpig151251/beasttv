@@ -1,0 +1,1086 @@
+/**
+ * tv/tv-app.ts 單元測試
+ *
+ * 覆蓋：
+ * 1. 1920×1080 等比縮放（960×540 / 1280×720 / 1920×1080）與 --tv-scale 寫入
+ * 2. /api/tv/banks 解析（實際 [{id,name,words}] 契約、包裝格式、物件題目、去重、壞資料）
+ * 3. /api/tv/banks 失敗／非 2xx／壞 JSON／逾時／空清單 → 內建離線題庫 fallback
+ * 4. 宣告式焦點導航（HOME / BANK / PAUSE / TURN_END / RESULT；無幾何計算）
+ * 5. 回合時間 60/90 切換、字型大小 class、HTML escape、TV 按鍵映射
+ * 6. TvGame 遊戲核心：ready 倒數、跳過倒數、計時、正確/跳過/犯規計分、換題、
+ *    暫停／繼續／結束本局、四回合流轉（A/B/A/B）、並列排名
+ */
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import {
+  bootTvApp,
+  DESIGN_WIDTH,
+  DESIGN_HEIGHT,
+  ROUND_OPTIONS,
+  DEFAULT_ROUND_SECONDS,
+  TURNS_PER_TEAM,
+  TOTAL_TURNS,
+  READY_COUNTDOWN_MS,
+  MAX_TV_BANKS,
+  TV_BANKS_ENDPOINT,
+  SCORE,
+  OFFLINE_BANKS_JSON,
+  offlineBanks,
+  parseBanksResponse,
+  normalizeBankId,
+  loadTvBanks,
+  buildPodium,
+  computeStageScale,
+  applyStageScale,
+  nextFocusId,
+  buildBankFocusLayout,
+  layoutContainsId,
+  bankFocusId,
+  BANK_TIME_FOCUS_ID,
+  HOME_FOCUS_LAYOUT,
+  RESULT_FOCUS_LAYOUT,
+  PAUSE_FOCUS_LAYOUT,
+  TURN_END_FOCUS_LAYOUT,
+  normalizeRoundSeconds,
+  adjustRoundSeconds,
+  toggleRoundSeconds,
+  questionSizeClass,
+  escHtml,
+  directionFromKey,
+  isConfirmKey,
+  isBackKey,
+  TvGame,
+} from "../tv/tv-app.ts";
+import {
+  createFakeKeydownEvent,
+  createFakeTvDocument,
+  createFakeTvWindow,
+} from "./helpers/fake-tv-dom.js";
+
+/* ---------- 測試資料 ---------- */
+
+function makeBank(overrides = {}) {
+  return {
+    id: "test-bank",
+    name: "測試題庫",
+    subtitle: "單元測試用",
+    source: "api",
+    questions: [
+      { id: "q1", text: "甲" },
+      { id: "q2", text: "乙" },
+      { id: "q3", text: "丙" },
+    ],
+    ...overrides,
+  };
+}
+
+function makeTeam(id, score, correct = 0, skip = 0, foul = 0) {
+  return { id, name: `${id} 隊`, score, correct, skip, foul };
+}
+
+/* ================= 1. 縮放 ================= */
+
+describe("1920×1080 等比置中縮放", () => {
+  test("設計稿尺寸與 5% 安全邊距常數", () => {
+    assert.equal(DESIGN_WIDTH, 1920);
+    assert.equal(DESIGN_HEIGHT, 1080);
+  });
+
+  test("960×540 (DPR 2.0) → 0.5、1280×720 → 2/3、1920×1080 → 1", () => {
+    assert.equal(computeStageScale(960, 540), 0.5);
+    assert.equal(computeStageScale(1280, 720), 1280 / 1920);
+    assert.equal(computeStageScale(1280, 720), 720 / 1080);
+    assert.equal(computeStageScale(1920, 1080), 1);
+  });
+
+  test("非 16:9 畫面取較小比例，保持等比例與置中", () => {
+    assert.equal(computeStageScale(2560, 1080), 1);
+    assert.equal(computeStageScale(1920, 900), 900 / 1080);
+    assert.equal(computeStageScale(1024, 768), 1024 / 1920);
+    assert.equal(computeStageScale(0, 0), 1);
+    assert.equal(computeStageScale(-100, 1080), 1);
+    assert.equal(computeStageScale(Number.NaN, 1080), 1);
+  });
+
+  test("applyStageScale 將 --tv-scale 寫入容器 style", () => {
+    const writes = [];
+    const el = { style: { setProperty(name, value) { writes.push([name, value]); } } };
+    assert.equal(applyStageScale(el, 960, 540), 0.5);
+    assert.equal(applyStageScale(el, 1280, 720), 1280 / 1920);
+    assert.deepEqual(writes, [
+      ["--tv-scale", "0.5"],
+      ["--tv-scale", String(1280 / 1920)],
+    ]);
+  });
+});
+
+/* ================= 2. 題庫解析與 fallback ================= */
+
+describe("題庫：/api/tv/banks 解析與離線 fallback", () => {
+  test("內建離線題庫 JSON 有 4 類、每類 12 題，且 fallback 回傳副本", () => {
+    assert.equal(OFFLINE_BANKS_JSON.length, 4);
+    const banks = offlineBanks();
+    assert.equal(banks.length, OFFLINE_BANKS_JSON.length);
+    assert.ok(banks.length >= 4);
+    for (const bank of banks) {
+      assert.equal(bank.source, "offline");
+      assert.equal(bank.questions.length, 12);
+      assert.ok(bank.name.length > 0);
+      assert.equal(bank.questions[0].id, `${bank.id}-q1`);
+    }
+    const first = banks[0];
+    first.name = "被改壞";
+    first.questions.length = 0;
+    const again = offlineBanks();
+    assert.notEqual(again[0].name, "被改壞");
+    assert.equal(again[0].questions.length, 12);
+  });
+
+  test("實際 API 契約 [{id,name,words}]：解析、去重、跳過註解與空白", () => {
+    const banks = parseBanksResponse([
+      {
+        id: "animals",
+        name: "動物王國",
+        words: ["青蛙", "青蛙", "# 註解", " 狐狸 ", "長頸鹿", ""],
+      },
+    ]);
+    assert.equal(banks.length, 1);
+    assert.equal(banks[0].id, "animals");
+    assert.equal(banks[0].name, "動物王國");
+    assert.equal(banks[0].source, "api");
+    assert.equal(banks[0].subtitle, "");
+    assert.deepEqual(banks[0].questions.map((q) => q.text), ["青蛙", "狐狸", "長頸鹿"]);
+    assert.deepEqual(banks[0].questions.map((q) => q.id), ["animals-q1", "animals-q2", "animals-q3"]);
+  });
+
+  test("相容包裝格式與物件題目（questions / entries / text 換行）", () => {
+    const wrapped = parseBanksResponse({
+      ok: true,
+      banks: [
+        {
+          slug: "food",
+          title: "港式美食",
+          description: "好味",
+          questions: [{ text: "蛋撻" }, { t: "奶茶" }, { word: "燒賣" }, " 魚蛋 ", ""],
+        },
+      ],
+    });
+    assert.equal(wrapped.length, 1);
+    assert.equal(wrapped[0].id, "food");
+    assert.equal(wrapped[0].name, "港式美食");
+    assert.equal(wrapped[0].subtitle, "好味");
+    assert.deepEqual(wrapped[0].questions.map((q) => q.text), ["蛋撻", "奶茶", "燒賣", "魚蛋"]);
+
+    const nested = parseBanksResponse({
+      data: { categories: [{ id: "cars", name: "車", text: "巴士\n小巴\n# 註解\n巴士" }] },
+    });
+    assert.equal(nested.length, 1);
+    assert.deepEqual(nested[0].questions.map((q) => q.text), ["巴士", "小巴"]);
+  });
+
+  test("壞資料、無題目與重複 id 會安全略過／補後綴", () => {
+    const banks = parseBanksResponse([
+      null,
+      123,
+      { id: "empty", name: "空", words: [] },
+      { id: "a", words: ["一"] },
+      { id: "a", name: "重複", words: ["二"] },
+      { id: "My Bank!!", name: "My Bank", words: ["三"] },
+    ]);
+    assert.deepEqual(banks.map((b) => b.id), ["a", "a-2", "my-bank"]);
+    assert.equal(banks[0].name, "a", "缺少 name 時退回 id");
+    assert.equal(banks[1].name, "重複");
+    assert.equal(normalizeBankId("Hello World!!", 0), "hello-world");
+    assert.equal(normalizeBankId("!!!", 2), "bank-3");
+    assert.deepEqual(parseBanksResponse(null), []);
+    assert.deepEqual(parseBanksResponse("not json shape"), []);
+    assert.deepEqual(parseBanksResponse({ banks: [] }), []);
+  });
+
+  test("長題目截斷至 60 字、名稱截斷至 40 字", () => {
+    const longWord = "字".repeat(80);
+    const banks = parseBanksResponse([
+      { id: "long", name: "名".repeat(60), words: [longWord] },
+    ]);
+    assert.equal(banks[0].name.length, 40);
+    assert.equal(banks[0].questions[0].text.length, 60);
+  });
+
+  test("loadTvBanks 成功時打 /api/tv/banks 並回傳 API 題庫", async () => {
+    const calls = [];
+    const fakeFetch = async (url, init) => {
+      calls.push({ url, init });
+      return { ok: true, json: async () => [{ id: "api-bank", name: "線上題庫", words: ["蘋果", "香蕉"] }] };
+    };
+    const banks = await loadTvBanks(fakeFetch);
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, TV_BANKS_ENDPOINT);
+    assert.equal(calls[0].init.cache, "no-store");
+    assert.equal(calls[0].init.headers.accept, "application/json");
+    assert.equal(banks[0].source, "api");
+    assert.equal(banks[0].name, "線上題庫");
+    assert.deepEqual(banks[0].questions.map((q) => q.text), ["蘋果", "香蕉"]);
+  });
+
+  test("非 2xx、網絡錯誤、JSON 解析失敗、空清單 → 離線 fallback", async () => {
+    const cases = [
+      async () => ({ ok: false, status: 500, json: async () => ({ error: "boom" }) }),
+      async () => { throw new Error("network down"); },
+      async () => ({ ok: true, json: async () => { throw new Error("bad json"); } }),
+      async () => ({ ok: true, json: async () => [] }),
+      async () => ({ ok: true, json: async () => [{ id: "x", name: "空", words: [] }] }),
+    ];
+    for (const fakeFetch of cases) {
+      const banks = await loadTvBanks(fakeFetch);
+      assert.equal(banks.length, 4);
+      assert.equal(banks[0].source, "offline");
+      assert.equal(banks[0].questions.length, 12);
+    }
+  });
+
+  test("逾時會 abort 並 fallback 離線題庫", async () => {
+    let aborted = false;
+    const slowFetch = (url, init) => new Promise((resolve, reject) => {
+      init.signal.addEventListener("abort", () => {
+        aborted = true;
+        reject(new Error("aborted"));
+      });
+    });
+    const banks = await loadTvBanks(slowFetch, 20);
+    assert.equal(aborted, true);
+    assert.equal(banks[0].source, "offline");
+  });
+});
+
+/* ================= 3. 頒獎台 ================= */
+
+describe("buildPodium 結算排名", () => {
+  test("高分排第一、低分第二，不修改原陣列", () => {
+    const a = makeTeam("A", 3, 3);
+    const b = makeTeam("B", 1, 2);
+    const input = [a, b];
+    const podium = buildPodium(input);
+    assert.deepEqual(podium.map((p) => [p.id, p.rank]), [["A", 1], ["B", 2]]);
+    assert.equal(input[0], a);
+    assert.equal(a.score, 3);
+    assert.notEqual(podium[0], a);
+  });
+
+  test("同分並列第一；再以答對數排序", () => {
+    const podium = buildPodium([makeTeam("B", 2, 2), makeTeam("A", 2, 4)]);
+    assert.deepEqual(podium.map((p) => p.id), ["A", "B"]);
+    assert.deepEqual(podium.map((p) => p.rank), [1, 1]);
+  });
+
+  test("負分亦可排名", () => {
+    const podium = buildPodium([makeTeam("A", -2, 0, 0, 2), makeTeam("B", 0, 0, 0, 0)]);
+    assert.deepEqual(podium.map((p) => [p.id, p.rank]), [["B", 1], ["A", 2]]);
+  });
+});
+
+/* ================= 4. 宣告式焦點導航 ================= */
+
+describe("宣告式焦點導航（明確 rows / overrides）", () => {
+  test("首頁：上下在 開始遊戲 / 音效 之間移動，左右留在原位", () => {
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-start", "down"), "tv-home-sound");
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-sound", "up"), "tv-home-start");
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-start", "up"), "tv-home-start");
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-sound", "down"), "tv-home-sound");
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-start", "left"), "tv-home-start");
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-home-start", "right"), "tv-home-start");
+  });
+
+  test("未知焦點 id 會回到該畫面 defaultFocus", () => {
+    assert.equal(nextFocusId(HOME_FOCUS_LAYOUT, "tv-bank-0", "down"), "tv-home-start");
+    assert.equal(nextFocusId(PAUSE_FOCUS_LAYOUT, "nope", "down"), "tv-pause-resume");
+  });
+
+  test("暫停面板：上下切換繼續／結束，左右不移動", () => {
+    assert.equal(nextFocusId(PAUSE_FOCUS_LAYOUT, "tv-pause-resume", "down"), "tv-pause-quit");
+    assert.equal(nextFocusId(PAUSE_FOCUS_LAYOUT, "tv-pause-quit", "up"), "tv-pause-resume");
+    assert.equal(nextFocusId(PAUSE_FOCUS_LAYOUT, "tv-pause-resume", "left"), "tv-pause-resume");
+  });
+
+  test("回合結算與結果頁：明確焦點列", () => {
+    assert.equal(nextFocusId(TURN_END_FOCUS_LAYOUT, "tv-turn-next", "left"), "tv-turn-next");
+    assert.equal(nextFocusId(TURN_END_FOCUS_LAYOUT, "tv-turn-next", "down"), "tv-turn-next");
+    assert.equal(nextFocusId(RESULT_FOCUS_LAYOUT, "tv-result-again", "right"), "tv-result-home");
+    assert.equal(nextFocusId(RESULT_FOCUS_LAYOUT, "tv-result-home", "left"), "tv-result-again");
+    assert.equal(nextFocusId(RESULT_FOCUS_LAYOUT, "tv-result-again", "down"), "tv-result-again");
+  });
+
+  test("題庫焦點 layout：6 張卡每 2 張一列、時間掣在第一列最右", () => {
+    const ids = [0, 1, 2, 3, 4, 5].map(bankFocusId);
+    const layout = buildBankFocusLayout(ids);
+    assert.equal(layout.defaultFocus, ids[0]);
+    assert.deepEqual(layout.rows, [
+      [ids[0], ids[1], BANK_TIME_FOCUS_ID],
+      [ids[2], ids[3]],
+      [ids[4], ids[5]],
+    ]);
+    assert.equal(layoutContainsId(layout, ids[5]), true);
+    assert.equal(layoutContainsId(layout, "missing"), false);
+
+    assert.equal(nextFocusId(layout, ids[0], "right"), ids[1]);
+    assert.equal(nextFocusId(layout, ids[1], "right"), BANK_TIME_FOCUS_ID);
+    // 時間掣的左右由控制器用來切換 60/90 秒；layout 留在原地，上下返題庫卡
+    assert.equal(nextFocusId(layout, BANK_TIME_FOCUS_ID, "left"), BANK_TIME_FOCUS_ID);
+    assert.equal(nextFocusId(layout, BANK_TIME_FOCUS_ID, "right"), BANK_TIME_FOCUS_ID);
+    assert.equal(nextFocusId(layout, BANK_TIME_FOCUS_ID, "up"), ids[1]);
+    assert.equal(nextFocusId(layout, BANK_TIME_FOCUS_ID, "down"), ids[5]);
+    assert.equal(nextFocusId(layout, ids[1], "down"), ids[3]);
+    assert.equal(nextFocusId(layout, ids[3], "down"), ids[5]);
+    assert.equal(nextFocusId(layout, ids[5], "right"), BANK_TIME_FOCUS_ID);
+    assert.equal(nextFocusId(layout, ids[4], "right"), ids[5]);
+    assert.equal(nextFocusId(layout, ids[2], "up"), ids[0]);
+    assert.equal(nextFocusId(layout, ids[0], "left"), ids[0]);
+    assert.equal(nextFocusId(layout, ids[5], "down"), ids[5]);
+  });
+
+  test("題庫焦點 layout：單卡與空清單都能安全導航", () => {
+    const one = buildBankFocusLayout(["tv-bank-0"]);
+    assert.deepEqual(one.rows, [["tv-bank-0", BANK_TIME_FOCUS_ID]]);
+    assert.equal(nextFocusId(one, BANK_TIME_FOCUS_ID, "left"), BANK_TIME_FOCUS_ID);
+    assert.equal(nextFocusId(one, BANK_TIME_FOCUS_ID, "right"), BANK_TIME_FOCUS_ID);
+    assert.equal(nextFocusId(one, BANK_TIME_FOCUS_ID, "up"), "tv-bank-0");
+    assert.equal(nextFocusId(one, BANK_TIME_FOCUS_ID, "down"), "tv-bank-0");
+
+    const none = buildBankFocusLayout([]);
+    assert.deepEqual(none.rows, [[BANK_TIME_FOCUS_ID]]);
+    assert.equal(none.defaultFocus, BANK_TIME_FOCUS_ID);
+    for (const direction of ["left", "right", "up", "down"]) {
+      assert.equal(nextFocusId(none, BANK_TIME_FOCUS_ID, direction), BANK_TIME_FOCUS_ID);
+    }
+  });
+});
+
+/* ================= 5. 時間、字級、HTML、按鍵 ================= */
+
+describe("回合時間、字級、escape、按鍵映射", () => {
+  test("回合時間只允許 60 / 90；左右選 60/90；Enter 互換", () => {
+    assert.deepEqual([...ROUND_OPTIONS], [60, 90]);
+    assert.equal(DEFAULT_ROUND_SECONDS, 60);
+    assert.equal(normalizeRoundSeconds(60), 60);
+    assert.equal(normalizeRoundSeconds(90), 90);
+    assert.equal(normalizeRoundSeconds(45), 60);
+    assert.equal(normalizeRoundSeconds("90"), 60);
+    assert.equal(adjustRoundSeconds("left"), 60);
+    assert.equal(adjustRoundSeconds("right"), 90);
+    assert.equal(toggleRoundSeconds(60), 90);
+    assert.equal(toggleRoundSeconds(90), 60);
+  });
+
+  test("questionSizeClass 隨字數縮小字級", () => {
+    assert.equal(questionSizeClass("青蛙"), "size-xxl");
+    assert.equal(questionSizeClass("四個字啊"), "size-xxl");
+    assert.equal(questionSizeClass("五個字的詞"), "size-xl");
+    assert.equal(questionSizeClass("一二三四五六七八"), "size-lg");
+    assert.equal(questionSizeClass("一二三四五六七八九十一二"), "size-lg");
+    assert.equal(questionSizeClass("一二三四五六七八九十一二三"), "size-md");
+    assert.equal(questionSizeClass("一二三四五六七八九十一二三四五六七八九十"), "size-md");
+    assert.equal(questionSizeClass("一二三四五六七八九十一二三四五六七八九十一"), "size-sm");
+  });
+
+  test("escHtml 會轉義 HTML 特殊字元", () => {
+    assert.equal(escHtml(`<b class="x">'A' & B</b>`), "&lt;b class=&quot;x&quot;&gt;&#39;A&#39; &amp; B&lt;/b&gt;");
+    assert.equal(escHtml("百獸台"), "百獸台");
+  });
+
+  test("方向鍵／確認鍵／Back 鍵映射（含 keyCode fallback）", () => {
+    assert.equal(directionFromKey("ArrowUp"), "up");
+    assert.equal(directionFromKey("ArrowDown"), "down");
+    assert.equal(directionFromKey("ArrowLeft"), "left");
+    assert.equal(directionFromKey("ArrowRight"), "right");
+    assert.equal(directionFromKey("Unidentified", 38), "up");
+    assert.equal(directionFromKey("Unidentified", 40), "down");
+    assert.equal(directionFromKey("Unidentified", 37), "left");
+    assert.equal(directionFromKey("Unidentified", 39), "right");
+    assert.equal(directionFromKey("Enter", 13), null);
+    assert.equal(directionFromKey("Unidentified", 0), null);
+
+    for (const key of ["Enter", "Select", "OK", "Accept"]) assert.equal(isConfirmKey(key), true);
+    assert.equal(isConfirmKey("Unidentified", 13), true);
+    assert.equal(isConfirmKey("ArrowRight"), false);
+
+    for (const key of ["Escape", "BrowserBack", "GoBack", "Back"]) assert.equal(isBackKey(key), true);
+    assert.equal(isBackKey("Unidentified", 27), true);
+    assert.equal(isBackKey("ArrowLeft"), false);
+  });
+
+  test("常數：2 隊 × 每隊 2 回合、最多顯示 8 類題庫", () => {
+    assert.equal(TURNS_PER_TEAM, 2);
+    assert.equal(TOTAL_TURNS, 4);
+    assert.equal(READY_COUNTDOWN_MS, 3000);
+    assert.equal(MAX_TV_BANKS, 8);
+    assert.deepEqual(SCORE, { correct: 1, skip: 0, foul: -1 });
+  });
+});
+
+/* ================= 6. TvGame 遊戲核心 ================= */
+
+describe("TvGame 遊戲核心", () => {
+  test("建立時固定 A 隊 / B 隊、ready 狀態與完整回合時間", () => {
+    const game = new TvGame(makeBank(), 90, () => 0);
+    assert.equal(game.roundSeconds, 90);
+    assert.equal(game.phase, "ready");
+    assert.equal(game.turnIndex, 0);
+    assert.equal(game.totalTurns, 4);
+    assert.equal(game.currentTeam.id, "A");
+    assert.equal(game.currentTeam.name, "A 隊");
+    assert.equal(game.teams[1].name, "B 隊");
+    assert.deepEqual(game.teams.map((t) => [t.id, t.name, t.score]), [["A", "A 隊", 0], ["B", "B 隊", 0]]);
+    assert.equal(game.remainingMs, 90000);
+    assert.equal(game.remainingSeconds, 90);
+    assert.equal(game.readyRemainingMs, 3000);
+    assert.equal(game.readySeconds, 3);
+    assert.equal(game.questionSerial, 1);
+    assert.equal(game.isLastTurn, false);
+    assert.ok(game.bank.questions.some((q) => q.text === game.currentQuestion.text));
+
+    assert.equal(new TvGame(makeBank(), 45, () => 0).roundSeconds, 60, "非法秒數正規化為 60");
+    assert.equal(new TvGame(makeBank(), 60, () => 0).roundSeconds, 60);
+    assert.throws(() => new TvGame(makeBank({ questions: [] })), /at least one question/);
+  });
+
+  test("ready 3 秒倒數 → playing；倒數中可 OK 跳過", () => {
+    const game = new TvGame(makeBank(), 60, () => 0.5);
+    assert.equal(game.tick(1000), false);
+    assert.equal(game.readySeconds, 2);
+    assert.equal(game.tick(1999), false);
+    assert.equal(game.readySeconds, 1);
+    assert.equal(game.tick(1), true);
+    assert.equal(game.phase, "playing");
+    assert.equal(game.readySeconds, 0);
+    assert.equal(game.remainingMs, 60000);
+    assert.equal(game.tick(1000), false, "playing 期間 tick 回傳 false");
+
+    const skipped = new TvGame(makeBank(), 60, () => 0);
+    assert.equal(skipped.skipReady(), true);
+    assert.equal(skipped.phase, "playing");
+    assert.equal(skipped.skipReady(), false);
+    assert.equal(skipped.tick(Number.NaN), false);
+    assert.equal(skipped.tick(-500), false);
+    assert.equal(skipped.remainingSeconds, 60);
+  });
+
+  test("計時到 0 → turnEnd；之後 tick / judge 唔再生效", () => {
+    const game = new TvGame(makeBank(), 60, () => 0);
+    game.skipReady();
+    assert.equal(game.tick(1000), false);
+    assert.equal(game.remainingSeconds, 59);
+    assert.equal(game.tick(59000), true);
+    assert.equal(game.phase, "turnEnd");
+    assert.equal(game.remainingMs, 0);
+    assert.equal(game.remainingSeconds, 0);
+    assert.equal(game.tick(1000), false);
+    assert.equal(game.judge("ok"), false);
+  });
+
+  test("judge：正確 +1、跳過 0、犯規 -1，換題並累計隊伍與回合統計", () => {
+    const game = new TvGame(makeBank(), 60, () => 0);
+    assert.equal(game.judge("ok"), false, "ready 中不可判定");
+    game.skipReady();
+
+    assert.equal(game.judge("ok"), true);
+    assert.deepEqual(game.turnStats, { correct: 1, skip: 0, foul: 0 });
+    assert.equal(game.currentTeam.score, 1);
+    assert.equal(game.currentTeam.correct, 1);
+    assert.equal(game.questionSerial, 2);
+
+    assert.equal(game.judge("skip"), true);
+    assert.deepEqual(game.turnStats, { correct: 1, skip: 1, foul: 0 });
+    assert.equal(game.currentTeam.score, 1);
+    assert.equal(game.currentTeam.skip, 1);
+    assert.equal(game.questionSerial, 3);
+
+    assert.equal(game.judge("foul"), true);
+    assert.deepEqual(game.turnStats, { correct: 1, skip: 1, foul: 1 });
+    assert.equal(game.currentTeam.score, 0);
+    assert.equal(game.currentTeam.foul, 1);
+    assert.equal(game.questionSerial, 4);
+    assert.equal(game.teams[1].score, 0, "B 隊未受影響");
+  });
+
+  test("題庫用盡會重新洗牌，currentQuestion 一直有效", () => {
+    const bank = makeBank({ questions: [{ id: "q1", text: "一" }, { id: "q2", text: "二" }] });
+    const game = new TvGame(bank, 60, () => 0.3);
+    game.skipReady();
+    for (let i = 0; i < 5; i += 1) {
+      assert.equal(game.judge("ok"), true);
+      assert.ok(bank.questions.some((q) => q.text === game.currentQuestion.text));
+    }
+    assert.equal(game.currentTeam.score, 5);
+    assert.equal(game.questionSerial, 6);
+  });
+
+  test("四回合流程 A→B→A→B，advanceTurn 完成後 finished", () => {
+    const game = new TvGame(makeBank(), 60, () => 0);
+    assert.equal(game.advanceTurn(), "ignored", "未到 turnEnd 不可 advance");
+
+    const seenTeams = [];
+    for (let turn = 0; turn < TOTAL_TURNS; turn += 1) {
+      assert.equal(game.phase, "ready");
+      assert.equal(game.turnIndex, turn);
+      seenTeams.push(game.currentTeam.id);
+      game.skipReady();
+      game.judge("ok");
+      game.tick(60000);
+      assert.equal(game.phase, "turnEnd");
+      const result = game.advanceTurn();
+      if (turn < TOTAL_TURNS - 1) {
+        assert.equal(result, "next");
+        assert.equal(game.phase, "ready");
+        assert.equal(game.readyRemainingMs, READY_COUNTDOWN_MS);
+        assert.equal(game.remainingMs, 60000);
+        assert.deepEqual(game.turnStats, { correct: 0, skip: 0, foul: 0 });
+      } else {
+        assert.equal(result, "finished");
+        assert.equal(game.phase, "finished");
+      }
+    }
+    assert.deepEqual(seenTeams, ["A", "B", "A", "B"]);
+    assert.equal(game.teams[0].score, 2);
+    assert.equal(game.teams[1].score, 2);
+    assert.equal(game.isLastTurn, true);
+    assert.equal(game.advanceTurn(), "ignored");
+    assert.equal(game.judge("ok"), false);
+  });
+
+  test("pause / resume：ready、playing、turnEnd 各階段都保留進度", () => {
+    const game = new TvGame(makeBank(), 60, () => 0);
+    assert.equal(game.pause(), true);
+    assert.equal(game.phase, "paused");
+    assert.equal(game.tick(1000), false);
+    assert.equal(game.readySeconds, 3, "暫停期間倒數不變");
+    assert.equal(game.resume(), true);
+    assert.equal(game.phase, "ready");
+    assert.equal(game.resume(), false, "非 paused 不能 resume");
+
+    game.skipReady();
+    game.tick(5000);
+    assert.equal(game.pause(), true);
+    assert.equal(game.pause(), false, "重複 pause 回 false");
+    assert.equal(game.phase, "paused");
+    assert.equal(game.tick(10000), false);
+    assert.equal(game.judge("ok"), false, "暫停期間不可判定");
+    assert.equal(game.remainingMs, 55000);
+    assert.equal(game.resume(), true);
+    assert.equal(game.phase, "playing");
+    game.tick(1000);
+    assert.equal(game.remainingSeconds, 54);
+
+    game.tick(54000);
+    assert.equal(game.phase, "turnEnd");
+    assert.equal(game.pause(), true);
+    assert.equal(game.phase, "paused");
+    assert.equal(game.advanceTurn(), "ignored");
+    assert.equal(game.resume(), true);
+    assert.equal(game.phase, "turnEnd");
+    assert.equal(game.advanceTurn(), "next");
+  });
+
+  test("endGame：暫停中結束本局，finished 後不可再 pause/resume/judge", () => {
+    const game = new TvGame(makeBank(), 90, () => 0);
+    game.skipReady();
+    game.judge("ok");
+    game.pause();
+    assert.equal(game.endGame(), true);
+    assert.equal(game.phase, "finished");
+    assert.equal(game.endGame(), false);
+    assert.equal(game.pause(), false);
+    assert.equal(game.resume(), false);
+    assert.equal(game.judge("ok"), false);
+    assert.equal(game.teams[0].score, 1);
+  });
+
+  test("單題題庫與極端 rng 值都安全", () => {
+    const bank = makeBank({ questions: [{ id: "only", text: "唯一" }] });
+    const game = new TvGame(bank, 60, () => 1);
+    game.skipReady();
+    assert.equal(game.judge("ok"), true);
+    assert.equal(game.currentQuestion.text, "唯一");
+    assert.equal(game.currentTeam.score, 1);
+  });
+});
+
+/* ================= 7. bootTvApp DOM 互動 ================= */
+
+function setupTvDom(options = {}) {
+  const doc = createFakeTvDocument(options.bodyHtml ?? '<div id="tv-root"></div>');
+  const win = createFakeTvWindow(doc, options);
+  const restoreClock = win._installClock();
+  const originalAudio = globalThis.Audio;
+  const played = [];
+  class FakeAudio {
+    constructor(src) {
+      this.src = src;
+      this.volume = 1;
+    }
+
+    play() {
+      played.push({ src: this.src, volume: this.volume });
+      return { catch() {} };
+    }
+  }
+  globalThis.Audio = FakeAudio;
+  return {
+    doc,
+    win,
+    played,
+    restore() {
+      restoreClock();
+      win._dispose();
+      if (originalAudio === undefined) delete globalThis.Audio;
+      else globalThis.Audio = originalAudio;
+    },
+  };
+}
+
+function pressKey(doc, key, init = {}) {
+  const event = createFakeKeydownEvent(key, init);
+  doc.dispatchEvent(event);
+  return event;
+}
+
+function focusedId(doc) {
+  return doc.activeElement?.getAttribute?.("data-focus-id") ?? null;
+}
+
+async function flushAsync() {
+  await new Promise((resolve) => setImmediate(resolve));
+}
+
+describe("bootTvApp DOM 互動", () => {
+  test("冇 #tv-root / 冇 stage 時安全返回；首頁縮放、resize、音效切換與按鍵守衛", () => {
+    const emptyEnv = setupTvDom({ bodyHtml: "<div></div>", innerWidth: 960, innerHeight: 540 });
+    try {
+      bootTvApp(emptyEnv.doc, emptyEnv.win);
+      assert.equal(emptyEnv.doc.getElementById("tv-stage"), null);
+      const noStageDoc = {
+        getElementById: (id) => (id === "tv-root" ? { innerHTML: "", querySelector: () => null } : null),
+      };
+      bootTvApp(noStageDoc, emptyEnv.win);
+    } finally {
+      emptyEnv.restore();
+    }
+
+    const env = setupTvDom({ innerWidth: 960, innerHeight: 540 });
+    try {
+      bootTvApp(env.doc, env.win);
+      const root = env.doc.getElementById("tv-root");
+      const stage = env.doc.getElementById("tv-stage");
+      assert.equal(root.style.getPropertyValue("--tv-scale"), "0.5");
+      assert.equal(stage.dataset.screen, "home");
+      assert.match(env.doc.querySelector(".home-title").textContent, /百獸台/);
+      assert.equal(focusedId(env.doc), "tv-home-start");
+
+      env.win._resize(1280, 720);
+      assert.equal(root.style.getPropertyValue("--tv-scale"), String(1280 / 1920));
+      env.win._orientationChange();
+      assert.equal(root.style.getPropertyValue("--tv-scale"), String(1280 / 1920));
+
+      for (const [key, init] of [
+        ["ArrowDown", { altKey: true }],
+        ["ArrowDown", { ctrlKey: true }],
+        ["ArrowDown", { metaKey: true }],
+        ["Enter", { repeat: true }],
+        ["Enter", { isComposing: true }],
+        ["ArrowDown", { defaultPrevented: true }],
+      ]) {
+        pressKey(env.doc, key, init);
+      }
+      assert.equal(focusedId(env.doc), "tv-home-start");
+      pressKey(env.doc, "x");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+
+      const down = pressKey(env.doc, "ArrowDown");
+      assert.equal(down.defaultPrevented, true);
+      assert.equal(focusedId(env.doc), "tv-home-sound");
+      const homeBack = pressKey(env.doc, "Escape");
+      assert.equal(homeBack.defaultPrevented, false, "首頁 Back 留給 TV 外殼");
+      const soundButton = env.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      assert.equal(soundButton.textContent.trim(), "音效：開");
+
+      soundButton.click();
+      assert.equal(soundButton.textContent.trim(), "音效：關");
+      assert.equal(soundButton.getAttribute("aria-pressed"), "false");
+      assert.equal(env.win.localStorage.getItem("beasttv.tv.sound"), "0");
+      soundButton.click();
+      assert.equal(soundButton.textContent.trim(), "音效：開");
+      assert.equal(env.win.localStorage.getItem("beasttv.tv.sound"), "1");
+      assert.ok(env.played.some((entry) => entry.src === "/sfx/tap.mp3"));
+
+      const repeatEnter = pressKey(env.doc, "Enter", { repeat: true });
+      assert.equal(repeatEnter.defaultPrevented, false);
+      assert.equal(soundButton.textContent.trim(), "音效：開");
+      pressKey(env.doc, "Enter", { keyCode: 13 });
+      assert.equal(soundButton.textContent.trim(), "音效：關");
+
+      stage.click();
+      pressKey(env.doc, "ArrowUp");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+    } finally {
+      env.restore();
+    }
+  });
+
+  test("音效預設關閉、localStorage 與 Audio 例外都安全", () => {
+    const off = setupTvDom({ storage: { "beasttv.tv.sound": "0" } });
+    try {
+      bootTvApp(off.doc, off.win);
+      const button = off.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      assert.equal(button.textContent.trim(), "音效：關");
+      assert.equal(button.getAttribute("aria-pressed"), "false");
+      button.click();
+      assert.equal(button.textContent.trim(), "音效：開");
+      assert.equal(off.win.localStorage.getItem("beasttv.tv.sound"), "1");
+      assert.ok(off.played.some((entry) => entry.src === "/sfx/tap.mp3"));
+    } finally {
+      off.restore();
+    }
+
+    const throwingStorage = {
+      getItem() {
+        throw new Error("denied");
+      },
+      setItem() {
+        throw new Error("denied");
+      },
+    };
+    const broken = setupTvDom({ localStorage: throwingStorage });
+    try {
+      globalThis.Audio = class {
+        constructor() {
+          throw new Error("no audio device");
+        }
+      };
+      bootTvApp(broken.doc, broken.win);
+      const button = broken.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      assert.equal(button.textContent.trim(), "音效：開");
+      assert.doesNotThrow(() => button.click());
+      assert.equal(button.textContent.trim(), "音效：關");
+      assert.doesNotThrow(() => button.click());
+      assert.equal(button.textContent.trim(), "音效：開");
+    } finally {
+      broken.restore();
+    }
+  });
+
+  test("/api/tv/banks 載入中、返回首頁取消渲染、成功後焦點導航與 60/90 秒切換", async () => {
+    const env = setupTvDom();
+    const originalFetch = globalThis.fetch;
+    let resolveFetch;
+    let fetchCalls = 0;
+    globalThis.fetch = () => {
+      fetchCalls += 1;
+      return new Promise((resolve) => {
+        resolveFetch = resolve;
+      });
+    };
+    try {
+      bootTvApp(env.doc, env.win);
+      const stage = env.doc.getElementById("tv-stage");
+      pressKey(env.doc, "Enter");
+      assert.ok(env.doc.querySelector(".banks-loading"));
+      assert.equal(env.doc.querySelectorAll(".bank-card").length, 0);
+      assert.equal(focusedId(env.doc), null);
+
+      pressKey(env.doc, "ArrowDown");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "banks");
+      const back = pressKey(env.doc, "Escape");
+      assert.equal(back.defaultPrevented, true);
+      assert.equal(stage.dataset.screen, "home");
+
+      resolveFetch({
+        ok: true,
+        json: async () => [
+          { id: "api-a", name: "線上 A", subtitle: "第一類", words: ["題一", "題二"] },
+          { id: "api-b", name: "線上 B", words: ["題三"] },
+        ],
+      });
+      await flushAsync();
+      assert.equal(stage.dataset.screen, "home", "非 banks 畫面時完成載入唔應重繪");
+      assert.ok(env.doc.querySelector(".home-title"));
+
+      pressKey(env.doc, "Enter");
+      assert.equal(fetchCalls, 1);
+      assert.equal(stage.dataset.screen, "banks");
+      assert.equal(env.doc.querySelectorAll(".bank-card").length, 2);
+      assert.match(env.doc.querySelector(".source-badge").textContent, /線上題庫/);
+      assert.equal(focusedId(env.doc), "tv-bank-0");
+
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(focusedId(env.doc), "tv-bank-1");
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(focusedId(env.doc), "tv-bank-time");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "90");
+      assert.match(
+        env.doc.querySelector('[data-focus-id="tv-bank-time"]').getAttribute("aria-label"),
+        /90 秒/,
+      );
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "90");
+      pressKey(env.doc, "Enter");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      assert.equal(focusedId(env.doc), "tv-bank-time");
+      pressKey(env.doc, "ArrowUp");
+      assert.equal(focusedId(env.doc), "tv-bank-1");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(focusedId(env.doc), "tv-bank-0");
+
+      env.doc.querySelectorAll(".bank-card")[1].click();
+      assert.equal(stage.dataset.screen, "game");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      assert.equal(focusedId(env.doc), null);
+      assert.equal(env.doc.activeElement, env.doc.body);
+    } finally {
+      globalThis.fetch = originalFetch;
+      env.restore();
+    }
+  });
+
+  test("離線 fallback → 四回合完整遊戲 → 頒獎台 → 返回主頁", async () => {
+    const env = setupTvDom();
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+    try {
+      bootTvApp(env.doc, env.win);
+      const stage = env.doc.getElementById("tv-stage");
+      pressKey(env.doc, "Enter");
+      await flushAsync();
+      assert.equal(stage.dataset.screen, "banks");
+      assert.match(env.doc.querySelector(".source-badge").textContent, /離線題庫/);
+      assert.equal(env.doc.querySelectorAll(".bank-card").length, 4);
+      assert.equal(focusedId(env.doc), "tv-bank-0");
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "game");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.ok(env.doc.querySelector(".overlay-ready"));
+      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      assert.equal(env.doc.getElementById("tv-ready-count").textContent, "3");
+      assert.equal(env.doc.getElementById("tv-timer-value").textContent, "60");
+      assert.equal(focusedId(env.doc), null);
+      assert.match(env.doc.querySelector(".hint-bar").textContent, /立即開始/);
+
+      env.win._advance(1000);
+      assert.equal(env.doc.getElementById("tv-ready-count").textContent, "2");
+      const readyArrow = pressKey(env.doc, "ArrowDown");
+      assert.equal(readyArrow.defaultPrevented, true);
+      assert.equal(stage.dataset.phase, "ready");
+
+      const skip = pressKey(env.doc, "Enter");
+      assert.equal(skip.defaultPrevented, true);
+      assert.equal(stage.dataset.phase, "playing");
+      assert.equal(env.doc.querySelector(".overlay-ready"), null);
+      assert.match(env.doc.querySelector(".hint-bar").textContent, /正確/);
+      assert.equal(env.doc.querySelector(".question-card").classList.contains("flip-in"), true);
+
+      const firstQuestion = env.doc.getElementById("tv-question-word").textContent;
+      const playingUp = pressKey(env.doc, "ArrowUp");
+      assert.equal(playingUp.defaultPrevented, true);
+      assert.equal(env.doc.getElementById("tv-score-a").textContent, "0");
+
+      const ok = pressKey(env.doc, "Enter");
+      assert.equal(ok.defaultPrevented, true);
+      assert.equal(env.doc.getElementById("tv-score-a").textContent, "1");
+      assert.equal(env.doc.getElementById("tv-question-serial").textContent, "2");
+      assert.notEqual(env.doc.getElementById("tv-question-word").textContent, firstQuestion);
+      assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-correct"));
+      assert.match(env.doc.getElementById("tv-question-word").className, /question-word size-/);
+      assert.ok(env.played.some((entry) => entry.src === "/sfx/dingdong.mp3"));
+
+      const skipEvent = pressKey(env.doc, "ArrowRight");
+      assert.equal(skipEvent.defaultPrevented, true);
+      assert.equal(env.doc.getElementById("tv-score-a").textContent, "1");
+      assert.equal(env.doc.getElementById("tv-question-serial").textContent, "3");
+      assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-skip"));
+      const foulEvent = pressKey(env.doc, "ArrowLeft");
+      assert.equal(foulEvent.defaultPrevented, true);
+      assert.equal(env.doc.getElementById("tv-score-a").textContent, "0");
+      assert.equal(env.doc.getElementById("tv-question-serial").textContent, "4");
+      assert.ok(env.doc.getElementById("tv-flash").className.includes("flash-foul"));
+      assert.ok(env.played.some((entry) => entry.src === "/sfx/foul.mp3"));
+
+      env.win._advance(1000);
+      assert.equal(env.doc.getElementById("tv-timer-value").textContent, "59");
+      env.win._advance(50000);
+      assert.equal(env.doc.getElementById("tv-timer-value").textContent, "9");
+      assert.equal(env.doc.getElementById("tv-timer").classList.contains("is-urgent"), true);
+      env.win._advance(9000);
+      assert.equal(stage.dataset.phase, "turnEnd");
+      assert.ok(env.doc.querySelector(".overlay-turn-end"));
+      assert.equal(focusedId(env.doc), "tv-turn-next");
+      assert.match(env.doc.querySelector(".turn-stats").textContent, /\+1/);
+      assert.match(env.doc.querySelector(".overlay-main-btn").textContent, /下一隊準備/);
+      assert.ok(env.played.some((entry) => entry.src === "/sfx/whistle.mp3"));
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+      assert.equal(focusedId(env.doc), null);
+      env.win._advance(3000);
+      assert.equal(stage.dataset.phase, "playing");
+      assert.match(env.doc.querySelector(".turn-team").textContent, /B 隊/);
+      assert.equal(focusedId(env.doc), null);
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(env.doc.getElementById("tv-score-b").textContent, "0");
+      env.win._advance(60000);
+      assert.equal(stage.dataset.phase, "turnEnd");
+      assert.match(env.doc.querySelector(".overlay-title").textContent, /B 隊 本回合/);
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /A 隊/);
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "playing");
+      pressKey(env.doc, "Enter");
+      assert.equal(env.doc.getElementById("tv-score-a").textContent, "1");
+      env.win._advance(60000);
+      assert.equal(stage.dataset.phase, "turnEnd");
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "playing");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(env.doc.getElementById("tv-score-b").textContent, "-1");
+      env.win._advance(60000);
+      assert.equal(stage.dataset.phase, "turnEnd");
+      assert.match(env.doc.querySelector(".overlay-main-btn").textContent, /查看頒獎台/);
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "result");
+      assert.equal(env.doc.querySelectorAll(".podium-place").length, 2);
+      assert.equal(env.doc.querySelectorAll(".podium-place.rank-1").length, 1);
+      assert.match(env.doc.querySelector(".podium-place.rank-1 .podium-team").textContent, /A 隊/);
+      assert.match(env.doc.querySelector(".podium-place.rank-2 .podium-team").textContent, /B 隊/);
+      assert.match(env.doc.querySelector(".result-champion").textContent, /A 隊 勝出/);
+      assert.equal(env.doc.querySelector(".podium-place.rank-1 .podium-block").textContent, "冠軍");
+      assert.equal(env.doc.querySelector(".podium-place.rank-2 .podium-block").textContent, "亞軍");
+      assert.equal(focusedId(env.doc), "tv-result-again");
+      assert.ok(env.played.some((entry) => entry.src === "/sfx/champion.mp3" && entry.volume === 0.5));
+
+      pressKey(env.doc, "ArrowRight");
+      assert.equal(focusedId(env.doc), "tv-result-home");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(focusedId(env.doc), "tv-result-again");
+      pressKey(env.doc, "ArrowRight");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "home");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+      assert.equal(env.win._intervals.size, 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+      env.restore();
+    }
+  });
+
+  test("暫停／繼續、Back 鍵、結束本局並列冠軍、再玩一局與回合暫停", async () => {
+    const env = setupTvDom();
+    const originalFetch = globalThis.fetch;
+    let fetchCalls = 0;
+    globalThis.fetch = async () => {
+      fetchCalls += 1;
+      return { ok: true, json: async () => [{ id: "only", name: "線上題庫", words: ["蘋果", "香蕉"] }] };
+    };
+    try {
+      bootTvApp(env.doc, env.win);
+      const stage = env.doc.getElementById("tv-stage");
+      pressKey(env.doc, "Enter");
+      await flushAsync();
+      assert.equal(fetchCalls, 1);
+      assert.equal(env.doc.querySelectorAll(".bank-card").length, 1);
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "game");
+      assert.equal(stage.dataset.phase, "ready");
+
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "paused");
+      assert.ok(env.doc.querySelector(".overlay-paused"));
+      assert.equal(focusedId(env.doc), "tv-pause-resume");
+      env.win._advance(5000);
+      assert.equal(env.doc.getElementById("tv-ready-count"), null);
+      const resumedReady = pressKey(env.doc, "Escape");
+      assert.equal(resumedReady.defaultPrevented, true);
+      assert.equal(stage.dataset.phase, "ready");
+      assert.equal(focusedId(env.doc), null);
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "playing");
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "paused");
+      pressKey(env.doc, "ArrowDown");
+      assert.equal(focusedId(env.doc), "tv-pause-quit");
+      pressKey(env.doc, "ArrowUp");
+      assert.equal(focusedId(env.doc), "tv-pause-resume");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "playing");
+      assert.equal(focusedId(env.doc), null);
+
+      pressKey(env.doc, "Escape");
+      pressKey(env.doc, "ArrowDown");
+      assert.equal(focusedId(env.doc), "tv-pause-quit");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "result");
+      assert.equal(env.doc.querySelectorAll(".podium-place.rank-1").length, 2);
+      assert.match(env.doc.querySelector(".result-champion").textContent, /並列冠軍/);
+      assert.equal(env.doc.querySelector(".podium-block").textContent, "並列冠軍");
+      assert.equal(focusedId(env.doc), "tv-result-again");
+      assert.ok(env.doc.querySelector(".result-head .eyebrow").textContent.includes("60 秒"));
+
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "banks");
+      assert.equal(fetchCalls, 1);
+      assert.equal(focusedId(env.doc), "tv-bank-0");
+      assert.match(env.doc.querySelector(".source-badge").textContent, /線上題庫/);
+      const banksBack = pressKey(env.doc, "Escape");
+      assert.equal(banksBack.defaultPrevented, true);
+      assert.equal(stage.dataset.screen, "home");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+
+      pressKey(env.doc, "Enter");
+      assert.equal(fetchCalls, 1);
+      assert.equal(stage.dataset.screen, "banks");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "ready");
+      env.win._advance(3000);
+      assert.equal(stage.dataset.phase, "playing");
+      env.win._advance(60000);
+      assert.equal(stage.dataset.phase, "turnEnd");
+      assert.equal(focusedId(env.doc), "tv-turn-next");
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "paused");
+      assert.equal(focusedId(env.doc), "tv-pause-resume");
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "turnEnd");
+      assert.equal(focusedId(env.doc), "tv-turn-next");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /B 隊/);
+
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "paused");
+      pressKey(env.doc, "ArrowDown");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "result");
+      assert.equal(env.doc.querySelectorAll(".podium-place.rank-1").length, 2);
+      const resultBack = pressKey(env.doc, "Escape");
+      assert.equal(resultBack.defaultPrevented, true);
+      assert.equal(stage.dataset.screen, "home");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+    } finally {
+      globalThis.fetch = originalFetch;
+      env.restore();
+    }
+  });
+});

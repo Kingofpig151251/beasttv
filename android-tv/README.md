@@ -34,19 +34,19 @@ android-tv/
 
 - **橫向與全螢幕**：Activity 固定 `landscape`，進入沉浸式全螢幕（隱藏狀態列／導覽列），失去焦點後自動重新隱藏。
 - **保持螢幕常亮**：`FLAG_KEEP_SCREEN_ON`。
-- **WebView**：啟用 JavaScript、DOM Storage、`mediaPlaybackRequiresUserGesture = false`（允許自動播放音效）。導覽規則：只有與 `BEASTTV_URL` 相同 host 的 http/https 留在 WebView；其餘外部 http/https 連結以系統瀏覽器（`Intent.ACTION_VIEW`）開啟；其他 scheme（`intent:`、`file:` 等）一律阻擋；iframe 等子框架載入照常交由 WebView 處理。
-- **啟動網址**：讀取 `BuildConfig.BEASTTV_URL`，載入前自動補上 `tv=1` 查詢參數（若網址已有 `tv` 就不重複加，其他既有查詢參數保留）。例如預設會載入 `https://beasttv.vercel.app/?tv=1`。
+- **WebView**：啟用 JavaScript、DOM Storage、`useWideViewPort = true`、`loadWithOverviewMode = true`、`mediaPlaybackRequiresUserGesture = false`（允許自動播放音效）；`AndroidManifest.xml` 明確啟用硬體加速（`android:hardwareAccelerated="true"`）。導覽規則：只有與 `BEASTTV_URL` 相同 host 的 http/https 留在 WebView；其餘外部 http/https 連結以系統瀏覽器（`Intent.ACTION_VIEW`）開啟；其他 scheme（`intent:`、`file:` 等）一律阻擋；iframe 等子框架載入照常交由 WebView 處理。
+- **啟動網址**：直接載入 `BuildConfig.BEASTTV_URL`（預設 `https://beasttv.vercel.app/tv`，不再附加 `?tv=1`）。
 - **遙控器 Back 鍵**：在 `dispatchKeyEvent` 攔截 `KEYCODE_BACK`，以 `evaluateJavascript` 派送 `KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true })`。事件在 `document` 上派送並冒泡到 `window`，因此 `app.ts` 的 `document` 監聽器與 `window` 監聽器都能收到。
   - 網頁有處理（呼叫 `preventDefault()`，例如遊戲中關閉面板或返回上一步）→ 留在 App。
   - 網頁沒有處理（首頁等沒有可返回的畫面）→ `finish()` 退出 App。
-- **AndroidManifest**：`android:allowBackup="false"`（避免 WebView 的 localStorage 等資料被備份帶走）；`INTERNET` 權限；`android.software.leanback` 與 `android.hardware.touchscreen` 皆 `required="false"`；同時宣告 `LEANBACK_LAUNCHER` 與一般 `LAUNCHER` 入口；`android:banner="@drawable/tv_banner"`、`android:icon="@mipmap/ic_launcher"`。
+- **AndroidManifest**：`android:allowBackup="false"`（避免 WebView 的 localStorage 等資料被備份帶走）；`android:hardwareAccelerated="true"`；`INTERNET` 權限；`android.software.leanback` 與 `android.hardware.touchscreen` 皆 `required="false"`；同時宣告 `LEANBACK_LAUNCHER` 與一般 `LAUNCHER` 入口；`android:banner="@drawable/tv_banner"`、`android:icon="@mipmap/ic_launcher"`。
 
 ## 設定部署網址
 
 預設網址定義在 `gradle.properties` 的 `beasttvUrl`：
 
 ```properties
-beasttvUrl=https://beasttv.vercel.app
+beasttvUrl=https://beasttv.vercel.app/tv
 ```
 
 有兩種修改方式：
@@ -64,7 +64,7 @@ Windows PowerShell：
 .\gradlew.bat assembleDebug -PbeasttvUrl=https://your-deployment.example.com
 ```
 
-`beasttvUrl` 會被寫入 `BuildConfig.BEASTTV_URL`。若網址已含查詢字串（例如 `https://host/path?b=abc`）也可以，`tv=1` 會以 `&tv=1` 附加；若已有 `tv` 參數則不覆蓋。
+`beasttvUrl` 會被寫入 `BuildConfig.BEASTTV_URL`，App 會原樣載入這個網址（不會再附加或改寫查詢參數）。
 
 > 注意：`targetSdk 35` 預設禁止明文 HTTP，部署網址請使用 **HTTPS**。若要在區網用 `http://` 除錯，需自行在 `AndroidManifest.xml` 的 `<application>` 加上 `android:usesCleartextTraffic="true"`。
 
@@ -140,4 +140,4 @@ app/build/outputs/apk/debug/app-debug.apk
 
 - Release 建置目前關閉 minify（`isMinifyEnabled = false`）且未設定 signingConfig，僅供 debug 側載；正式上架需自行產生 keystore 並設定 `signingConfigs`。
 - Debug 建置會開啟 `WebView.setWebContentsDebuggingEnabled(true)`，可用 Chrome `chrome://inspect` 除錯。
-- 本專案不會更動前端原始碼；網址與 `tv=1` 行為皆由本外殼處理。
+- 本專案不會更動前端原始碼；TV 版網址由 `BEASTTV_URL` 設定，預設直接載入 `/tv`（Vercel `cleanUrls: true` 的 clean URL，避免多一次 308 重導向）。

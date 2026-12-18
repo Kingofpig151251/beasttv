@@ -74,14 +74,18 @@ function findAssets(outDir) {
   const files = existsSync(assetsDir) ? readdirSync(assetsDir) : [];
   return {
     app: files.find((n) => /^app-.*\.js$/.test(n)),
-    // HTML entry 的 thin wrapper（index.html 會載入它，它再 import app-*.js）
-    main: files.find((n) => /^main-.*\.js$/.test(n)),
+    // HTML entry 的 thin wrapper（或 Vite 6+ 的 modulepreload polyfill 共用 chunk）
+    main: files.find((n) => /^main-.*\.js$/.test(n))
+      ?? files.find((n) => /^modulepreload-polyfill-.*\.js$/.test(n)),
     css: files.find((n) => /^styles-.*\.css$/.test(n)),
+    // 獨立 Android TV 客廳版（tv.html）的 entry chunk 與樣式
+    tvJs: files.find((n) => /^tv-.*\.js$/.test(n)),
+    tvCss: files.find((n) => /^tv-.*\.css$/.test(n)),
     files,
   };
 }
 
-function rewriteServiceWorker(outDir, app, main, css) {
+function rewriteServiceWorker(outDir, app, main, css, tv = {}) {
   const swPath = resolve(outDir, "sw.js");
   if (!existsSync(swPath)) {
     return;
@@ -98,14 +102,18 @@ function rewriteServiceWorker(outDir, app, main, css) {
   if (main && app) {
     sw = sw.replace(`"/assets/${app}",`, `"/assets/${main}", "/assets/${app}",`);
   }
+  if (tv.js) sw = sw.replaceAll('"/tv/tv-app.ts"', `"/assets/${tv.js}"`);
+  if (tv.css) sw = sw.replaceAll('"/tv/tv.css"', `"/assets/${tv.css}"`);
   if (sw !== before) {
     writeFileSync(swPath, sw, "utf8");
-    console.log(`[beasttv] sw.js SHELL 已改寫 → main=/assets/${main}, app=/assets/${app}, css=/assets/${css}`);
+    console.log(
+      `[beasttv] sw.js SHELL 已改寫 → main=/assets/${main}, app=/assets/${app}, css=/assets/${css}, tvJs=/assets/${tv.js}, tvCss=/assets/${tv.css}`,
+    );
   } else {
     console.warn("[beasttv] WARNING: sw.js SHELL 沒有任何改動，請檢查檔名規則");
   }
-  if (!app || !css || !main) {
-    console.warn(`[beasttv] WARNING: 搵唔到 hash 檔名 (main=${main}, app=${app}, css=${css})`);
+  if (!app || !css || !main || !tv.js || !tv.css) {
+    console.warn(`[beasttv] WARNING: 搵唔到 hash 檔名 (main=${main}, app=${app}, css=${css}, tvJs=${tv.js}, tvCss=${tv.css})`);
   }
 }
 
@@ -143,8 +151,8 @@ function beastBuildPlugin(base = root) {
     },
 
     closeBundle() {
-      const { app, main, css } = findAssets(outDir);
-      rewriteServiceWorker(outDir, app, main, css);
+      const { app, main, css, tvJs, tvCss } = findAssets(outDir);
+      rewriteServiceWorker(outDir, app, main, css, { js: tvJs, css: tvCss });
       rewriteHtmlEntries(outDir, app);
 
       // ── 3. 清走暫存 public 目錄 ──────────────────────────────
@@ -170,6 +178,7 @@ export default defineConfig({
         main: resolve(root, "index.html"),
         edit: resolve(root, "edit.html"),
         credits: resolve(root, "credits.html"),
+        tv: resolve(root, "tv.html"),
         app: resolve(root, "app.ts"),
         styles: resolve(root, "styles.css"),
       },
