@@ -155,7 +155,7 @@ before(() => {
       add: noop,
       remove: noop,
       toggle: (cls, on) => {
-        captured.compact = on;
+        if (cls === "compact") captured.compact = on;
       },
       contains: () => false,
     },

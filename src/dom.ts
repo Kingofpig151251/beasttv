@@ -23,6 +23,7 @@ export const ID = Object.freeze({
   // 頁面容器
   V_SETUP: "v-setup",
   V_PLAY: "v-play",
+  STAGE_MASCOT: "stageMascot",
   V_RESULT: "v-result",
   LAUNCH: "launch",
 
@@ -60,6 +61,7 @@ export const ID = Object.freeze({
   BTN_READY: "btnReady",
   BTN_NEXT: "btnNext",
   BTN_BACK_HOME: "btnBackHome",
+  BTN_PLAY_AGAIN: "btnPlayAgain",
   BTN_QUIT_FLOAT: "btnQuitFloat",
   BTN_STEP_BACK: "btnStepBack",
   READY_OVERLAY: "readyOverlay",
@@ -129,6 +131,7 @@ export const ID = Object.freeze({
   STAGE: "stage",
   STEP_STAGE: "stepStage",
   STEP_DOTS: "stepDots",
+  STEP_PILLS: "stepPills",
   SEC_CHIPS: "secChips",
   META: "meta",
 

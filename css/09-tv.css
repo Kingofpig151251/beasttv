@@ -1,0 +1,143 @@
+/* 09-tv.css — Android TV / D-pad 10 呎介面
+   只在 <body class="tv"> 時生效（由 src/tv-nav.ts 於 ?tv=1 或 Android TV UA 加上），
+   手機／電腦版完全唔受影響。 */
+
+body.tv{
+  --tv-focus:#FFE066;
+  --tv-safe-x:max(44px, env(safe-area-inset-right));
+  --tv-safe-left:max(44px, env(safe-area-inset-left));
+  font-size:19px;
+}
+
+/* 安全邊距：避開電視 overscan 與系統列 */
+body.tv .wrap,
+body.tv[data-view="home"] .wrap{
+  padding-top:max(28px, env(safe-area-inset-top));
+  padding-right:var(--tv-safe-x);
+  padding-bottom:max(32px, env(safe-area-inset-bottom));
+  padding-left:var(--tv-safe-left);
+}
+body.tv .sheet-wrap{
+  padding-left:max(24px, env(safe-area-inset-left));
+  padding-right:max(24px, env(safe-area-inset-right));
+}
+body.tv .sheet-wrap.center{
+  padding-top:max(24px, env(safe-area-inset-top));
+  padding-bottom:max(24px, env(safe-area-inset-bottom));
+}
+
+/* 放大 :focus-visible 外框，遠處都睇得到目前遙控器焦點 */
+body.tv :focus-visible{
+  outline:5px solid var(--tv-focus);
+  outline-offset:5px;
+  scroll-margin:96px;
+}
+body.tv input:focus-visible,
+body.tv textarea:focus-visible,
+body.tv select:focus-visible{
+  outline-offset:4px;
+}
+
+/* ---------- 放大非遊戲畫面字級（v-play 保持原本遊戲比例） ---------- */
+body.tv #v-home,
+body.tv #v-setup,
+body.tv #v-result,
+body.tv .sheet-wrap{
+  font-size:20px;
+}
+
+/* 主頁 */
+body.tv #v-home .landing-link{
+  font-size:17px;
+  padding:10px 15px;
+  min-height:48px;
+}
+body.tv #v-home .landing-go{
+  font-size:clamp(26px, 3.4vh, 33px);
+  min-height:58px;
+  padding:14px 36px;
+}
+body.tv #v-home .landing-sub{
+  font-size:clamp(15px, 2.1vh, 19px);
+}
+body.tv #v-home .my-bank{
+  font-size:16px;
+}
+body.tv #v-home .landing-credit,
+body.tv #v-home .credit-link,
+body.tv #v-home .gh-link{
+  font-size:14px;
+}
+
+/* 設定 */
+body.tv #v-setup .step-pill{
+  font-size:20px;
+  min-height:54px;
+  padding:0 26px;
+}
+body.tv #v-setup .step-pill-num{
+  width:30px;
+  height:30px;
+  font-size:16px;
+}
+body.tv #v-setup .sstep-title{
+  font-size:26px;
+}
+body.tv #v-setup .sstep-hint{
+  font-size:16px;
+}
+body.tv #v-setup .panel-lbl,
+body.tv #v-setup .counter-lbl{
+  font-size:17px;
+}
+body.tv #v-setup .round-btn{
+  min-width:52px;
+  min-height:52px;
+  font-size:24px;
+}
+body.tv #v-setup .key-row b,
+body.tv #v-setup .key-chip{
+  font-size:18px;
+}
+body.tv #v-setup .btn-primary{
+  font-size:23px;
+  min-height:58px;
+  padding:14px 34px;
+}
+
+/* 結果 */
+body.tv #v-result .res-head h1{
+  font-size:clamp(38px, 5.6vh, 56px);
+}
+body.tv #v-result .kv{
+  font-size:18px;
+}
+body.tv #v-result .result-actions .btn-big{
+  font-size:23px;
+  min-height:60px;
+}
+body.tv #v-result .rk .nm{
+  font-size:21px;
+}
+body.tv #v-result .rk .st{
+  font-size:15.5px;
+}
+body.tv #v-result .rk .pt{
+  font-size:28px;
+}
+
+/* Sheet / modal */
+body.tv .sheet-wrap .sheet-title{
+  font-size:24px;
+}
+body.tv .sheet-wrap .sheet-note{
+  font-size:17px;
+}
+body.tv .sheet-wrap .sheet-btn,
+body.tv .sheet-wrap .sheet-cancel{
+  font-size:20px;
+  min-height:56px;
+}
+body.tv .sheet-wrap .animal-opt .opt-name{
+  font-size:15px;
+}

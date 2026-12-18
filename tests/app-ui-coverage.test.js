@@ -1235,7 +1235,9 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
 
     // 再次開啟，用 Esc 關閉；再開，用取消按鈕；再開，用背景點擊
     queryAll("#nameList .animal-btn")[0].click();
-    dispatchDoc("keydown", keydown("Escape", { target: doc.body }));
+    const closeEscape = keydown("Escape", { target: doc.body });
+    dispatchDoc("keydown", closeEscape);
+    assert.equal(closeEscape.defaultPrevented, true);
     assert.equal(animalSheet.classList.contains("on"), false);
     queryAll("#nameList .animal-btn")[0].click();
     animalCancel.click();
