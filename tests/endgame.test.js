@@ -231,7 +231,7 @@ function parseRank(html) {
   return out;
 }
 
-const T = (name, score, ok) => ({ name, score, ok, skip: 0, foul: 0, id: "turtle", color: "#000" });
+const T = (name, score, ok) => ({ name, score, ok, skip: 0, foul: 0, id: "frog", color: "#000" });
 
 describe("真實 endGame() 排名輸出", () => {
   test("按分數排序，名次正確", () => {

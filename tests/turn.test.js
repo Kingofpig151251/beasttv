@@ -227,8 +227,8 @@ describe("結算覆核 settleAdjust（重算非累加）", () => {
         skipCap: ${skipCap},
         allowSkip: true,
         base: ${JSON.stringify(b)},
-        settle: { id: "turtle", name: "A", ok: ${ok}, skip: ${skip}, foul: ${foul}, score: 0 },
-        teams: [{ id: "turtle", name: "A", ok: ${b.ok}, skip: ${b.skip}, foul: ${b.foul}, score: ${b.score} }]
+        settle: { id: "frog", name: "A", ok: ${ok}, skip: ${skip}, foul: ${foul}, score: 0 },
+        teams: [{ id: "frog", name: "A", ok: ${b.ok}, skip: ${b.skip}, foul: ${b.foul}, score: ${b.score} }]
       };
       G.settle.score = G.settle.ok - (G.skipPenalty ? G.settle.skip : 0) - (G.foulPenalty ? G.settle.foul : 0);
     `);
@@ -247,8 +247,8 @@ describe("結算覆核 settleAdjust（重算非累加）", () => {
     boot(`
       G = { skipPenalty:false, foulPenalty:false, skipCap:3, allowSkip:true,
             base:{ok:0,skip:0,foul:0,score:0},
-            settle:{ id:"turtle", name:"A", ok:0, skip:0, foul:0, score:0 },
-            teams:[{ id:"turtle", name:"A", ok:0, skip:0, foul:0, score:0 }] };
+            settle:{ id:"frog", name:"A", ok:0, skip:0, foul:0, score:0 },
+            teams:[{ id:"frog", name:"A", ok:0, skip:0, foul:0, score:0 }] };
     `);
     boot(`settleAdjust("ok", 1)`);
     boot(`settleAdjust("ok", 1)`);
@@ -271,8 +271,8 @@ describe("結算覆核 settleAdjust（重算非累加）", () => {
     boot(`
       G = { skipPenalty:false, foulPenalty:false, skipCap:3, allowSkip:true,
             base:{ok:0,skip:0,foul:0,score:0},
-            settle:{ id:"turtle", name:"A", ok:0, skip:0, foul:0, score:0 },
-            teams:[{ id:"turtle", name:"A", ok:0, skip:0, foul:0, score:0 }] };
+            settle:{ id:"frog", name:"A", ok:0, skip:0, foul:0, score:0 },
+            teams:[{ id:"frog", name:"A", ok:0, skip:0, foul:0, score:0 }] };
     `);
     boot(`settleAdjust("ok", -1)`);
     const r = JSON.parse(boot(`JSON.stringify(G.settle)`));
@@ -283,8 +283,8 @@ describe("結算覆核 settleAdjust（重算非累加）", () => {
     boot(`
       G = { skipPenalty:false, foulPenalty:false, skipCap:3, allowSkip:true,
             base:{ok:0,skip:0,foul:0,score:0},
-            settle:{ id:"turtle", name:"A", ok:0, skip:2, foul:0, score:0 },
-            teams:[{ id:"turtle", name:"A", ok:0, skip:2, foul:0, score:0 }] };
+            settle:{ id:"frog", name:"A", ok:0, skip:2, foul:0, score:0 },
+            teams:[{ id:"frog", name:"A", ok:0, skip:2, foul:0, score:0 }] };
     `);
     boot(`settleAdjust("skip", -1)`);
     const r = JSON.parse(boot(`JSON.stringify({ skip: G.settle.skip, skipLeft: G.skipLeft })`));
@@ -296,8 +296,8 @@ describe("結算覆核 settleAdjust（重算非累加）", () => {
     boot(`
       G = { skipPenalty:false, foulPenalty:false, skipCap:3, allowSkip:true,
             base:{ok:5,skip:1,foul:0,score:4},
-            settle:{ id:"turtle", name:"A", ok:1, skip:0, foul:0, score:1 },
-            teams:[{ id:"turtle", name:"A", ok:5, skip:1, foul:0, score:4 }] };
+            settle:{ id:"frog", name:"A", ok:1, skip:0, foul:0, score:1 },
+            teams:[{ id:"frog", name:"A", ok:5, skip:1, foul:0, score:4 }] };
     `);
     boot(`settleAdjust("ok", 2)`);
     const r = JSON.parse(boot(`JSON.stringify({ settle: G.settle, team: G.teams[0] })`));
