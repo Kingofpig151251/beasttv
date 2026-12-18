@@ -4,7 +4,7 @@
    - 圖片、音效：cache-first（檔名不變、內容少變）
    - /api/*：唔攔，永遠直上網絡（題庫唯一真相源在雲端）
 */
-const CACHE = "beast-v30";
+const CACHE = "beast-v31";
 const SHELL = [
   "/", "/edit", "/credits",
   "/styles.css", "/app.ts",

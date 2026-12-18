@@ -74,12 +74,12 @@
     background:url("/art/ui/timer-ring-bezel.webp") center / contain no-repeat;
     border:0; box-shadow:none;
     filter:drop-shadow(0 0 36px color-mix(in oklab, var(--tc, var(--gold)) 48%, transparent)) drop-shadow(0 16px 32px rgba(4,10,30,.56))}
-  .cd-dial svg{position:absolute; inset:28px; width:calc(100% - 56px); height:calc(100% - 56px); transform:rotate(-90deg)}
+  .cd-dial svg{position:absolute; top:12%; left:13%; width:74%; height:74%; transform:rotate(-90deg)}
   .cd-track{fill:none; stroke-width:6; stroke:rgba(255,255,255,.18)}
   .cd-prog{fill:none; stroke-width:6; stroke-linecap:round; stroke:#FFE066;
     filter:drop-shadow(0 0 6px rgba(255,220,90,.75));
     stroke-dasharray:339.3; stroke-dashoffset:0; transition:stroke-dashoffset 1s linear}
-  .cd-num{position:relative; z-index:2; font-family:var(--font-display); font-weight:900; color:#FFFDF5;
+  .cd-num{position:relative; z-index:2; padding-bottom:6%; font-family:var(--font-display); font-weight:900; color:#FFFDF5;
     font-size:clamp(88px,17vh,164px); line-height:1; letter-spacing:-.04em;
     text-shadow:0 5px 0 rgba(4,10,30,.5), 0 0 24px rgba(255,220,90,.35);
     font-variant-numeric:tabular-nums}

@@ -8,10 +8,6 @@
   .toast.on{opacity:1; transform:translate(-50%,0)}
 
   /* ---------- iPad / 窄屏分段 ---------- */
-  @media (max-height:900px){
-    #v-home .top{margin-bottom:16px}
-    h1{font-size:30px}
-  }
   @media (max-width:780px){
     .setup-bento{grid-template-columns:1fr; gap:12px}
     .setup-panel{padding:16px}
@@ -28,22 +24,21 @@
     .rk.is-champ .rk-tile .rk-mark{font-size:20px}
     #v-result h1{font-size:20px}
     .res-head{margin-bottom:0}
-    #v-result .result-actions .btn-big{min-height:38px; padding:8px 14px; font-size:14px}
+    #v-result .result-actions .btn-big{height:44px; min-height:44px; padding:0 14px 3px; font-size:15px}
     .setup-counters{gap:8px}
-    .counter-card{padding:8px 10px; gap:4px}
-    .bignum input{font-size:clamp(28px,8vh,42px)}
-    .bignum{gap:10px}
+    .counter-card{padding:4px 10px; gap:6px}
+    .bignum input{font-size:20px}
+    .bignum{gap:6px}
     .sstep-hint{font-size:12px; margin-top:2px}
     .chips{gap:6px}
-    .chips button{min-height:28px; padding:0 10px; font-size:12px}
-    .namegrid{grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px 8px}
-    .name-row{grid-template-columns:28px minmax(0,1fr); gap:6px; padding:4px 6px}
-    .animal-btn{width:28px; height:28px; aspect-ratio:1; border-width:2px}
-    .animal-mark{font-size:16px}
+    .chips button{min-height:32px; padding:0 12px; font-size:13px}
+    .namegrid{grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px 8px; padding-top:4px}
+    .name-row{gap:4px; padding:6px}
+    .animal-btn{width:36px; height:36px; margin-top:0; border-width:2px}
+    .animal-mark{font-size:24px}
     .animal-edit{display:none}
-    .name-row input{min-height:24px; padding:1px 5px; font-size:12px; border-width:1.5px}
-    .sstep{gap:8px}
-    .sstep-title{font-size:20px}
+    .name-row input{min-height:26px; padding:2px 5px; font-size:12px; border-width:1.5px}
+    .sstep{gap:6px}
     .rules{display:grid; grid-template-columns:1fr 1fr; gap:0 14px}
     .rule{padding:6px 2px; border-bottom:0}
     .rule.sub{padding:6px 2px}
@@ -51,21 +46,6 @@
     .rule.sub .rule-txt b{font-size:14px; color:var(--ink)}
     .rule-txt b{font-size:14px}
     .rule-txt span{display:none}
-  }
-  /* 窄機（手機直向）：隊名改兩欄 */
-  @media (max-width:520px){
-    .setup-counters{gap:10px}
-    .counter-card{padding:10px 8px}
-    .bignum input{font-size:36px}
-    .round-btn{width:40px; height:40px; font-size:22px}
-    .namegrid{grid-template-columns:1fr 1fr; gap:10px}
-    .name-row{grid-template-columns:42px minmax(0,1fr); gap:8px; padding:6px 8px 6px 6px}
-    .animal-btn{width:42px; height:42px}
-    .animal-mark{font-size:22px}
-    .animal-edit{width:17px; height:17px; padding:3px; right:-2px; bottom:-2px}
-    .name-row input{min-height:42px; padding:8px 10px; font-size:15px}
-    .sstep-title{font-size:clamp(24px,7vw,30px)}
-    .stage-mascot{width:64px; height:64px; right:10px; bottom:-6px}
   }
 
   /* 窄機：結果頁壓縮，8 隊一屏 */
@@ -79,9 +59,10 @@
     .rk.is-champ .rk-tile{width:40px; height:40px}
     .rk.is-champ .rk-tile .rk-mark{font-size:24px}
     .rk .st{display:none}
-    #v-result .result-actions{gap:6px}
-    #v-result .result-actions .btn-big{min-height:44px; padding:10px 16px; font-size:16px}
+    #v-result .result-actions{gap:8px}
+    #v-result .result-actions .btn-big{height:56px; min-height:52px; padding:0 16px 4px; font-size:17px}
     .res-head{margin-bottom:4px}
+    .stage-mascot{width:64px; height:64px; right:6px; bottom:-8px}
   }
 
   /* 英文排版 */
@@ -90,7 +71,6 @@
   html[lang="en"] .landing-title[data-len="long"]{font-size:clamp(28px, 8vw, 76px)}
   html[lang="en"] .landing-sub{font-size:clamp(15px, 2.2vh, 20px); white-space:nowrap}
   @media (max-width:360px){ html[lang="en"] .landing-sub{font-size:14px} }
-  html[lang="en"] .sstep-title{font-size:clamp(22px,5vw,34px); white-space:nowrap}
   html[lang="en"] .rule-txt span{white-space:nowrap; font-size:12px}
   .flash-hud .key{white-space:nowrap}
   @media (max-width:430px){
@@ -98,17 +78,19 @@
     .turn-chip{height:44px; padding:0 14px 0 8px}
     .turn-mark{font-size:24px}
     .turn-name{font-size:15px}
-    .ring{width:58px; height:58px}
-    .clock{font-size:19px}
+    .ring{width:64px; height:64px}
+    .clock{font-size:20px}
     .flash-hud{grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
-    .flash-hud .key{width:100%; min-width:0; font-size:16px; gap:5px; height:58px; border-radius:16px}
+    .flash-hud .key{width:100%; min-width:0; font-size:17px; gap:4px; height:62px; padding:0 8px 5px; border-radius:16px}
     .top-right{gap:8px}
     .undo-btn{min-width:0; padding:0 10px; font-size:12px; gap:4px}
     .undo-btn .glyph{font-size:13px}
-    .flash-hud .key::after{min-width:22px; padding:1px 5px; font-size:12px}
+    .flash-hud.bad-foul .key-foul::after,
+    .flash-hud.bad-pass .key-pass::after{min-width:22px; padding:1px 5px; font-size:12px}
   }
-  html[lang="en"] .flash-hud .key{font-size:clamp(15px,2vh,20px); gap:8px}
-  html[lang="en"] .flash-hud .key::after{min-width:24px; padding:2px 6px; font-size:13px}
+  html[lang="en"] .flash-hud .key{font-size:clamp(16px,2.2vh,22px); gap:6px}
+  html[lang="en"] .flash-hud.bad-foul .key-foul::after,
+  html[lang="en"] .flash-hud.bad-pass .key-pass::after{min-width:24px; padding:2px 6px; font-size:13px}
 
   /* 矮螢幕（手機橫向、分割視窗）：壓縮首頁 */
   @media (max-height:420px){
@@ -117,9 +99,8 @@
     .landing-title{font-size:clamp(40px, 13vh, 84px); margin-top:0; min-height:calc(min(13vh, 84px) * .98)}
     html[lang="en"] .landing-title{font-size:clamp(30px, 9vh, 62px); min-height:calc(min(13vh, 84px) * .98)}
     html[lang="en"] .landing-sub{font-size:clamp(13px, 3.4vh, 16px)}
-    html[lang="en"] .sstep-title{font-size:18px}
     .landing-sub{margin-top:6px; font-size:14px; padding:4px 14px}
-    .landing-go{margin-top:12px; min-height:46px; width:248px; max-width:100%; font-size:18px}
+    .landing-go{margin-top:8px; height:56px; width:236px; max-width:100%; font-size:20px; padding:0 20px 4px}
     .landing-link{min-width:132px; justify-content:center; margin-top:10px; min-height:40px; padding:0 20px; font-size:15px}
     .home-tools{margin-top:12px; gap:8px}
     .home-tools .landing-link{width:120px; min-width:120px; min-height:40px; font-size:15px; margin-top:0; padding:0}
@@ -127,8 +108,7 @@
   }
   /* 手機橫向／矮視窗：設定頁壓縮 */
   @media (max-height:560px){
-    .sstep{gap:10px}
-    .sstep-title{font-size:clamp(22px,4.8vh,32px)}
+    .sstep{gap:8px}
     .setup-panel{padding:12px 14px; gap:8px}
     .bignum-sec input{font-size:clamp(40px,10vh,64px)}
     .chips{gap:8px}
@@ -136,8 +116,8 @@
     .rule{padding:7px 2px; gap:10px}
     .rule-txt b{font-size:14.5px}
     .rule-txt span{font-size:12px}
-    .setup-foot{padding:6px 0 4px; gap:6px}
-    .setup-foot .btn-primary{min-height:48px; min-width:220px; font-size:18px}
+    .setup-foot{padding:4px 0 4px; gap:6px}
+    .setup-foot .btn-primary{height:58px; min-width:228px; padding:0 28px 4px; font-size:20px}
   }
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important;
@@ -147,16 +127,16 @@
 
   /* 準備畫面：矮屏／8 隊都要見到「準備好」 */
   @media (max-height:560px){
-    .readyCard{padding:6px 10px}
+    .readyCard{padding:10px 16px}
     .readyRound{font-size:12px; padding:3px 10px}
     .readyMark{font-size:clamp(34px,7vh,56px); margin:2px 0}
-    .readyTeam{font-size:clamp(26px,6.4vh,46px); margin:4px 0 8px}
-    .readyScores{margin-top:8px; gap:8px}
+    .readyTeam{font-size:clamp(26px,6.4vh,46px); margin:4px 0 6px}
+    .readyScores{margin-top:6px; gap:8px}
     .readyScores .score-tile{padding:6px 8px; gap:1px}
     .readyScores .pill-mark{width:16px; height:16px; font-size:16px}
     .readyScores .score-name{font-size:11px}
     .readyScores b{font-size:14px}
-    .readyCard button{margin-top:10px; min-height:44px; padding:0 30px; font-size:17px}
+    .readyCard button{margin-top:10px; height:54px; min-width:200px; padding:0 28px 4px; font-size:19px}
   }
 
   @media (max-height:340px){
@@ -166,36 +146,37 @@
     .readyScores .score-tile{padding:4px 6px}
     .readyScores .pill-mark{width:14px; height:14px; font-size:14px}
     .readyScores b{font-size:13px}
-    .readyCard button{margin-top:6px; min-height:38px; font-size:15px}
+    .readyCard button{margin-top:6px; height:44px; min-width:170px; padding:0 20px 3px; font-size:16px}
   }
 
   /* Version A 綜藝棚：窄屏／矮屏適配（設定主控台與頒獎台） */
   @media (max-width:780px){
-    .setup-console{padding:18px 16px 20px; border-radius:24px; gap:14px}
-    .setup-console::before{inset:7px; border-radius:17px}
+    .setup-console{padding:20px 18px 22px; border-radius:24px; gap:12px}
     .step-pill{padding:0 14px; font-size:15px; min-height:40px}
     .res-logo{display:none}
     .res-trophy{height:clamp(54px, 9vh, 84px)}
   }
   @media (max-width:520px){
-    .setup-top{grid-template-columns:44px 1fr 12px; gap:8px}
-    #btnStepBack{width:44px; height:44px}
+    .setup-top{grid-template-columns:46px 1fr 12px; gap:8px}
+    #btnStepBack{width:46px; height:46px}
     .step-pill{padding:0 11px; gap:6px; font-size:13.5px; min-height:36px}
     .step-pill-num{width:22px; height:22px; font-size:12px}
-    .setup-counters{grid-template-columns:1fr; gap:8px}
-    .counter-card{padding:8px 12px}
+    .team-chips{gap:4px; padding:4px 5px}
+    .team-chips button{min-width:54px; min-height:38px; padding:0 10px; font-size:14.5px}
+    .setup-counters{gap:8px}
+    .counter-card{padding:4px 10px; gap:8px}
     .namegrid,.namegrid[data-count]{grid-template-columns:1fr 1fr; gap:18px 10px; max-width:none}
     .name-row{padding:10px 8px 10px; gap:6px; border-radius:18px}
     .animal-btn{width:64px; height:64px; margin-top:-18px; border-width:3px}
     .animal-mark{font-size:50px}
     .animal-edit{width:20px; height:20px; padding:4px}
     .name-row input{min-height:34px; font-size:15px; padding:4px 6px}
-    .setup-foot .btn-primary{min-width:220px; min-height:54px; font-size:21px}
+    .setup-foot .btn-primary{min-width:228px; height:60px; padding:0 28px 4px; font-size:21px}
     .result-actions{gap:10px; margin-top:14px}
-    .result-actions .btn-big{flex:1 1 0; min-width:0; min-height:48px; padding:0 14px; font-size:17px; border-radius:16px}
+    .result-actions .btn-big{flex:1 1 0; min-width:0; height:58px; padding:0 14px 4px; font-size:17px; border-radius:16px}
   }
   @media (max-height:560px){
-    .setup-console{padding:14px 18px 16px; gap:10px}
+    .setup-console{padding:16px 22px 18px; gap:10px}
     .animal-btn{width:64px; height:64px; margin-top:-16px}
     .animal-mark{font-size:52px}
     .name-row{padding:10px 8px; gap:6px}
