@@ -286,7 +286,7 @@ describe("真實 judge() 計分", () => {
   test("正確 +1", () => {
     const out = boot(`
       (() => {
-        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"turtle", color:"#000" }], }, "playing");
+        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"frog", color:"#000" }], }, "playing");
         judge("ok");
         return JSON.stringify({ score: G.teams[0].score, ok: G.teams[0].ok, judged: G.judged });
       })()
@@ -300,7 +300,7 @@ describe("真實 judge() 計分", () => {
   test("犯規無罰分 → 0 分，foul++", () => {
     const out = boot(`
       (() => {
-        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"turtle", color:"#000" }], }, "playing");
+        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"frog", color:"#000" }], }, "playing");
         judge("foul");
         return JSON.stringify({ score: G.teams[0].score, foul: G.teams[0].foul });
       })()
@@ -313,7 +313,7 @@ describe("真實 judge() 計分", () => {
   test("犯規有罰分 → -1", () => {
     const out = boot(`
       (() => {
-        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:true, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"turtle", color:"#000" }], }, "playing");
+        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:true, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"frog", color:"#000" }], }, "playing");
         judge("foul");
         return JSON.stringify({ score: G.teams[0].score });
       })()
@@ -324,7 +324,7 @@ describe("真實 judge() 計分", () => {
   test("跳過遞減 skipLeft；skipCap=0 時不遞減", () => {
     const capped = boot(`
       (() => {
-        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"turtle", color:"#000" }], }, "playing");
+        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:3, skipLeft:3, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"frog", color:"#000" }], }, "playing");
         judge("skip");
         return G.skipLeft;
       })()
@@ -333,7 +333,7 @@ describe("真實 judge() 計分", () => {
 
     const infinite = boot(`
       (() => {
-        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:0, skipLeft:5, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"turtle", color:"#000" }], }, "playing");
+        G = mkG({ cur:{t:"x"}, locked:false, allowSkip:true, skipCap:0, skipLeft:5, skipPenalty:false, foulPenalty:false, judged:0, order:[0], turn:0, teams:[{ name:"A", ok:0, skip:0, foul:0, score:0, id:"frog", color:"#000" }], }, "playing");
         judge("skip");
         return G.skipLeft;
       })()

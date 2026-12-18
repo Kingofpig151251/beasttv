@@ -1029,7 +1029,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(query("#scVal").textContent, "∞");
     assert.equal(query("#scPlus").disabled, true);
     assert.equal(bigtv.cfg.names.length, 8);               // 非陣列 → 重設為動物名
-    assert.equal(bigtv.cfg.names[0], "烏龜隊");
+    assert.equal(bigtv.cfg.names[0], "青蛙隊");
     assert.equal(Array.isArray(bigtv.cfg.animals), true);
     assert.equal(bigtv.cfg.animals.length, 8);
     assert.equal(Array.isArray(bigtv.cfg.custom), true);
@@ -1188,7 +1188,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     inputs[0].value = "";
     inputs[0].onchange();
     assert.equal(bigtv.cfg.custom[0], false);
-    assert.equal(inputs[0].value, "烏龜隊");
+    assert.equal(inputs[0].value, "青蛙隊");
   });
 
   test("動物選擇面板、焦點陷阱、選動物與關閉方式", async () => {
@@ -1227,14 +1227,14 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(shiftTab.defaultPrevented, true);
     assert.equal(doc.activeElement, focusables[focusables.length - 1]);
 
-    // 選擇一個未使用的動物（例如索引 2 的 whale）
-    const whaleBtn = queryAll("#animalGrid .animal-opt").find((b) => b.dataset.id === "whale");
-    assert.ok(whaleBtn);
-    whaleBtn.click();
-    assert.equal(bigtv.cfg.animals[0], "whale");
+    // 選擇一個未使用的動物（例如索引 2 的 penguin）
+    const penguinBtn = queryAll("#animalGrid .animal-opt").find((b) => b.dataset.id === "penguin");
+    assert.ok(penguinBtn);
+    penguinBtn.click();
+    assert.equal(bigtv.cfg.animals[0], "penguin");
     assert.equal(animalSheet.classList.contains("on"), false);
     assert.equal(doc.getElementById("v-play").hasAttribute("inert"), false);
-    assert.equal(queryAll("#nameList input")[0].value, "鯨魚隊");
+    assert.equal(queryAll("#nameList input")[0].value, "企鵝隊");
 
     // 再次開啟，用 Esc 關閉；再開，用取消按鈕；再開，用背景點擊
     queryAll("#nameList .animal-btn")[0].click();
@@ -1281,7 +1281,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(doc.body.classList.contains("is-ready"), true);
     assert.equal(query("#rdRound").textContent, "第 1 回合，共 2 回合");
     assert.ok(query("#rdMark").innerHTML.includes("mark-img"));
-    assert.equal(query("#rdTeam").textContent, "烏龜隊");
+    assert.equal(query("#rdTeam").textContent, "青蛙隊");
     assert.ok(query("#rdScores").innerHTML.includes("score-tile"));
     assert.equal(query("#rdScores").style["--cols"], "2");
     assert.equal(query("#rdScores").classList.contains("many"), false);
@@ -1310,7 +1310,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(G().sm.state, "countdown");
     assert.equal(query("#countdown").classList.contains("on"), true);
     assert.equal(query("#cdNum").textContent, "3");
-    assert.ok(query("#cdTeam").innerHTML.includes("烏龜隊"));
+    assert.ok(query("#cdTeam").innerHTML.includes("青蛙隊"));
     assert.equal(query("#btnReady").style.display, "none");
     assert.equal(query("#btnQuitFloat").hidden, true);
     clock.advance(1000);

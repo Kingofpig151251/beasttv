@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const TEAM_IDS = ["turtle", "fox", "whale", "octopus", "bee", "flamingo", "dolphin", "bear"];
+const TEAM_IDS = ["frog", "fox", "penguin", "octopus", "chick", "bunny", "dolphin", "bear"];
 const ICONS = Object.fromEntries(
   TEAM_IDS.map((id) => [id, `<img class="mark-img" src="/art/team/${id}.webp" alt="" decoding="async">`]),
 );
@@ -22,11 +22,11 @@ const SIZES = [
 
 function buildPage(style) {
   const teams = [
-    ["turtle", "烏龜隊", "#34C759", 8, 0, 16],
-    ["fox", "狐狸隊", "#FF9500", 7, 1, 13],
-    ["whale", "鯨魚隊", "#0071E3", 6, 2, 10],
-    ["octopus", "章魚隊", "#AF52DE", 5, 3, 7],
-    ["bee", "蜜蜂隊", "#F5A300", 4, 4, 4],
+    ["frog", "青蛙隊", "#34C759", 8, 0, 16],
+    ["fox", "狐狸隊", "#FF6200", 7, 1, 13],
+    ["penguin", "企鵝隊", "#2563EB", 6, 2, 10],
+    ["octopus", "章魚隊", "#9333EA", 5, 3, 7],
+    ["chick", "小雞隊", "#F5C400", 4, 4, 4],
   ];
   const rows = teams.map(([id, name, color, correct, skips, score], index) => {
     const champion = index === 0;
