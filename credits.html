@@ -7,7 +7,7 @@
 <meta name="copyright" content="© 2026 Leung Tung Lam. MIT License.">
 <meta name="description" content="百獸台版權聲明：程式碼 MIT 授權全文，以及音效、圖像素材的來源與授權。">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#F2F2F7">
+<meta name="theme-color" content="#0F235C">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="百獸台">
@@ -20,18 +20,21 @@
      One job: say exactly what is licensed and by whom.
      語言跟首頁設定：html[lang="en"] 時整個 .t-zh 收起、.t-en 顯示。 */
   :root{
-    color-scheme:light;
-    --bg:#F2F2F7; --surface:#FFFFFF;
-    --ink:#000000; --ink-2:rgba(60,60,67,.72); --ink-3:rgba(60,60,67,.42);
-    --sep:rgba(60,60,67,.18); --fill:rgba(118,118,128,.12);
-    --blue:#0071E3; --red:#FF3B30;
+    color-scheme:dark;
+    --bg:#0F235C; --bg-mid:#1A3B8E; --bg-deep:#081236;
+    --surface:rgba(18,42,108,.76);
+    --ink:#FFFFFF; --ink-2:rgba(226,236,255,.82); --ink-3:rgba(196,214,255,.52);
+    --sep:rgba(255,255,255,.20); --fill:rgba(255,255,255,.11);
+    --blue:#FFD24C; --red:#FF7A7A;
     --r-xl:22px; --r-lg:16px; --r-md:12px;
     --font:-apple-system,BlinkMacSystemFont,system-ui,"PingFang HK","Noto Sans HK",sans-serif;
     --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   *{box-sizing:border-box}
   html,body{margin:0; background:var(--bg); color:var(--ink); overflow-x:clip}
-  body{font-family:var(--font); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  body{min-height:100dvh;
+    background:radial-gradient(110% 85% at 50% 10%, var(--bg-mid) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+    font-family:var(--font); font-size:16px; line-height:1.6; -webkit-font-smoothing:antialiased;
     padding:22px max(20px,env(safe-area-inset-right)) 40px max(20px,env(safe-area-inset-left))}
   .wrap{width:min(720px,100%); margin:0 auto; display:flex; flex-direction:column; gap:16px}
 
