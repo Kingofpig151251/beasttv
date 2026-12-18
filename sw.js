@@ -4,7 +4,7 @@
    - 圖片、音效：cache-first（檔名不變、內容少變）
    - /api/*：唔攔，永遠直上網絡（題庫唯一真相源在雲端）
 */
-const CACHE = "beast-v26";
+const CACHE = "beast-v27";
 const SHELL = [
   "/", "/edit", "/credits",
   "/styles.css", "/app.ts",
@@ -15,6 +15,7 @@ const SHELL = [
   "/css/07-result.css", "/css/08-responsive.css",
   "/manifest.json",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico",
+  "/art/ui/studio-bg.webp", "/art/ui/logo-marquee.webp", "/art/ui/trophy.webp",
   "/art/team/frog.webp", "/art/team/fox.webp", "/art/team/penguin.webp", "/art/team/octopus.webp",
   "/art/team/chick.webp", "/art/team/bunny.webp", "/art/team/dolphin.webp", "/art/team/bear.webp",
   /* 只預快取「核心四聲」(SFX_CORE)：tap/ding/whoosh/tick ≈ 29KB。

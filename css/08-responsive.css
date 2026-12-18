@@ -105,10 +105,9 @@
     .top-right{gap:8px}
     .undo-btn{min-width:0; padding:0 10px; font-size:12px; gap:4px}
     .undo-btn .glyph{font-size:13px}
-    .flash-hud .key::before, .flash-hud .key::after{min-width:22px; padding:1px 5px; font-size:12px}
+    .flash-hud .key::after{min-width:22px; padding:1px 5px; font-size:12px}
   }
   html[lang="en"] .flash-hud .key{font-size:clamp(15px,2vh,20px); gap:8px}
-  html[lang="en"] .flash-hud .key::before,
   html[lang="en"] .flash-hud .key::after{min-width:24px; padding:2px 6px; font-size:13px}
 
   /* 矮螢幕（手機橫向、分割視窗）：壓縮首頁 */

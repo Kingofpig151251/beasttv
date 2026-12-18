@@ -270,6 +270,7 @@ function applyBrand(title: unknown, sub: unknown, save: boolean): void {
   if ((isEn() && n > 10) || (!isEn() && n > 5)) lengthClass = "mid";
   if ((isEn() && n > 16) || (!isEn() && n > 8)) lengthClass = "long";
   h.dataset.len = lengthClass;
+  document.documentElement.dataset.customBrand = (rawT && rawT !== BRAND_DEF.title) ? "1" : "";
   document.title = s ? `${t} · ${s}` : t;
   document.documentElement.classList.remove("brand-pending");
   if(save){ setBrand(BRAND_RAW); }

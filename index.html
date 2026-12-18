@@ -25,25 +25,22 @@
   <!-- ========== 主頁 ========== -->
   <section class="view active" id="v-home">
     <div class="landing">
-      <div class="landing-main">
-      <h1 class="landing-title">百獸台</h1>
-      <p class="landing-sub">派對猜詞主持台</p>
-      <button class="btn-primary landing-go" id="btnEnter">開始</button>
       <div class="home-tools">
-        <a class="landing-link" id="btnEditHome" href="/edit">設定</a>
         <button type="button" class="landing-link lang-toggle" id="btnLang">English</button>
+        <a class="landing-link" id="btnEditHome" href="/edit">設定</a>
       </div>
-      <p class="my-bank" id="myBank" hidden></p>
-      </div>
-      <div class="landing-beasts" aria-hidden="true">
-        <span class="beast" style="--x:13%;--y:15%;--xl:9%;--yl:22%;--k:1.00;--r:-9deg;--d:7.4s;--i:.00s"><span class="sway"><img src="/art/team/frog.webp" alt=""></span></span>
-        <span class="beast" style="--x:87%;--y:13%;--xl:91%;--yl:18%;--k:1.12;--r:10deg;--d:8.6s;--i:.06s"><span class="sway"><img src="/art/team/fox.webp" alt=""></span></span>
-        <span class="beast" style="--x:7%;--y:64%;--xl:5%;--yl:63%;--k:.96;--r:-5deg;--d:9.2s;--i:.12s"><span class="sway"><img src="/art/team/penguin.webp" alt=""></span></span>
-        <span class="beast" style="--x:93%;--y:60%;--xl:95%;--yl:60%;--k:.90;--r:7deg;--d:6.8s;--i:.18s"><span class="sway"><img src="/art/team/octopus.webp" alt=""></span></span>
-        <span class="beast" style="--x:19%;--y:78%;--xl:17%;--yl:87%;--k:.78;--r:6deg;--d:7.8s;--i:.24s"><span class="sway"><img src="/art/team/chick.webp" alt=""></span></span>
-        <span class="beast" style="--x:81%;--y:80%;--xl:83%;--yl:85%;--k:.84;--r:-7deg;--d:8.2s;--i:.30s"><span class="sway"><img src="/art/team/bunny.webp" alt=""></span></span>
-        <span class="beast" style="--x:37%;--y:89%;--xl:27%;--yl:11%;--k:.92;--r:5deg;--d:9.6s;--i:.36s"><span class="sway"><img src="/art/team/dolphin.webp" alt=""></span></span>
-        <span class="beast" style="--x:63%;--y:91%;--xl:73%;--yl:11%;--k:.86;--r:-4deg;--d:7.0s;--i:.42s"><span class="sway"><img src="/art/team/bear.webp" alt=""></span></span>
+      <div class="landing-main">
+        <img class="brand-marquee" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
+        <h1 class="landing-title">百獸台</h1>
+        <div class="landing-beasts" aria-hidden="true">
+          <span class="beast" style="--d:3.6s;--i:.00s"><span class="sway"><img src="/art/team/frog-idle.webp" alt=""></span></span>
+          <span class="beast" style="--d:3.9s;--i:.12s"><span class="sway"><img src="/art/team/octopus-idle.webp" alt=""></span></span>
+          <span class="beast" style="--d:3.7s;--i:.24s"><span class="sway"><img src="/art/team/penguin-idle.webp" alt=""></span></span>
+          <span class="beast" style="--d:4.1s;--i:.36s"><span class="sway"><img src="/art/team/chick-idle.webp" alt=""></span></span>
+        </div>
+        <button class="btn-primary landing-go" id="btnEnter">開始</button>
+        <p class="landing-sub">派對猜詞主持台</p>
+        <p class="my-bank" id="myBank" hidden></p>
       </div>
       <div class="landing-foot">
         <span class="landing-credit">© 2026 <a class="credit-link" id="linkAuthor" href="https://king.kingleung.synology.me/" target="_blank" rel="noopener">Leung Tung Lam</a> ·
@@ -166,9 +163,12 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.2v5.1"/><path d="M12 16.9h.01"/><circle cx="12" cy="12" r="8.6"/></svg>
         </button>
       </div>
-      <div class="turn-chip" id="turnChip" aria-live="polite">
-        <span class="turn-mark" id="turnMark"></span>
-        <span class="turn-name" id="turnName"></span>
+      <div class="top-center">
+        <img class="play-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
+        <div class="turn-chip" id="turnChip" aria-live="polite">
+          <span class="turn-mark" id="turnMark"></span>
+          <span class="turn-name" id="turnName"></span>
+        </div>
       </div>
       <div class="top-right">
         <button class="undo-btn off" id="btnUndo" type="button" aria-disabled="true" aria-label="撤回上一個判定" title="撤回上一個判定（↑）"><span class="glyph" aria-hidden="true">↺</span><span class="lbl">撤回</span></button>
