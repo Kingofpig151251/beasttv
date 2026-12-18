@@ -1,94 +1,109 @@
-  /* ---------- ready（出場準備舞台） ---------- */
+  /* ---------- ready（Version A 綜藝棚出場準備舞台） ---------- */
   .ready{position:fixed; inset:0; z-index:60; display:none;
-    background:radial-gradient(110% 85% at 50% 18%, var(--bg-mid) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+    background:linear-gradient(180deg, rgba(6,16,48,.52) 0%, rgba(7,16,46,.72) 100%),
+               url("/art/ui/studio-bg.webp") center/cover no-repeat, #081236;
     overflow:hidden}
   .ready::before{content:""; position:absolute; inset:0; pointer-events:none;
-    background:radial-gradient(62% 54% at 50% 34%,
-      color-mix(in oklab, var(--tc, var(--gold)) 30%, transparent), transparent 72%)}
+    background:radial-gradient(56% 48% at 50% 36%,
+      color-mix(in oklab, var(--tc, var(--gold)) 34%, transparent), transparent 72%)}
   .ready[style*="flex"]{display:flex}
-  .readyCard{position:relative; z-index:1; width:100%; height:100%; display:flex; flex-direction:column; align-items:center;
-    justify-content:center; text-align:center; padding:clamp(24px,6vh,56px) clamp(20px,4vw,48px); gap:6px}
-  .readyRound{font-size:15px; font-weight:800; color:#FFF7DC; letter-spacing:.06em;
-    padding:6px 18px; border-radius:var(--pill);
-    background:rgba(10,24,66,.58); border:2px solid rgba(255,210,76,.55);
-    box-shadow:0 4px 14px rgba(4,10,30,.3)}
-  .readyMark{font-size:clamp(64px,12vh,124px); line-height:1; color:var(--tc); margin:8px 0 4px;
-    filter:drop-shadow(0 0 3px rgba(255,255,255,.7)) drop-shadow(0 12px 22px rgba(4,10,30,.48))}
-  .readyMark svg,.readyMark .mark-img{display:block; width:1em; height:1em; margin:0 auto}
-  .readyTeam{font-family:var(--font-display); font-weight:900; font-size:clamp(50px,12.5vh,136px);
-    letter-spacing:-.02em; line-height:1.02; margin:6px 0 14px; color:#FFFFFF;
-    text-shadow:0 4px 0 rgba(4,10,30,.45)}
-  .readyScores{display:grid; grid-template-columns:repeat(var(--cols,4), minmax(0,1fr));
-    gap:10px; justify-content:center; margin-top:clamp(14px,2.4vh,26px); width:min(680px,100%)}
+  .readyCard{position:relative; z-index:1; width:min(760px, calc(100% - 32px)); margin:auto;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    padding:clamp(24px, 4.6vh, 42px) clamp(20px, 4vw, 44px); gap:6px;
+    border-radius:30px;
+    background:linear-gradient(180deg, rgba(34,72,158,.62) 0%, rgba(12,32,88,.82) 100%);
+    border:2px solid rgba(186,218,255,.38);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 22px 54px rgba(4,10,30,.56), inset 0 2px 0 rgba(255,255,255,.26)}
+  .readyCard::before{content:""; position:absolute; inset:10px; border-radius:21px;
+    border:2px solid rgba(255,214,92,.68); pointer-events:none}
+  .readyRound{position:relative; z-index:1; font-size:15px; font-weight:900; color:#422006; letter-spacing:.06em;
+    padding:6px 20px; border-radius:var(--pill);
+    background:linear-gradient(180deg, #FFE878 0%, #FBBF24 100%);
+    border:2px solid #FFF7CF;
+    box-shadow:0 4px 0 #A86406, 0 8px 18px rgba(4,10,30,.36)}
+  .readyMark{position:relative; z-index:1; font-size:clamp(84px, 16vh, 152px); line-height:1; color:var(--tc);
+    margin:6px 0 0;
+    filter:drop-shadow(0 0 4px rgba(255,255,255,.65)) drop-shadow(0 12px 22px rgba(4,10,30,.52))}
+  .readyMark svg,.readyMark .mark-img{display:block; width:1em; height:1em; margin:0 auto; object-fit:contain}
+  .readyTeam{position:relative; z-index:1; font-family:var(--font-display); font-weight:900;
+    font-size:clamp(42px, 8.6vh, 88px); letter-spacing:-.02em; line-height:1.05; margin:2px 0 8px; color:#FFFFFF;
+    text-shadow:0 4px 0 rgba(4,10,30,.48)}
+  .readyScores{position:relative; z-index:1; display:grid; grid-template-columns:repeat(var(--cols,4), minmax(0,1fr));
+    gap:10px; justify-content:center; margin-top:clamp(10px, 2vh, 20px); width:min(660px, 100%)}
   .readyScores.many .score-tile{padding:7px 8px}
   .readyScores.many .pill-mark{width:18px; height:18px; font-size:18px}
   .readyScores.many .score-name{font-size:12px}
   .readyScores.many b{font-size:15px}
   .readyScores .score-tile{display:flex; flex-direction:column; align-items:center; gap:3px;
-    min-width:0; padding:10px 10px; border-radius:var(--r-md);
-    background:var(--glass); border:2px solid var(--glass-border);
-    box-shadow:0 4px 0 rgba(4,10,30,.32)}
+    min-width:0; padding:10px 10px; border-radius:16px;
+    background:rgba(8,22,64,.56); border:2px solid rgba(186,218,255,.28);
+    box-shadow:0 4px 0 rgba(4,10,30,.36)}
   .readyScores .score-tile.cur{
-    background:color-mix(in oklab, var(--tc) 34%, rgba(12,26,72,.82));
-    border-color:var(--gold);
-    box-shadow:0 5px 0 rgba(4,10,30,.42), 0 0 20px color-mix(in oklab, var(--tc) 42%, transparent);
+    background:linear-gradient(180deg, color-mix(in oklab, var(--tc) 42%, rgba(20,44,112,.86)) 0%, rgba(12,28,76,.92) 100%);
+    border-color:#FFE066;
+    box-shadow:0 5px 0 rgba(4,10,30,.46), 0 0 22px color-mix(in oklab, var(--tc) 46%, transparent);
     transform:translateY(-3px)}
-  .readyScores .pill-mark{display:block; width:26px; height:26px; font-size:26px; color:var(--tc)}
-  .readyScores .pill-mark svg,.readyScores .pill-mark .mark-img{display:block; width:1em; height:1em}
-  .readyScores .score-name{font-size:13px; font-weight:700; color:var(--ink);
+  .readyScores .pill-mark{display:block; width:28px; height:28px; font-size:28px; color:var(--tc)}
+  .readyScores .pill-mark svg,.readyScores .pill-mark .mark-img{display:block; width:1em; height:1em; border-radius:50%}
+  .readyScores .score-name{font-size:13px; font-weight:800; color:var(--ink);
     max-width:12ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-  .readyScores b{font-family:var(--font-display); font-size:18px; font-weight:900; color:var(--gold);
+  .readyScores b{font-family:var(--font-display); font-size:18px; font-weight:900; color:#FFE066;
     font-variant-numeric:tabular-nums}
-  .readyCard button{margin-top:clamp(22px,3.8vh,34px); min-height:60px; padding:0 48px;
-    background:linear-gradient(180deg, var(--gold) 0%, var(--gold-mid) 100%);
-    color:var(--gold-ink); border:2px solid rgba(255,244,200,.72);
-    font-family:var(--font-display); font-size:22px; font-weight:900; letter-spacing:.04em;
-    border-radius:var(--pill);
-    box-shadow:0 6px 0 var(--gold-lip), 0 12px 28px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.55)}
-  .readyCard button:active{transform:translateY(5px); box-shadow:0 1px 0 var(--gold-lip)}
+  .readyCard button{position:relative; z-index:1; margin-top:clamp(18px, 3vh, 28px);
+    min-width:260px; min-height:62px; padding:0 44px;
+    background:linear-gradient(180deg, #FFF099 0%, #FFD040 48%, #E59610 100%);
+    color:#422006; border:3px solid #FFF7CF;
+    font-family:var(--font-display); font-size:25px; font-weight:900; letter-spacing:.06em;
+    border-radius:22px; text-shadow:0 1px 0 rgba(255,255,255,.55);
+    box-shadow:0 7px 0 #A86406, 0 14px 28px rgba(4,10,30,.46), inset 0 2px 0 rgba(255,255,255,.78)}
+  .readyCard button:active{transform:translateY(4px); box-shadow:0 3px 0 #A86406}
 
-  /* ---------- 倒數（獨立過場動畫） ---------- */
+  /* ---------- 倒數（Version A 綜藝棚 3-2-1 過場） ---------- */
   .countdown{position:fixed; inset:0; z-index:70; display:none; place-items:center;
-    background:radial-gradient(110% 85% at 50% 18%, var(--bg-mid) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+    background:linear-gradient(180deg, rgba(6,16,48,.52) 0%, rgba(7,16,46,.74) 100%),
+               url("/art/ui/studio-bg.webp") center/cover no-repeat, #081236;
     overflow:hidden}
   .countdown.on{display:grid}
   .countdown::before{content:""; position:absolute; inset:0; pointer-events:none;
-    background:radial-gradient(58% 58% at 50% 50%,
-      color-mix(in oklab, var(--tc, var(--gold)) 34%, transparent), transparent 72%)}
-  .cd-inner{position:relative; display:grid; place-items:center; gap:clamp(14px,2.2vh,22px)}
+    background:radial-gradient(54% 54% at 50% 48%,
+      color-mix(in oklab, var(--tc, var(--gold)) 36%, transparent), transparent 72%)}
+  .cd-inner{position:relative; display:grid; place-items:center; gap:clamp(16px,2.4vh,26px)}
   .cd-dial{position:relative; display:grid; place-items:center;
-    width:clamp(224px,34vh,324px); height:clamp(224px,34vh,324px);
+    width:clamp(232px,35vh,332px); height:clamp(232px,35vh,332px);
     border-radius:50%;
-    background:radial-gradient(circle at 50% 35%, #1D3B8A 0%, #0A1845 100%);
-    border:4px solid rgba(255,255,255,.72);
-    box-shadow:0 12px 0 rgba(4,10,30,.52), 0 0 42px color-mix(in oklab, var(--tc, var(--gold)) 42%, transparent)}
+    background:radial-gradient(circle at 50% 32%, #244FB2 0%, #0C1E56 100%);
+    border:5px solid #FFFFFF;
+    box-shadow:0 12px 0 rgba(4,10,30,.56), 0 0 46px color-mix(in oklab, var(--tc, var(--gold)) 52%, transparent),
+               inset 0 4px 14px rgba(255,255,255,.28)}
   .cd-dial svg{position:absolute; inset:0; width:100%; height:100%; transform:rotate(-90deg)}
-  .cd-track{fill:none; stroke-width:7; stroke:rgba(255,255,255,.16)}
-  .cd-prog{fill:none; stroke-width:7; stroke-linecap:round; stroke:var(--gold);
+  .cd-track{fill:none; stroke-width:7; stroke:rgba(255,255,255,.18)}
+  .cd-prog{fill:none; stroke-width:7; stroke-linecap:round; stroke:#FFE066;
+    filter:drop-shadow(0 0 6px rgba(255,220,90,.75));
     stroke-dasharray:339.3; stroke-dashoffset:0; transition:stroke-dashoffset 1s linear}
   .cd-num{font-family:var(--font-display); font-weight:900; color:#FFFDF5;
-    font-size:clamp(92px,19vh,184px); line-height:1; letter-spacing:-.04em;
-    text-shadow:0 5px 0 rgba(4,10,30,.48);
+    font-size:clamp(94px,19vh,184px); line-height:1; letter-spacing:-.04em;
+    text-shadow:0 5px 0 rgba(4,10,30,.5), 0 0 24px rgba(255,220,90,.35);
     font-variant-numeric:tabular-nums}
-  .cd-num.word{font-size:clamp(40px,8.4vh,76px); letter-spacing:.04em; color:var(--gold); text-align:center}
+  .cd-num.word{font-size:clamp(42px,8.4vh,78px); letter-spacing:.04em; color:#FFE066; text-align:center}
   .cd-num.beat{animation:cdBeat .55s var(--spring)}
   @keyframes cdBeat{0%{transform:scale(1.28); opacity:.3} 100%{transform:scale(1); opacity:1}}
   .cd-team{display:flex; align-items:center; gap:12px; font-weight:900;
     font-family:var(--font-display); letter-spacing:.02em;
-    padding:9px 24px 9px 14px; border-radius:var(--pill);
+    padding:9px 26px 9px 14px; border-radius:var(--pill);
     background:linear-gradient(180deg, color-mix(in oklab, var(--tc,var(--blue-fill)) 86%, #fff) 0%, var(--tc,var(--blue-fill)) 100%);
-    border:2.5px solid rgba(255,255,255,.8);
-    box-shadow:0 5px 0 rgba(4,10,30,.42);
+    border:3px solid #FFFFFF;
+    box-shadow:0 6px 0 rgba(4,10,30,.46), 0 12px 24px rgba(4,10,30,.36);
     font-size:clamp(20px,3vh,30px); color:#FFFFFF;
     text-shadow:0 2px 0 rgba(4,10,30,.3)}
   .cd-team[data-team="chick"]{color:#3A1F00; text-shadow:0 1px 0 rgba(255,255,255,.45)}
-  .cd-team .cd-mark{font-size:1.25em; line-height:1}
-  .cd-team .cd-mark svg,.cd-team .cd-mark .mark-img{display:block; width:1em; height:1em}
+  .cd-team .cd-mark{font-size:1.3em; line-height:1}
+  .cd-team .cd-mark svg,.cd-team .cd-mark .mark-img{display:block; width:1em; height:1em; border-radius:50%}
 
-  /* ---------- 落閘（綜藝舞台結算） ---------- */
+  /* ---------- 落閘（Version A 綜藝棚回合結算） ---------- */
   .gate{position:fixed; inset:0; z-index:75; display:none; overflow:hidden; pointer-events:none}
   .gate.on{display:block}
-  .gate-body{position:absolute; inset:0; display:grid; place-items:center;
+  .gate-body{position:absolute; inset:0; display:grid; place-items:center; padding:20px;
     color:var(--on-accent); opacity:0; transition:opacity .22s var(--ease)}
   .js .gate-body{opacity:0}
   .gate.text .gate-body{opacity:1}
@@ -97,36 +112,47 @@
   .js .gate.opening .te-card{opacity:0; transform:translateY(-12%) scale(.985);
     transition:opacity .16s var(--ease), transform .3s var(--ease)}
   .gate-hit{white-space:nowrap; position:absolute; text-align:center; font-family:var(--font-display);
-    font-weight:900; font-size:clamp(48px,9vh,96px); letter-spacing:.02em; color:var(--gold);
-    text-shadow:0 5px 0 rgba(4,10,30,.48), 0 0 32px rgba(255,210,76,.45);
+    font-weight:900; font-size:clamp(50px,9.4vh,98px); letter-spacing:.03em;
+    background:linear-gradient(180deg, #FFFDF0 0%, #FFE57F 48%, #F59E0B 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 5px 0 rgba(92,42,4,.84)) drop-shadow(0 0 28px rgba(255,214,76,.55));
     transition:opacity .26s var(--ease), transform .3s var(--ease)}
   .js .gate.settle .gate-hit{opacity:0; transform:scale(1.05)}
 
-  .te-card{display:grid; justify-items:center; gap:clamp(6px,1.2vh,12px); text-align:center;
-    padding:clamp(20px,4vh,40px) clamp(24px,4vw,56px); color:var(--on-accent);
+  .te-card{position:relative; display:grid; justify-items:center; gap:clamp(6px,1.2vh,12px); text-align:center;
+    width:min(640px, 100%);
+    padding:clamp(24px,4vh,40px) clamp(24px,4vw,52px); color:var(--on-accent);
+    border-radius:30px;
+    background:linear-gradient(180deg, rgba(38,78,168,.72) 0%, rgba(12,32,88,.88) 100%);
+    border:2px solid rgba(186,218,255,.42);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    box-shadow:0 22px 54px rgba(4,10,30,.58), inset 0 2px 0 rgba(255,255,255,.28);
     transition:opacity .3s var(--ease), transform .34s var(--ease)}
+  .te-card::before{content:""; position:absolute; inset:10px; border-radius:21px;
+    border:2px solid rgba(255,214,92,.7); pointer-events:none}
   .js .te-card{opacity:0; transform:scale(.96)}
   .gate.settle .te-card{opacity:1; transform:none}
   @keyframes teCard{from{transform:scale(.965)} to{transform:scale(1)}}
-  .te-mark{font-size:clamp(68px,11.5vh,108px); line-height:1; color:var(--on-accent);
+  .te-mark{position:relative; z-index:1; font-size:clamp(84px,14vh,134px); line-height:1; color:var(--on-accent);
     filter:drop-shadow(0 0 3px rgba(255,255,255,.65)) drop-shadow(0 10px 18px rgba(4,10,30,.5))}
-  .te-mark svg,.te-mark .mark-img{display:block; width:1em; height:1em}
-  .te-name{font-family:var(--font-display); font-weight:900; font-size:clamp(38px,7.6vh,68px);
-    letter-spacing:-.02em; line-height:1.06; color:#FFFFFF;
-    text-shadow:0 4px 0 rgba(4,10,30,.42)}
-  .te-score{font-family:var(--font-display); font-weight:900; color:var(--gold);
-    font-size:clamp(62px,12.5vh,118px); line-height:1; letter-spacing:-.04em;
-    text-shadow:0 5px 0 rgba(4,10,30,.42);
+  .te-mark svg,.te-mark .mark-img{display:block; width:1em; height:1em; object-fit:contain}
+  .te-name{position:relative; z-index:1; font-family:var(--font-display); font-weight:900;
+    font-size:clamp(34px,6.4vh,58px); letter-spacing:-.02em; line-height:1.06; color:#FFFFFF;
+    text-shadow:0 4px 0 rgba(4,10,30,.44)}
+  .te-score{position:relative; z-index:1; font-family:var(--font-display); font-weight:900; color:#FFE066;
+    font-size:clamp(60px,12vh,112px); line-height:1; letter-spacing:-.04em;
+    text-shadow:0 5px 0 rgba(4,10,30,.48), 0 0 24px rgba(255,214,76,.35);
     margin-top:clamp(2px,.4vh,4px); font-variant-numeric:tabular-nums}
   .te-score em{font-style:normal; font-size:.32em; font-weight:800;
-    color:rgba(255,255,255,.82); margin-left:10px; letter-spacing:0}
-  .te-score.zero{color:rgba(255,255,255,.54)}
-  .te-stats{display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin-top:clamp(4px,.8vh,10px)}
+    color:rgba(255,255,255,.86); margin-left:10px; letter-spacing:0}
+  .te-score.zero{color:rgba(255,255,255,.6)}
+  .te-stats{position:relative; z-index:1; display:flex; gap:10px; flex-wrap:wrap; justify-content:center;
+    margin-top:clamp(4px,.8vh,10px)}
   .stat{display:flex; align-items:center; gap:6px; padding:6px 10px 6px 14px; border-radius:999px;
-    background:rgba(255,255,255,.12); border:1.5px solid rgba(255,255,255,.24)}
-  .stat i{font-style:normal; font-size:13px; font-weight:700; letter-spacing:.02em;
-    color:rgba(255,255,255,.82)}
-  .stat b{min-width:16px; font-size:16px; font-weight:900; font-variant-numeric:tabular-nums}
+    background:rgba(8,22,64,.55); border:1.5px solid rgba(186,218,255,.32)}
+  .stat i{font-style:normal; font-size:13px; font-weight:800; letter-spacing:.02em;
+    color:rgba(226,238,255,.86)}
+  .stat b{min-width:16px; font-size:16px; font-weight:900; font-variant-numeric:tabular-nums; color:#FFE066}
   .stat button{position:relative; width:44px; height:44px; margin:-7px; min-height:0; padding:0; border:0;
     border-radius:50%; display:grid; place-items:center; font-size:17px; font-weight:800; line-height:1; color:var(--on-accent);
     background:transparent; touch-action:manipulation}
@@ -134,8 +160,11 @@
     background:rgba(255,255,255,.22)}
   .stat button:active::before{background:rgba(255,255,255,.42)}
   @media (max-height:420px){
-    .te-card{gap:4px; padding:10px 18px}
-    .te-mark{font-size:34px}
+    .readyCard{padding:12px 18px; border-radius:22px}
+    .readyCard::before{inset:6px; border-radius:16px}
+    .te-card{gap:4px; padding:12px 18px; border-radius:22px}
+    .te-card::before{inset:6px; border-radius:16px}
+    .te-mark{font-size:44px}
     .te-name{font-size:26px}
     .te-score{font-size:44px; margin-top:0}
     .te-stats{margin-top:2px; gap:6px}
@@ -144,13 +173,14 @@
     .stat b{font-size:13px; min-width:12px}
     .stat button{width:44px; height:44px; margin:-10px; font-size:14px}
     .stat button::before{inset:10px}
-    .te-next{margin-top:8px; min-height:38px; padding:0 22px; font-size:15px}
+    .te-next{margin-top:8px; min-height:40px; padding:0 22px; font-size:16px}
   }
-  .te-next{margin-top:clamp(22px,3.6vh,36px); min-height:60px; padding:0 44px;
-    display:inline-flex; align-items:center; gap:12px;
-    background:linear-gradient(180deg, var(--gold) 0%, var(--gold-mid) 100%);
-    color:var(--gold-ink); border:2px solid rgba(255,244,200,.72);
-    font-family:var(--font-display); font-size:21px; font-weight:900; letter-spacing:.04em;
-    border-radius:var(--pill);
-    box-shadow:0 6px 0 var(--gold-lip), 0 12px 24px rgba(4,10,30,.42)}
-  .te-next:active{transform:translateY(5px); box-shadow:0 1px 0 var(--gold-lip)}
+  .te-next{position:relative; z-index:1; margin-top:clamp(18px,3vh,30px);
+    min-width:250px; min-height:62px; padding:0 42px;
+    display:inline-flex; align-items:center; justify-content:center; gap:12px;
+    background:linear-gradient(180deg, #FFF099 0%, #FFD040 48%, #E59610 100%);
+    color:#422006; border:3px solid #FFF7CF;
+    font-family:var(--font-display); font-size:23px; font-weight:900; letter-spacing:.06em;
+    border-radius:22px; text-shadow:0 1px 0 rgba(255,255,255,.55);
+    box-shadow:0 7px 0 #A86406, 0 14px 28px rgba(4,10,30,.46), inset 0 2px 0 rgba(255,255,255,.78)}
+  .te-next:active{transform:translateY(4px); box-shadow:0 3px 0 #A86406}

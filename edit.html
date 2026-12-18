@@ -32,7 +32,7 @@
   }
   *{box-sizing:border-box}
   html,body{height:100%; margin:0; overflow-x:clip}
-  body{background:radial-gradient(110% 85% at 50% 10%, var(--bg-mid) 0%, var(--bg) 52%, var(--bg-deep) 100%);
+  body{background:linear-gradient(180deg, rgba(6,16,48,.52) 0%, rgba(7,16,46,.76) 100%), url("/art/ui/studio-bg.webp") center/cover fixed no-repeat, #081236;
     color:var(--ink); font-family:var(--font); font-size:17px; line-height:1.5;
     -webkit-font-smoothing:antialiased; display:flex; flex-direction:column;
     padding:22px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));
@@ -43,11 +43,13 @@
 
   /* ---------- 頂欄 ---------- */
   .top{display:flex; align-items:center; gap:14px; flex:none}
-  .back{display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
-    background:var(--fill); color:var(--ink); text-decoration:none; flex:none;
-    transition:background-color var(--dur) var(--ease)}
-  .back:hover{background:var(--fill-2)}
-  .back:active{transform:scale(.96)}
+  .back{display:grid; place-items:center; width:48px; height:48px; border-radius:50%;
+    background:linear-gradient(180deg, #56B4FF 0%, #2478E8 58%, #1655BC 100%);
+    border:3px solid #FFFFFF; color:#FFFFFF; text-decoration:none; flex:none;
+    box-shadow:0 4px 0 #0D3A8C, 0 8px 18px rgba(4,10,30,.42), inset 0 2px 0 rgba(255,255,255,.55);
+    transition:transform .14s var(--ease)}
+  .back:hover{filter:brightness(1.06)}
+  .back:active{transform:translateY(3px); box-shadow:0 1px 0 #0D3A8C}
   .back svg{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2;
     stroke-linecap:round; stroke-linejoin:round}
   .titles{display:flex; flex-direction:column; min-width:0}
@@ -68,8 +70,11 @@
   /* ---------- 品牌卡 ---------- */
   .brand{flex:none; display:grid; grid-template-columns:1fr 1fr; gap:12px}
   .field{display:flex; flex-direction:column; gap:6px; min-width:0;
-    background:var(--surface); border-radius:var(--r-lg); padding:12px 14px;
-    box-shadow:inset 0 0 0 1px var(--sep)}
+    background:linear-gradient(180deg, rgba(36,74,162,.62) 0%, rgba(12,30,84,.8) 100%);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:var(--r-lg); padding:12px 16px;
+    border:1.5px solid rgba(255,214,92,.48);
+    box-shadow:0 10px 24px rgba(4,10,30,.36), inset 0 1px 0 rgba(255,255,255,.22)}
   .field span{font-size:13px; color:var(--ink-2)}
   .field input{border:0; outline:0; background:transparent; color:var(--ink);
     font-family:var(--font); font-size:17px; font-weight:600; padding:0; min-width:0}
@@ -79,8 +84,10 @@
 
   /* ---------- 編輯卡 ---------- */
   .sheet{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;
-    background:var(--surface); border-radius:var(--r-xl);
-    box-shadow:inset 0 0 0 1px var(--sep)}
+    background:linear-gradient(180deg, rgba(36,74,162,.62) 0%, rgba(12,30,84,.82) 100%);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:var(--r-xl); border:2px solid rgba(255,214,92,.58);
+    box-shadow:0 16px 40px rgba(4,10,30,.46), inset 0 1px 0 rgba(255,255,255,.22)}
   textarea{flex:1; min-height:0; width:100%; resize:none; border:0; outline:0; background:transparent;
     color:var(--ink); font-family:var(--font); font-size:17px; line-height:1.8;
     margin:0 6px; border-radius:calc(var(--r-xl) - 6px);
