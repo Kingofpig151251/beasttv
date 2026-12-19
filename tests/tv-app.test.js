@@ -44,6 +44,13 @@ import {
   difficultyCount,
   questionDifficulty,
   tvDeckKey,
+  TV_LOCAL_CONFIG_DEFAULTS,
+  normalizeTvLocalConfig,
+  parseLocalConfigJson,
+  loadLocalConfigFromBridge,
+  localQrCardHtml,
+  MAX_TV_TEAMS,
+  TV_TEAM_IDS,
   buildPodium,
   podiumSlots,
   computeStageScale,
@@ -69,6 +76,7 @@ import {
   TvGame,
 } from "../src/tv/tv-app.ts";
 import { buildOrderedPool, getSeenCount, markSeen, resetSeen, SEEN_KEY_PREFIX } from "../src/shared/deck.ts";
+import { encodeQrMatrix, renderQrSvg, qrByteCapacity, QR_MAX_BYTES } from "../src/tv/qr.ts";
 import {
   createFakeKeydownEvent,
   createFakeTvDocument,
@@ -817,17 +825,24 @@ describe("宣告式焦點導航（明確 rows / overrides）", () => {
 /* ================= 5. 時間、字級、HTML、按鍵 ================= */
 
 describe("回合時間、字級、escape、按鍵映射", () => {
-  test("回合時間只允許 60 / 90；左右選 60/90；Enter 互換", () => {
-    assert.deepEqual([...ROUND_OPTIONS], [60, 90]);
+  test("回合時間支援 30 / 60 / 90 / 120；左右循環；Enter 循環下一個", () => {
+    assert.deepEqual([...ROUND_OPTIONS], [30, 60, 90, 120]);
     assert.equal(DEFAULT_ROUND_SECONDS, 60);
+    assert.equal(normalizeRoundSeconds(30), 30);
     assert.equal(normalizeRoundSeconds(60), 60);
     assert.equal(normalizeRoundSeconds(90), 90);
+    assert.equal(normalizeRoundSeconds(120), 120);
     assert.equal(normalizeRoundSeconds(45), 60);
-    assert.equal(normalizeRoundSeconds("90"), 60);
-    assert.equal(adjustRoundSeconds("left"), 60);
+    assert.equal(normalizeRoundSeconds("90"), 60, "只接受數字型別");
+    assert.equal(adjustRoundSeconds("left"), 30);
     assert.equal(adjustRoundSeconds("right"), 90);
+    assert.equal(adjustRoundSeconds("left", 30), 120, "左到底循環返 120");
+    assert.equal(adjustRoundSeconds("right", 120), 30, "右到底循環返 30");
+    assert.equal(adjustRoundSeconds("right", 90), 120);
     assert.equal(toggleRoundSeconds(60), 90);
-    assert.equal(toggleRoundSeconds(90), 60);
+    assert.equal(toggleRoundSeconds(90), 120);
+    assert.equal(toggleRoundSeconds(120), 30);
+    assert.equal(toggleRoundSeconds(30), 60);
   });
 
   test("questionSizeClass 隨字數縮小字級", () => {
@@ -1081,6 +1096,273 @@ describe("TvGame 遊戲核心", () => {
     assert.equal(game.judge("ok"), true);
     assert.equal(game.currentQuestion.text, "唯一");
     assert.equal(game.currentTeam.score, 1);
+  });
+
+  test("本機設定選項：3 隊輪轉、每隊回合數、犯規扣分與跳過上限", () => {
+    const key = "tv-test-local-options";
+    resetSeen(key);
+    const bank = makeBank({ id: "options-bank", deckKey: key, questions: Array.from({ length: 8 }, (_, i) => ({ id: `q${i}`, text: `題${i}` })) });
+    const game = new TvGame(bank, 30, () => 0, {
+      rounds: 2, teamCount: 3, teamNames: ["甲隊", "乙隊", "丙隊"], skipLimit: 1, foulPenalty: 2,
+    });
+    assert.equal(game.roundSeconds, 30);
+    assert.equal(game.totalTurns, 6);
+    assert.equal(game.roundsPerTeam, 2);
+    assert.equal(game.teamCount, 3);
+    assert.equal(game.skipLimit, 1);
+    assert.equal(game.foulPenalty, 2);
+    assert.deepEqual(game.teams.map((team) => [team.id, team.name]), [["A", "甲隊"], ["B", "乙隊"], ["C", "丙隊"]]);
+    assert.equal(tvTeamSprite("C", "correct"), "/art/team/fox-correct.webp");
+    game.skipReady();
+    assert.equal(game.judge("skip"), true, "第 1 次跳過容許");
+    assert.equal(game.judge("skip"), false, "skipLimit=1：第 2 次跳過被拒");
+    assert.equal(game.currentTeam.skip, 1);
+    assert.equal(game.judge("foul"), true);
+    assert.equal(game.currentTeam.score, -2, "foulPenalty=2 扣 2 分");
+    assert.equal(game.teams[0].score, -2);
+    const order = [];
+    for (let turn = 0; turn < game.totalTurns; turn += 1) {
+      order.push(game.currentTeam.id);
+      if (game.phase === "ready") game.skipReady();
+      assert.equal(game.phase, "playing");
+      game.tick(30000);
+      assert.equal(game.phase, "turnEnd");
+      const result = game.advanceTurn();
+      if (turn < game.totalTurns - 1) assert.equal(result, "next");
+      else assert.equal(result, "finished");
+    }
+    assert.deepEqual(order, ["A", "B", "C", "A", "B", "C"]);
+    resetSeen(key);
+  });
+
+  test("本機設定選項非法值安全 fallback：維持 2 隊 4 回合預設", () => {
+    const key = "tv-test-local-options-bad";
+    resetSeen(key);
+    const game = new TvGame(makeBank({ deckKey: key }), 999, () => 0, {
+      rounds: 99, teamCount: 99, teamNames: ["", 7, null], skipLimit: -3, foulPenalty: -4,
+    });
+    assert.equal(game.roundSeconds, 60);
+    assert.equal(game.teamCount, 3);
+    assert.equal(game.totalTurns, 15);
+    assert.deepEqual(game.teams.map((team) => team.name), ["兔兔隊", "棕熊隊", "狐狸隊"]);
+    assert.equal(game.skipLimit, 0, "負數 skipLimit 當 0（不限）");
+    assert.equal(game.foulPenalty, 4);
+    game.skipReady();
+    let skips = 0;
+    for (let i = 0; i < 6; i += 1) if (game.judge("skip")) skips += 1;
+    assert.equal(skips, 6, "skipLimit=0 不限次數");
+    resetSeen(key);
+  });
+});
+
+/* ================= 6b. QR code 生成器（零依賴純本地） ================= */
+
+describe("QR code SVG 生成器（Byte mode / EC M / 零依賴）", () => {
+  const controlUrl = "http://192.168.151.102:8787/control";
+
+  test("有效 SVG、無外鏈，不同 URL 產生不同矩陣、同一 URL 穩定", () => {
+    const svg = renderQrSvg(controlUrl, { title: "手機掃碼設定" });
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" /);
+    assert.match(svg, /viewBox="0 0 \d+ \d+"/);
+    assert.match(svg, /role="img"/);
+    assert.match(svg, /aria-label="手機掃碼設定"/);
+    assert.match(svg, /<rect [^>]*fill="#FFFFFF"/);
+    assert.match(svg, /<path d="M[^"]+" fill="#0B1020"\/>/);
+    assert.ok(svg.endsWith("</svg>"));
+    assert.equal(/<script|src=|href=|url\(|data:image/i.test(svg), false, "唔可以有任何外鏈／腳本／光柵圖");
+
+    const matrixA = encodeQrMatrix(controlUrl);
+    const matrixB = encodeQrMatrix(`${controlUrl}?room=1`);
+    assert.ok(matrixA.version >= 1 && matrixA.version <= 10);
+    assert.equal(matrixA.size, matrixA.version * 4 + 17);
+    assert.equal(matrixA.modules.length, matrixA.size);
+    assert.ok(matrixA.modules.every((row) => row.length === matrixA.size && row.every((cell) => typeof cell === "boolean")));
+    assert.equal(matrixA.ecLevel, "M");
+    assert.equal(matrixA.text, controlUrl);
+    assert.notDeepEqual(matrixB.modules, matrixA.modules, "不同 URL 矩陣不同");
+    assert.deepEqual(encodeQrMatrix(controlUrl).modules, matrixA.modules, "同一 URL 結果穩定");
+    assert.equal(qrByteCapacity(1), 14);
+    assert.equal(qrByteCapacity(10), 213);
+    assert.equal(QR_MAX_BYTES, 213);
+    assert.equal(qrByteCapacity(99), 0);
+  });
+
+  test("定位圖案、timing 正確；空字串安全；Unicode；超長拋 RangeError", () => {
+    const matrix = encodeQrMatrix(controlUrl);
+    const { modules, size } = matrix;
+    for (const [oy, ox] of [[0, 0], [0, size - 7], [size - 7, 0]]) {
+      assert.equal(modules[oy][ox], true, "finder 外框角");
+      assert.equal(modules[oy + 6][ox + 6], true);
+      assert.equal(modules[oy + 1][ox + 1], false, "finder 白邊");
+      assert.equal(modules[oy + 3][ox + 3], true, "finder 中心 3×3 深色");
+    }
+    for (let x = 8; x < size - 8; x += 1) assert.equal(modules[6][x], x % 2 === 0, `timing col ${x}`);
+    for (let y = 8; y < size - 8; y += 1) assert.equal(modules[y][6], y % 2 === 0, `timing row ${y}`);
+    assert.equal(encodeQrMatrix("A").version, 1);
+    assert.ok(encodeQrMatrix("x".repeat(200)).version <= 10);
+    assert.ok(encodeQrMatrix("百獸台 🎉").version >= 1, "UTF-8 Byte mode");
+    assert.equal(encodeQrMatrix("百獸台 🎉").text, "百獸台 🎉");
+
+    const empty = encodeQrMatrix("");
+    assert.equal(empty.version, 1);
+    assert.equal(empty.size, 21);
+    assert.equal(empty.text, "");
+    const emptySvg = renderQrSvg("");
+    assert.ok(emptySvg.startsWith("<svg ") && emptySvg.endsWith("</svg>"));
+    assert.ok(emptySvg.includes("<path "));
+    assert.match(emptySvg, /viewBox="0 0 29 29"/);
+    assert.equal(encodeQrMatrix(null).text, "", "非字串安全正規化");
+    assert.equal(encodeQrMatrix(undefined).text, "");
+
+    assert.throws(() => encodeQrMatrix("x".repeat(QR_MAX_BYTES + 1)), RangeError);
+    assert.throws(() => renderQrSvg("x".repeat(QR_MAX_BYTES + 1)), RangeError);
+    const tiny = encodeQrMatrix("A");
+    assert.match(renderQrSvg("A", { quietZone: 2 }), new RegExp(`viewBox="0 0 ${tiny.size + 4} ${tiny.size + 4}"`));
+    assert.match(renderQrSvg("A", { className: "my-qr", title: 'A "B" <C>' }), /class="my-qr"/);
+    assert.match(renderQrSvg("A", { title: 'A "B" <C>' }), /aria-label="A &quot;B&quot; &lt;C&gt;"/);
+    assert.match(renderQrSvg("A", { quietZone: Number.NaN }), /viewBox="0 0 29 29"/, "非法 quietZone 用預設 4");
+  });
+});
+
+/* ================= 6c. 純本地設定（BeastTvLocal bridge） ================= */
+
+describe("純本地設定：正規化、壞 JSON 降級與 QR 卡 HTML", () => {
+  test("預設值、clone 隔離、完整與 partial 合併", () => {
+    assert.deepEqual(TV_LOCAL_CONFIG_DEFAULTS, {
+      soundOn: true,
+      bankId: "",
+      difficulty: "all",
+      turnSeconds: 60,
+      rounds: 2,
+      skipLimit: 0,
+      foulPenalty: 1,
+      teamCount: 2,
+      teamNames: ["兔兔隊", "棕熊隊"],
+    });
+    assert.equal(MAX_TV_TEAMS, 3);
+    assert.deepEqual([...TV_TEAM_IDS], ["A", "B", "C"]);
+    const next = normalizeTvLocalConfig({
+      soundOn: false, bankId: "  animals ", difficulty: "hard", turnSeconds: 120,
+      rounds: 3, skipLimit: 2, foulPenalty: 2, teamCount: 3, teamNames: ["甲隊", "乙隊", "丙隊"],
+    });
+    assert.equal(next.soundOn, false);
+    assert.equal(next.bankId, "animals");
+    assert.equal(next.difficulty, "hard");
+    assert.equal(next.turnSeconds, 120);
+    assert.equal(next.rounds, 3);
+    assert.equal(next.skipLimit, 2);
+    assert.equal(next.foulPenalty, 2);
+    assert.equal(next.teamCount, 3);
+    assert.deepEqual(next.teamNames, ["甲隊", "乙隊", "丙隊"]);
+    assert.deepEqual(TV_LOCAL_CONFIG_DEFAULTS.teamNames, ["兔兔隊", "棕熊隊"], "唔修改預設常數");
+    const partial = normalizeTvLocalConfig({ difficulty: "easy" }, next);
+    assert.equal(partial.difficulty, "easy");
+    assert.equal(partial.turnSeconds, 120);
+    assert.equal(partial.teamCount, 3);
+    assert.deepEqual(partial.teamNames, ["甲隊", "乙隊", "丙隊"]);
+    const capped = normalizeTvLocalConfig({ teamCount: 9, teamNames: ["一", "二", "三", "四"] });
+    assert.equal(capped.teamCount, 3);
+    assert.deepEqual(capped.teamNames, ["一", "二", "三"]);
+  });
+
+  test("壞值安全 fallback／clamp；foulPenalty 接受布林或數字", () => {
+    const bad = normalizeTvLocalConfig({
+      soundOn: "yes", bankId: 123, difficulty: "impossible", turnSeconds: 45,
+      rounds: 99, skipLimit: -5, foulPenalty: -2, teamCount: 1,
+      teamNames: ["", "   ", 42],
+    });
+    assert.equal(bad.soundOn, true);
+    assert.equal(bad.bankId, "");
+    assert.equal(bad.difficulty, "all");
+    assert.equal(bad.turnSeconds, 60);
+    assert.equal(bad.rounds, 5);
+    assert.equal(bad.skipLimit, 0);
+    assert.equal(bad.foulPenalty, 2, "負數視為扣分幅度");
+    assert.equal(bad.teamCount, 2);
+    assert.deepEqual(bad.teamNames, ["兔兔隊", "棕熊隊"]);
+    assert.equal(normalizeTvLocalConfig({ foulPenalty: false }).foulPenalty, 0);
+    assert.equal(normalizeTvLocalConfig({ foulPenalty: true }).foulPenalty, 1);
+    assert.equal(normalizeTvLocalConfig({ foulPenalty: 99 }).foulPenalty, 5);
+    assert.equal(normalizeTvLocalConfig({ rounds: 0 }).rounds, 1);
+    assert.equal(normalizeTvLocalConfig({ skipLimit: 99 }).skipLimit, 20);
+    assert.equal(normalizeTvLocalConfig({ teamCount: 2 }).teamCount, 2);
+    assert.equal(normalizeTvLocalConfig({ turnSeconds: 30 }).turnSeconds, 30);
+    assert.equal(normalizeTvLocalConfig({ turnSeconds: "90" }).turnSeconds, 90, "JSON 數字字串都接受");
+    assert.equal(normalizeTvLocalConfig({ turnSeconds: "abc" }).turnSeconds, 60, "非數字保留預設");
+    assert.equal(normalizeTvLocalConfig({ difficulty: "medium" }).difficulty, "medium");
+    assert.equal(normalizeTvLocalConfig({ difficulty: "easy" }).difficulty, "easy");
+    assert.deepEqual(normalizeTvLocalConfig(null), TV_LOCAL_CONFIG_DEFAULTS);
+    assert.deepEqual(normalizeTvLocalConfig("not-an-object", TV_LOCAL_CONFIG_DEFAULTS), TV_LOCAL_CONFIG_DEFAULTS);
+    const names = normalizeTvLocalConfig({ teamNames: ["  超長隊伍名稱超長隊伍名稱超長隊伍名稱  ", "乙隊", "丙隊", "多餘"] });
+    assert.equal(names.teamNames[0].length, 12);
+    assert.deepEqual(names.teamNames, ["超長隊伍名稱超長隊伍名稱", "乙隊"], "長度跟 teamCount=2");
+    const third = normalizeTvLocalConfig({ teamCount: 3 });
+    assert.deepEqual(third.teamNames, ["兔兔隊", "棕熊隊", "狐狸隊"], "第 3 隊預設狐狸隊");
+  });
+
+  test("parseLocalConfigJson：壞 JSON／空白／非物件安全回 null", () => {
+    assert.equal(parseLocalConfigJson("{bad json"), null);
+    assert.equal(parseLocalConfigJson(""), null);
+    assert.equal(parseLocalConfigJson("   "), null);
+    assert.equal(parseLocalConfigJson(null), null);
+    assert.equal(parseLocalConfigJson(undefined), null);
+    assert.equal(parseLocalConfigJson(123), null);
+    assert.equal(parseLocalConfigJson("null"), null);
+    assert.equal(parseLocalConfigJson("[1,2,3]"), null);
+    assert.equal(parseLocalConfigJson("42"), null);
+    assert.equal(parseLocalConfigJson('"text"'), null);
+    assert.deepEqual(parseLocalConfigJson('{"soundOn":false,"turnSeconds":90}'), { soundOn: false, turnSeconds: 90 });
+  });
+
+  test("loadLocalConfigFromBridge：有 bridge 讀設定；壞 JSON／拋錯／無 bridge 用合理預設", () => {
+    const win = {
+      BeastTvLocal: {
+        getControlUrl: () => "http://x/control",
+        getConfigJson: () => JSON.stringify({ soundOn: false, difficulty: "medium", turnSeconds: 120 }),
+      },
+    };
+    const loaded = loadLocalConfigFromBridge(win, true);
+    assert.equal(loaded.soundOn, false);
+    assert.equal(loaded.difficulty, "medium");
+    assert.equal(loaded.turnSeconds, 120);
+    assert.equal(loaded.rounds, 2, "未提供欄位用預設");
+    const noSound = loadLocalConfigFromBridge(
+      { BeastTvLocal: { getControlUrl: () => "", getConfigJson: () => '{"difficulty":"hard"}' } },
+      false,
+    );
+    assert.equal(noSound.soundOn, false, "JSON 冇 soundOn 時沿用 localStorage 偏好");
+    assert.equal(noSound.difficulty, "hard");
+    for (const bridge of [
+      { getConfigJson: () => "{broken" },
+      { getConfigJson: () => { throw new Error("boom"); } },
+      { getConfigJson: () => "[1,2]" },
+      { getConfigJson: () => "null" },
+      { getConfigJson: () => "" },
+      {},
+    ]) {
+      assert.deepEqual(loadLocalConfigFromBridge({ BeastTvLocal: bridge }, true), TV_LOCAL_CONFIG_DEFAULTS);
+    }
+    assert.deepEqual(loadLocalConfigFromBridge({}, true), TV_LOCAL_CONFIG_DEFAULTS);
+    const throwing = {};
+    Object.defineProperty(throwing, "BeastTvLocal", { get() { throw new Error("no access"); } });
+    assert.deepEqual(loadLocalConfigFromBridge(throwing, true), TV_LOCAL_CONFIG_DEFAULTS);
+  });
+
+  test("localQrCardHtml：有 URL 先有卡；空／過長 URL 安全處理", () => {
+    const html = localQrCardHtml("  http://192.168.151.102:8787/control  ");
+    assert.match(html, /class="local-qr-card"/);
+    assert.match(html, /手機掃碼設定/);
+    assert.match(html, /<svg [^>]*class="local-qr-svg"/);
+    assert.match(html, /http:\/\/192\.168\.151\.102:8787\/control/);
+    assert.equal(/data-focus-id/.test(html), false, "QR 卡唔加入遙控焦點");
+    assert.equal(localQrCardHtml("   "), "");
+    assert.equal(localQrCardHtml(""), "");
+    assert.equal(localQrCardHtml(null), "");
+    const huge = localQrCardHtml("x".repeat(300));
+    assert.equal(huge.includes("local-qr-url"), true, "超長 URL 唔畫 QR 但保留文字");
+    assert.equal(huge.includes("<svg"), false);
+    const escaped = localQrCardHtml('http://x/"<&');
+    assert.equal(escaped.includes('"<&'), false, "URL 有 HTML escape");
   });
 });
 
@@ -1357,18 +1639,29 @@ describe("bootTvApp DOM 互動", () => {
       pressKey(env.doc, "ArrowDown");
       assert.equal(focusedId(env.doc), "tv-bank-time");
       assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      assert.deepEqual(
+        env.doc.querySelectorAll("[data-time]").map((pip) => pip.getAttribute("data-time")),
+        ["30", "60", "90", "120"],
+        "時間掣顯示四個選項",
+      );
       pressKey(env.doc, "ArrowRight");
       assert.equal(env.doc.getElementById("tv-time-value").textContent, "90");
       assert.match(env.doc.querySelector('[data-focus-id="tv-bank-time"]').getAttribute("aria-label"), /90 秒/);
       pressKey(env.doc, "ArrowLeft");
       assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
       pressKey(env.doc, "ArrowLeft");
-      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "30");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "120", "左邊到底循環到 120");
       pressKey(env.doc, "ArrowRight");
-      assert.equal(env.doc.getElementById("tv-time-value").textContent, "90");
-      pressKey(env.doc, "Enter");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "30");
+      pressKey(env.doc, "ArrowRight");
       assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      pressKey(env.doc, "Enter");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "90", "Enter 循環到下一個");
       assert.equal(focusedId(env.doc), "tv-bank-time");
+      pressKey(env.doc, "ArrowLeft");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60", "還原 60 秒再繼續流程");
       pressKey(env.doc, "ArrowUp");
       assert.equal(focusedId(env.doc), "tv-bank-difficulty");
       pressKey(env.doc, "ArrowUp");
@@ -1760,6 +2053,235 @@ describe("bootTvApp DOM 互動", () => {
       assert.equal(stage.dataset.screen, "home");
       assert.equal(focusedId(env.doc), "tv-home-start");
       assert.equal(env.win._intervals.size, 0);
+    } finally {
+      globalThis.fetch = originalFetch;
+      env.restore();
+    }
+  });
+
+  test("網頁版（冇 BeastTvLocal）唔顯示 QR 卡；bridge 壞 JSON／方法拋錯都安全降級", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+    const env = setupTvDom();
+    try {
+      env.win.BeastTvLocal = {
+        getControlUrl: () => "   ",
+        getConfigJson: () => "{bad json",
+      };
+      bootTvApp(env.doc, env.win);
+      assert.equal(env.doc.querySelector(".local-qr-card"), null);
+      assert.equal(env.doc.querySelector(".home-screen").classList.contains("has-local-qr"), false);
+      assert.equal(
+        env.doc.querySelector('[data-focus-id="tv-home-sound"]').getAttribute("aria-pressed"),
+        "true",
+        "壞 JSON 安全降級：預設音效開",
+      );
+      assert.deepEqual(env.doc.querySelectorAll(".home-team-chip").map((el) => el.textContent), ["兔兔隊", "棕熊隊"]);
+      assert.equal(typeof env.win.__onBeastTvConfigUpdate, "function", "有安裝 __onBeastTvConfigUpdate");
+
+      pressKey(env.doc, "Enter");
+      await flushAsync();
+      await flushAsync();
+      assert.equal(env.doc.getElementById("tv-stage").dataset.screen, "banks");
+      assert.equal(env.doc.querySelector(".local-qr-card"), null, "空白 control URL 唔顯示 QR 卡");
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "全部");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+
+      // bridge 每個方法都拋錯：安全 no-op／唔 crash
+      env.win.BeastTvLocal = {
+        getControlUrl: () => { throw new Error("down"); },
+        getConfigJson: () => { throw new Error("down"); },
+        saveConfigJson: () => { throw new Error("readonly"); },
+      };
+      env.win.__onBeastTvConfigUpdate({ difficulty: "medium" });
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "中等");
+      env.win.__onBeastTvConfigUpdate(null);
+      env.win.__onBeastTvConfigUpdate("bad");
+      env.win.__onBeastTvConfigUpdate({ soundOn: "no", turnSeconds: 999 });
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "中等", "壞 payload 唔影響現有設定");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "60");
+      pressKey(env.doc, "Escape"); // banks → home
+      assert.equal(env.doc.getElementById("tv-stage").dataset.screen, "home");
+      assert.equal(env.doc.querySelector(".local-qr-card"), null, "getControlUrl 拋錯時唔顯示 QR 卡");
+      // 改當地設定時 saveConfigJson 拋錯都唔影響操作
+      const homeSound = env.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      homeSound.click();
+      assert.equal(homeSound.getAttribute("aria-pressed"), "false");
+    } finally {
+      globalThis.fetch = originalFetch;
+      env.restore();
+    }
+  });
+
+  test("有 BeastTvLocal：home／banks 顯示 QR 卡；開機設定、音效即時、遊戲中設定 pending 至非遊戲畫面", async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = async () => ({ ok: false, status: 503, json: async () => ({}) });
+    const env = setupTvDom();
+    const controlUrl = "http://192.168.151.102:8787/control";
+    const saved = [];
+    env.win.BeastTvLocal = {
+      getControlUrl: () => controlUrl,
+      getConfigJson: () => JSON.stringify({
+        soundOn: false, bankId: "animals", difficulty: "hard", turnSeconds: 120,
+        rounds: 3, skipLimit: 2, foulPenalty: 2, teamCount: 2, teamNames: ["甲隊", "乙隊"],
+      }),
+      saveConfigJson: (json) => {
+        saved.push(JSON.parse(json));
+        return true;
+      },
+    };
+    try {
+      bootTvApp(env.doc, env.win);
+      const stage = env.doc.getElementById("tv-stage");
+
+      // --- 首頁：QR 卡 + 開機設定 ---
+      const homeCard = env.doc.querySelector(".local-qr-card");
+      assert.ok(homeCard, "首頁顯示 QR 卡");
+      assert.match(homeCard.querySelector(".local-qr-title").textContent, /手機掃碼設定/);
+      assert.equal(homeCard.querySelector(".local-qr-svg").tagName, "SVG");
+      assert.equal(env.doc.querySelector(".local-qr-url").textContent, controlUrl);
+      assert.equal(env.doc.querySelectorAll(".local-qr-card [data-focus-id]").length, 0, "QR 卡唔可以成為焦點");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+      pressKey(env.doc, "ArrowDown");
+      assert.equal(focusedId(env.doc), "tv-home-sound", "QR 卡唔會插入焦點次序");
+      const soundButton = env.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      assert.equal(soundButton.getAttribute("aria-pressed"), "false", "開機 config soundOn:false 已套用");
+      assert.equal(soundButton.querySelector("svg").getAttribute("data-icon"), "mute");
+      assert.equal(env.win.localStorage.getItem("beasttv.tv.sound"), "0");
+      assert.deepEqual(env.doc.querySelectorAll(".home-team-chip").map((el) => el.textContent), ["甲隊", "乙隊"]);
+      assert.equal(saved.length, 0, "開機讀 config 唔會回寫");
+
+      // 手機即時更新 soundOn：首頁立即重繪音效掣
+      env.win.__onBeastTvConfigUpdate({ soundOn: true });
+      assert.equal(soundButton.getAttribute("aria-pressed"), "true");
+      assert.equal(soundButton.querySelector("svg").getAttribute("data-icon"), "volume");
+      assert.equal(env.win.localStorage.getItem("beasttv.tv.sound"), "1");
+      assert.equal(saved.length, 0);
+
+      // --- 題庫畫面：QR 卡、config 套用、bankId 聚焦 ---
+      pressKey(env.doc, "ArrowUp");
+      assert.equal(focusedId(env.doc), "tv-home-start");
+      pressKey(env.doc, "Enter");
+      await flushAsync();
+      await flushAsync();
+      assert.equal(stage.dataset.screen, "banks");
+      assert.ok(env.doc.querySelector(".banks-screen .local-qr-card"), "題庫畫面都顯示 QR 卡");
+      assert.equal(env.doc.querySelector(".local-qr-url").textContent, controlUrl);
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "困難");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "120");
+      assert.equal(env.doc.querySelector('[data-time="120"]').classList.contains("is-on"), true);
+      assert.equal(focusedId(env.doc), "tv-bank-1", "bankId=animals 自動聚焦第 2 張卡");
+      assert.equal(env.doc.querySelector(".bank-card.is-selected").getAttribute("data-bank-id"), "animals");
+      let rules = env.doc.querySelector(".bank-rules").textContent;
+      assert.match(rules, /2 隊對戰：甲隊 vs 乙隊/);
+      assert.match(rules, /每隊 3 回合 · 共 6 回合/);
+      assert.match(rules, /犯規 −2/);
+      assert.match(rules, /每回合上限 2 次/);
+      assert.equal(env.doc.querySelectorAll(".local-qr-card [data-focus-id]").length, 0);
+
+      // 非遊戲進行中：手機更新即時套用並更新畫面
+      env.win.__onBeastTvConfigUpdate({
+        difficulty: "easy", turnSeconds: 30, rounds: 1, skipLimit: 0, foulPenalty: 1,
+        teamCount: 2, teamNames: ["丙隊", "丁隊"],
+      });
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "簡單");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "30");
+      rules = env.doc.querySelector(".bank-rules").textContent;
+      assert.match(rules, /丙隊 vs 丁隊/);
+      assert.match(rules, /每隊 1 回合 · 共 2 回合/);
+      assert.match(rules, /犯規 −1/);
+      assert.equal(/每回合上限/.test(rules), false);
+      assert.equal(focusedId(env.doc), "tv-bank-1", "非 bankId 更新保留原本焦點");
+      assert.equal(env.doc.querySelector(".bank-card.is-selected").getAttribute("data-bank-id"), "animals");
+      assert.equal(saved.length, 0, "手機推送唔回寫");
+
+      // --- 開始遊戲：套用 easy / 30 秒 / 每隊 1 回合 / 丙隊丁隊 ---
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "game");
+      assert.equal(stage.dataset.phase, "ready");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /丙隊/);
+      assert.match(env.doc.querySelector(".ready-round").textContent, /第 1 \/ 2 回合/);
+      assert.equal(env.doc.getElementById("tv-timer-value").textContent, "30");
+      assert.equal(env.doc.querySelector(".local-qr-card"), null, "遊戲中唔顯示 QR 卡");
+      assert.equal(saved.length, 1, "TV 遙控揀題庫開始遊戲 → 回寫 bankId");
+      assert.equal(saved[0].bankId, "animals");
+      assert.equal(saved[0].difficulty, "easy");
+      assert.equal(saved[0].turnSeconds, 30);
+
+      // 遊戲進行中：soundOn 即時，其餘存 pending，唔干擾現局
+      env.win.__onBeastTvConfigUpdate({
+        soundOn: false, difficulty: "hard", turnSeconds: 90, bankId: "sports",
+        rounds: 4, skipLimit: 3, foulPenalty: 3, teamCount: 2, teamNames: ["X 隊", "Y 隊"],
+      });
+      assert.equal(env.win.localStorage.getItem("beasttv.tv.sound"), "0", "遊戲中 soundOn 即時套用");
+      assert.equal(env.doc.getElementById("tv-timer-value").textContent, "30", "現局回合時間保持 30 秒");
+      assert.match(env.doc.querySelector(".ready-round").textContent, /第 1 \/ 2 回合/, "現局回合數不變");
+      assert.match(env.doc.querySelector(".ready-team").textContent, /丙隊/, "現局隊名不變");
+      assert.equal(saved.length, 1, "遊戲中手機推送唔回寫");
+      // 遊戲中嘅判定仍然只靠遙控器（OK＝正確），唔受 pending 設定影響
+      pressKey(env.doc, "Enter"); // ready → playing
+      assert.equal(stage.dataset.phase, "playing");
+      const wordBeforeJudge = env.doc.getElementById("tv-question-word").textContent;
+      pressKey(env.doc, "Enter"); // OK＝正確
+      assert.equal(env.doc.getElementById("tv-flash").className.includes("flash-correct"), true);
+      assert.notEqual(env.doc.getElementById("tv-question-word").textContent, wordBeforeJudge);
+
+      // 離開遊戲（暫停 → 結束本局）→ 到 result（非遊戲畫面）套用 pending
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.phase, "paused");
+      pressKey(env.doc, "ArrowDown");
+      assert.equal(focusedId(env.doc), "tv-pause-quit");
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "result");
+      assert.equal(env.doc.querySelector(".local-qr-card"), null);
+
+      // 再玩一局 → banks：畫面反映已套用嘅 pending 設定
+      pressKey(env.doc, "Enter");
+      assert.equal(stage.dataset.screen, "banks");
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "困難");
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "90");
+      rules = env.doc.querySelector(".bank-rules").textContent;
+      assert.match(rules, /X 隊 vs Y 隊/);
+      assert.match(rules, /每隊 4 回合 · 共 8 回合/);
+      assert.match(rules, /犯規 −3/);
+      assert.match(rules, /每回合上限 3 次/);
+      assert.equal(env.doc.querySelector(".bank-card.is-selected").getAttribute("data-bank-id"), "sports");
+      assert.equal(focusedId(env.doc), "tv-bank-4", "pending bankId=sports 聚焦第 5 張卡");
+      assert.equal(saved.length, 1, "套用 pending 都唔回寫");
+
+      // TV 遙控改設定 → saveConfigJson 回寫本地設定
+      pressKey(env.doc, "ArrowRight"); // bank4 → bank5
+      pressKey(env.doc, "ArrowRight"); // bank5 → 難度掣（右欄 override）
+      assert.equal(focusedId(env.doc), "tv-bank-difficulty");
+      pressKey(env.doc, "ArrowRight"); // 困難 → 全部
+      assert.equal(env.doc.getElementById("tv-difficulty-value").textContent, "全部");
+      assert.equal(saved.length, 2);
+      assert.deepEqual(saved[1], {
+        soundOn: false, bankId: "sports", difficulty: "all", turnSeconds: 90,
+        rounds: 4, skipLimit: 3, foulPenalty: 3, teamCount: 2, teamNames: ["X 隊", "Y 隊"],
+      });
+      pressKey(env.doc, "ArrowDown"); // 難度 → 時間
+      assert.equal(focusedId(env.doc), "tv-bank-time");
+      pressKey(env.doc, "ArrowRight"); // 90 → 120
+      assert.equal(env.doc.getElementById("tv-time-value").textContent, "120");
+      assert.equal(saved.length, 3);
+      assert.equal(saved[2].turnSeconds, 120);
+      assert.equal(saved[2].difficulty, "all");
+
+      // 返回首頁：隊名、音效掣反映最新設定；點音效掣再回寫
+      pressKey(env.doc, "Escape");
+      assert.equal(stage.dataset.screen, "home");
+      assert.deepEqual(env.doc.querySelectorAll(".home-team-chip").map((el) => el.textContent), ["X 隊", "Y 隊"]);
+      assert.ok(env.doc.querySelector(".home-screen .local-qr-card"));
+      const homeSound = env.doc.querySelector('[data-focus-id="tv-home-sound"]');
+      assert.equal(homeSound.getAttribute("aria-pressed"), "false");
+      homeSound.click();
+      assert.equal(homeSound.getAttribute("aria-pressed"), "true");
+      assert.equal(saved.length, 4);
+      assert.equal(saved[3].soundOn, true);
+      assert.equal(saved[3].difficulty, "all");
+      assert.equal(saved[3].turnSeconds, 120);
+      assert.equal(env.doc.querySelector(".home-screen").classList.contains("has-local-qr"), true);
     } finally {
       globalThis.fetch = originalFetch;
       env.restore();

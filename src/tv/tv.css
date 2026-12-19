@@ -92,6 +92,7 @@ img{user-select:none;-webkit-user-drag:none}
 /* ---------- 團隊色 ---------- */
 .team-a{--tc:#F472B6;--tc-rgb:244,114,182;--tc-soft:rgba(244,114,182,.34)}
 .team-b{--tc:#E0A15A;--tc-rgb:224,161,90;--tc-soft:rgba(224,161,90,.34)}
+.team-c{--tc:#7C5CFF;--tc-rgb:124,92,255;--tc-soft:rgba(124,92,255,.34)}
 
 /* ---------- 共用圓珠鍵（玻璃球／藍色返回球） ---------- */
 .orb-btn{
@@ -253,6 +254,55 @@ kbd{
   from{opacity:0;transform:translateY(26px) scale(.94)}
   to{opacity:1;transform:none}
 }
+
+/* =========================================================
+   手機掃碼設定卡（只在 window.BeastTvLocal.getControlUrl() 有值時出現）
+   ========================================================= */
+.local-qr-card{
+  position:absolute;
+  z-index:7;
+  width:236px;
+  padding:12px 12px 10px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:8px;
+  border-radius:22px;
+  border:2px solid rgba(255,210,76,.55);
+  background:linear-gradient(165deg,rgba(16,38,92,.94) 0%,rgba(5,14,40,.96) 100%);
+  box-shadow:0 16px 36px rgba(4,10,30,.5),inset 0 1px 0 rgba(255,255,255,.16);
+  pointer-events:none;
+  text-align:center;
+}
+.home-screen .local-qr-card{left:0;bottom:40px}
+.banks-screen .local-qr-card{right:0;top:50%;transform:translateY(-50%)}
+.local-qr-title{
+  font-family:var(--font-display);
+  font-size:23px;
+  font-weight:900;
+  letter-spacing:.04em;
+  line-height:1.2;
+  color:var(--gold-pale,#FFE9A8);
+  text-shadow:0 2px 0 rgba(4,10,30,.4);
+}
+.local-qr-code{
+  width:100%;
+  padding:7px;
+  border-radius:14px;
+  background:#fff;
+  box-shadow:0 4px 0 rgba(4,10,30,.35);
+}
+.local-qr-svg{display:block;width:100%;height:auto}
+.local-qr-url{
+  max-width:100%;
+  font-size:16px;
+  font-weight:700;
+  line-height:1.35;
+  color:#E7F0FF;
+  word-break:break-all;
+  overflow-wrap:anywhere;
+}
+.banks-screen.has-local-qr .banks-layout{margin-right:268px}
 
 /* =========================================================
    首頁
@@ -595,6 +645,7 @@ kbd{
   white-space:nowrap;
 }
 .bank-card.is-empty{opacity:.5}
+.bank-card.is-selected:not(:focus){border-color:rgba(255,210,76,.78);box-shadow:0 0 0 3px rgba(255,210,76,.22),0 12px 24px rgba(4,10,30,.35)}
 .bank-card:focus{
   outline:5px solid #FFE066;
   outline-offset:-1px;
@@ -680,6 +731,7 @@ kbd{
 .option-unit{font-size:34px;font-weight:900;color:#F5F8FF;align-self:flex-end;padding-bottom:8px}
 .option-arrow{font-size:54px;font-weight:900;line-height:1;color:rgba(255,255,255,.75)}
 .opt-pips{display:flex;gap:8px;justify-content:center}
+.opt-pips.time-pips .opt-pip{font-size:18px;padding:5px 2px}
 .opt-pip{
   flex:1;
   padding:5px 4px;
