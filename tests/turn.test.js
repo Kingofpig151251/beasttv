@@ -12,7 +12,7 @@ import vm from "node:vm";
 
 import { compileApp, injectedGlobals } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.ts");
+const APP_JS = resolve(HERE, "..", "src/main.ts");
 const noop = () => {};
 
 const makeEl = (o = {}) =>

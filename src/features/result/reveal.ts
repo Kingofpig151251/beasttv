@@ -23,7 +23,7 @@ import {
   prefersReducedMotion,
   type ConfettiController,
   type ConfettiOptions,
-} from "./confetti.ts";
+} from "../../shared/confetti.ts";
 
 export type RevealAct = 1 | 2 | 3 | 4 | 5;
 export type RevealLang = "zh" | "en";

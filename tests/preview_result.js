@@ -80,8 +80,8 @@ function buildPage(style) {
 }
 
     function loadStyle() {
-      const stylesheet = readFileSync(path.join(ROOT, "styles.css"), "utf8");
-      const imports = [...stylesheet.matchAll(/@import url\("(\/css\/[^"]+)"\);/g)];
+      const stylesheet = readFileSync(path.join(ROOT, "src/styles/index.css"), "utf8");
+      const imports = [...stylesheet.matchAll(/@import url\("(\/src\/[^"]+)"\);/g)];
       if (!imports.length) {
         throw new Error("styles.css does not contain any CSS shard imports");
       }

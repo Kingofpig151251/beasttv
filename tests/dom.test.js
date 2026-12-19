@@ -17,7 +17,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
 const read = (f) => readFileSync(resolve(ROOT, f), "utf8");
 
-const dom = await import("../src/dom.ts");
+const dom = await import("../src/shared/dom.ts");
 
 /** 掃 HTML 檔裡所有 id */
 function htmlIds() {
@@ -36,7 +36,7 @@ function htmlIds() {
 
 /** 掃 app.js 裡所有 $("#id") 與 getElementById("id") */
 function appIds() {
-  const src = read("app.ts");
+  const src = read("src/main.ts");
   const ids = new Set();
   for (const m of src.matchAll(/\$\(\s*["']#([A-Za-z0-9_-]+)["']\s*\)/g)) ids.add(m[1]);
   for (const m of src.matchAll(/getElementById\(\s*["']([A-Za-z0-9_-]+)["']\s*\)/g)) ids.add(m[1]);

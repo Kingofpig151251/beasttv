@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { createGame, currentTeam, drawQuestion } from "../src/game.ts";
+import { createGame, currentTeam, drawQuestion } from "../src/shared/game.ts";
 
 const settings = {
   sec: 60,

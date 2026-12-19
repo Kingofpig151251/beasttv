@@ -26,30 +26,30 @@ import { execFileSync } from "node:child_process";
 import vm from "node:vm";
 import ts from "typescript";
 
-import { esc, fmtScore, statLine } from "../../src/format.ts";
-import { State, GameStateMachine, StateError } from "../../src/state.ts";
-import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "../../src/i18n.ts";
+import { esc, fmtScore, statLine } from "../../src/shared/format.ts";
+import { State, GameStateMachine, StateError } from "../../src/shared/state.ts";
+import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "../../src/shared/i18n.ts";
 import {
   loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm,
   SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference,
-} from "../../src/sfx.ts";
+} from "../../src/shared/sfx.ts";
 import {
   KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf,
-} from "../../src/keys.ts";
+} from "../../src/shared/keys.ts";
 import {
   KEYS as STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport,
-} from "../../src/storage.ts";
-import { wakeOn, wakeOff, installWakeVisibility } from "../../src/audio-ui.ts";
-import { diagPush, getDiag, getDiagLog } from "../../src/diag.ts";
-import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport } from "../../src/api.ts";
-import { createGame, drawQuestion, currentTeam } from "../../src/game.ts";
-import { icon, ICON_NAMES, ICON_PATHS, hasIcon } from "../../src/icons.ts";
-import { renderRing } from "../../src/ui/ring.ts";
-import { startReveal, REVEAL_TIMINGS } from "../../src/reveal.ts";
+} from "../../src/shared/storage.ts";
+import { wakeOn, wakeOff, installWakeVisibility } from "../../src/shared/audio-ui.ts";
+import { diagPush, getDiag, getDiagLog } from "../../src/shared/diag.ts";
+import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport } from "../../src/shared/api.ts";
+import { createGame, drawQuestion, currentTeam } from "../../src/shared/game.ts";
+import { icon, ICON_NAMES, ICON_PATHS, hasIcon } from "../../src/shared/icons.ts";
+import { renderRing } from "../../src/shared/ui/ring.ts";
+import { startReveal, REVEAL_TIMINGS } from "../../src/features/result/reveal.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..", "..");
-export const APP_TS = resolve(ROOT, "app.ts");
+export const APP_TS = resolve(ROOT, "src/main.ts");
 
 /**
  * 需在「沙箱內」重新定義的函式，而不是直接注入模組函式。
@@ -67,20 +67,20 @@ const SANDBOX_DEFS = Object.freeze({
 
 /** import 規格 → 要注入沙箱的函式對照（DOM selectors are sandbox-local） */
 const IMPORT_BINDINGS = Object.freeze({
-  "./src/format.ts": { esc, fmtScore, statLine },
-  "./src/state.ts": { State, GameStateMachine, StateError },
-  "./src/dom.ts": { $: null, $$: null }, // 佔位，實際由 SANDBOX_DEFS 產生
-  "./src/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference },
-  "./src/i18n.ts": { getLang, setLang: setI18nLang, isEn, T, translateTree },
-  "./src/keys.ts": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
-  "./src/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport },
-  "./src/audio-ui.ts": { wakeOn, wakeOff, installWakeVisibility },
-  "./src/diag.ts": { diagPush, getDiag, getDiagLog },
-  "./src/api.ts": { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport },
-  "./src/game.ts": { createGame, drawQuestion, currentTeam },
-  "./src/icons.ts": { icon, ICON_NAMES, ICON_PATHS, hasIcon },
-  "./src/ui/ring.ts": { renderRing },
-  "./src/reveal.ts": { startReveal, REVEAL_TIMINGS },
+  "./shared/format.ts": { esc, fmtScore, statLine },
+  "./shared/state.ts": { State, GameStateMachine, StateError },
+  "./shared/dom.ts": { $: null, $$: null }, // 佔位，實際由 SANDBOX_DEFS 產生
+  "./shared/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference },
+  "./shared/i18n.ts": { getLang, setLang: setI18nLang, isEn, T, translateTree },
+  "./shared/keys.ts": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
+  "./shared/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport },
+  "./shared/audio-ui.ts": { wakeOn, wakeOff, installWakeVisibility },
+  "./shared/diag.ts": { diagPush, getDiag, getDiagLog },
+  "./shared/api.ts": { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport },
+  "./shared/game.ts": { createGame, drawQuestion, currentTeam },
+  "./shared/icons.ts": { icon, ICON_NAMES, ICON_PATHS, hasIcon },
+  "./shared/ui/ring.ts": { renderRing },
+  "./features/result/reveal.ts": { startReveal, REVEAL_TIMINGS },
 });
 
 /** 取出 app.js 源碼（含 import），供需要自行解析的測試使用 */

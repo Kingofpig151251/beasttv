@@ -39,17 +39,20 @@ export function resolveInternal(root, url) {
   const candidates = relative
     ? [relative, `${relative}.html`, path.join(relative, "index.html")]
     : ["index.html"];
-  for (const candidate of candidates) {
-    const resolved = path.resolve(root, candidate);
-    if (resolved !== root && !resolved.startsWith(`${path.resolve(root)}${path.sep}`)) {
-      continue;
-    }
-    try {
-      if (statSync(resolved).isFile()) {
-        return resolved;
+  const searchRoots = [path.resolve(root), path.resolve(root, "public")];
+  for (const base of searchRoots) {
+    for (const candidate of candidates) {
+      const resolved = path.resolve(base, candidate);
+      if (resolved !== base && !resolved.startsWith(`${base}${path.sep}`)) {
+        continue;
       }
-    } catch {
-      // Missing candidates are expected while trying clean URL variants.
+      try {
+        if (statSync(resolved).isFile()) {
+          return resolved;
+        }
+      } catch {
+        // Missing candidates are expected while trying clean URL variants.
+      }
     }
   }
   return null;

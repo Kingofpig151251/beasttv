@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)"
 SLOP=/opt/data/skills/hallmark/scripts/sloplint.mjs
 fail=0
 
-for f in styles.css edit.html credits.html; do
+for f in src/styles/index.css edit.html credits.html; do
   [ -f "$f" ] || continue
   out=$(node "$SLOP" "$f" --scope app 2>&1)
   if ! printf '%s' "$out" | grep -q "sloplint: 0 FAIL"; then

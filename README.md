@@ -234,44 +234,49 @@ npm run preview:result                     # 結果頁 8 種螢幕尺寸零捲�
 
 前端、Vercel API 與開發／測試工具均使用 Node.js／TypeScript；PostgreSQL schema、API 與認證格式保持相容。
 
+完整目錄規範見 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)。
+
 ```
-index.html    15KB   全部畫面結構（含內嵌 SVG 圖示）＋兩段極短 inline script（js class、SW 註冊）
-styles.css    56KB   全部樣式；窄屏／矮屏／橫向靠 @media 覆寫
-app.ts                UI 與遊戲流程協調入口
-src/*.ts              DOM、API、音效、格式、i18n、鍵位、狀態、儲存等獨立模組
-vite.config.js        正式建置、PWA assets 與 Service Worker precache rewrite
-package.json          test／lint／typecheck／build／check 命令
-sw.js                Service Worker（CACHE 版號改動即換快取）
-edit.html           獨立 utility screen（設定頁：標題／副標題／題目，一個 textarea + 自動儲存），不載 styles.css、自帶 inline `<style>`，與主持台分工互不依賴
-credits.html        獨立 utility screen（版權與素材鳴謝，唯一維護點），同上自帶 inline `<style>`
-api/_app.ts         Vercel 後端（Node.js + Postgres）
-api/[...path].ts    API 路由入口
-api/index.ts        API 根路徑入口
-vercel.json         rewrites、function 設定
-tests/ci/           Node.js 靜態檢查、build server、Playwright smoke
-tests/edge.js       Playwright 遊戲邊界情境
-scripts/bank.js     Node.js 題庫管理工具
+index.html                  主遊戲 PWA 入口（含畫面結構與 SW 註冊）
+tv.html                     Android TV / 客廳大屏入口
+edit.html                   獨立 utility screen（設定頁：標題／副標題／題目），自帶 inline `<style>`
+credits.html                獨立 utility screen（版權與素材鳴謝），自帶 inline `<style>`
+public/                     Vite 靜態資源（sw.js、manifest.json、icons、art/、sfx/）
+src/main.ts                 主遊戲 UI 與流程協調入口
+src/styles/                 全站樣式入口（index.css）、tokens、base、buttons、responsive
+src/features/               按畫面切分（home/、setup/、play/、result/）
+src/shared/                 跨畫面共用模組（api、game、state、sfx、storage、i18n、ui/ring 等）
+src/tv/                     客廳 TV 版程式與樣式（tv-app.ts、tv.css）
+api/_app.ts                 Vercel 後端（Node.js + Postgres；api/ 維持根目錄供 Vercel 部署）
+api/[...path].ts            API 路由入口
+api/index.ts                API 根路徑入口
+samples/                    seed 題庫（由 vercel.json includeFiles 打包）
+docs/                       架構文件、設計規範（specs/）、1:1 視覺藍圖（design/）
+vite.config.js              正式建置、public/ 靜態資源與 Service Worker precache rewrite
+package.json                test／lint／typecheck／build／check 命令
+vercel.json                 rewrites、function 設定
+tests/ci/                   Node.js 靜態檢查、build server、Playwright smoke
+tests/*.test.js             API、遊戲狀態、回合、音效、儲存、設計系統回歸測試
+scripts/bank.js             Node.js 題庫管理工具
 scripts/import-tv-banks.js  TV 版獨立題庫匯入工具
-tests/*.test.js     API、遊戲狀態、回合、音效、儲存等回歸測試
-art/team/*.webp     八個隊伍圖示
-samples/            seed 題庫
 ```
 
 ### 前端模組
 
 ```
-api.ts       後端 API 路徑、題庫、登入、回報及 HTTP 錯誤
-game.ts      遊戲狀態模型、隊伍輪替與題目抽取
-state.ts     遊戲流程狀態機與合法轉移
-sfx.ts       音效載入／播放、鼓聲與 BGM
-storage.ts   localStorage、登入憑證、品牌及回報儲存
-其他模組     DOM、格式、i18n、鍵位、診斷與常亮螢幕
-app.ts       頁面組裝、畫面呈現及各模組之間的流程協調
+src/shared/api.ts       後端 API 路徑、題庫、登入、回報及 HTTP 錯誤
+src/shared/game.ts      遊戲狀態模型、隊伍輪替與題目抽取
+src/shared/state.ts     遊戲流程狀態機與合法轉移
+src/shared/sfx.ts       音效載入／播放、鼓聲與 BGM
+src/shared/storage.ts   localStorage、登入憑證、品牌及回報儲存
+src/shared/*            DOM、格式、i18n、鍵位、診斷、常亮螢幕與計時環（ui/ring.ts）
+src/features/result/    五幕結算頒獎台編排（reveal.ts）與樣式
+src/main.ts             頁面組裝、畫面呈現及各模組之間的流程協調
 ```
 
 `npm run check` 是本機與 CI 共用的品質入口。
 
-### 音效（`sfx/`，12 個，304KB）
+### 音效（`public/sfx/`，12 個，304KB）
 
 ```
 tap / dingdong / whoosh / tick / foul / settle   AI 生成（Stable Audio 3 Small-SFX、本機 CPU）

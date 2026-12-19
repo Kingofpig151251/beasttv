@@ -8,7 +8,7 @@
  */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { GameStateMachine, State, StateError, PHASE_OF } from "../src/state.ts";
+import { GameStateMachine, State, StateError, PHASE_OF } from "../src/shared/state.ts";
 
 const sm = () => new GameStateMachine({ strict: true });
 

@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>百獸台</title>
-<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/src/styles/index.css">
 </head>
 <body>
 <script>document.documentElement.classList.add("js");</script>
@@ -373,7 +373,7 @@
   <div class="vs" id="vsBoard"></div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="/app.ts"></script>
+<script type="module" src="/src/main.ts"></script>
 <script>
 if("serviceWorker" in navigator && location.protocol === "https:"){
   addEventListener("load", ()=>{ navigator.serviceWorker.register("/sw.js").catch(()=>{}); });

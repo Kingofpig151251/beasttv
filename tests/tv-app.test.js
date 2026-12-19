@@ -54,7 +54,7 @@ import {
   isConfirmKey,
   isBackKey,
   TvGame,
-} from "../tv/tv-app.ts";
+} from "../src/tv/tv-app.ts";
 import {
   createFakeKeydownEvent,
   createFakeTvDocument,

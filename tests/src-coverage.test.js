@@ -14,10 +14,10 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { GameStateMachine, State } from "../src/state.ts";
-import { createGame, drawQuestion } from "../src/game.ts";
-import * as i18n from "../src/i18n.ts";
-import { ApiError, logout, submitReport } from "../src/api.ts";
+import { GameStateMachine, State } from "../src/shared/state.ts";
+import { createGame, drawQuestion } from "../src/shared/game.ts";
+import * as i18n from "../src/shared/i18n.ts";
+import { ApiError, logout, submitReport } from "../src/shared/api.ts";
 
 /* sfx 在 import 時就會註冊 visibilitychange，所以先備好假 document 再動態載入。 */
 const docListeners = {};
@@ -28,7 +28,7 @@ globalThis.document = {
     docListeners[type] = callback;
   },
 };
-const sfx = await import("../src/sfx.ts");
+const sfx = await import("../src/shared/sfx.ts");
 
 // ─────────────────────────── state ───────────────────────────
 

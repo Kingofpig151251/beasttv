@@ -13,5 +13,5 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["app.ts", "src/**/*.ts", "tv/**/*.ts"]
+  "include": ["src/**/*.ts"]
 }

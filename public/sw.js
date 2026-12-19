@@ -7,12 +7,12 @@
 const CACHE = "beast-v39";
 const SHELL = [
   "/", "/edit", "/credits",
-  "/styles.css", "/app.ts",
-  /* styles.css 只是 9 條 @import 的聚合器；拆檔後 9 個分片要一併預快取，
+  "/src/styles/index.css", "/src/main.ts",
+  /* index.css 只是 9 條 @import 的聚合器；拆檔後 9 個分片要一併預快取，
      否則 cache-first 下首次離線載入會 miss 掉分片、整個樣式失效。 */
-  "/css/tokens.css", "/css/01-base.css", "/css/02-home.css", "/css/03-setup.css",
-  "/css/04-buttons.css", "/css/05-play.css", "/css/06-screens.css",
-  "/css/07-result.css", "/css/08-responsive.css",
+  "/src/styles/tokens.css", "/src/styles/base.css", "/src/features/home/home.css", "/src/features/setup/setup.css",
+  "/src/styles/buttons.css", "/src/features/play/play.css", "/src/features/play/screens.css",
+  "/src/features/result/result.css", "/src/styles/responsive.css",
   "/manifest.json",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico",
   "/art/ui/studio-bg.webp", "/art/ui/logo-beasttv.webp", "/art/ui/trophy-crown.webp",

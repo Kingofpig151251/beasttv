@@ -16,7 +16,7 @@ import vm from "node:vm";
 
 import { runnableAppCode, injectedGlobals, legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.ts");
+const APP_JS = resolve(HERE, "..", "src/main.ts");
 const noop = () => {};
 
 // ── 原 app.js 的音效常數（基準）────────────────────────────
@@ -123,7 +123,7 @@ before(() => {
   };
 });
 
-const mod = await import("../src/sfx.ts");
+const mod = await import("../src/shared/sfx.ts");
 
 // ── 假的 AudioContext ──────────────────────────────────────
 function makeFakeAudio() {

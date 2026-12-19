@@ -4,23 +4,23 @@
  * 此檔是 Vite 的 TypeScript 瀏覽器入口；通用邏輯與外部服務放在 src/。
  * index.html 由 Vite 編譯此模組，部署輸出由 vite.config.js 管理。
  */
-import { esc, fmtScore, statLine } from "./src/format.ts";
-import { State } from "./src/state.ts";
+import { esc, fmtScore, statLine } from "./shared/format.ts";
+import { State } from "./shared/state.ts";
 import {
   createGame, drawQuestion, currentTeam,
   type Game, type GameTeam as Team, type Question, type RoundStats,
-} from "./src/game.ts";
-import { $ as queryElement, $$ as queryElements } from "./src/dom.ts";
-import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./src/i18n.ts";
-import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference } from "./src/sfx.ts";
-import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf, type KeyAction, type KeyBindings } from "./src/keys.ts";
-import { readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.ts";
-import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
-import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
-import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./src/api.ts";
-import { icon } from "./src/icons.ts";
-import { renderRing } from "./src/ui/ring.ts";
-import { startReveal, REVEAL_TIMINGS, type RevealController } from "./src/reveal.ts";
+} from "./shared/game.ts";
+import { $ as queryElement, $$ as queryElements } from "./shared/dom.ts";
+import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./shared/i18n.ts";
+import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference } from "./shared/sfx.ts";
+import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf, type KeyAction, type KeyBindings } from "./shared/keys.ts";
+import { readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport } from "./shared/storage.ts";
+import { wakeOn, wakeOff, installWakeVisibility } from "./shared/audio-ui.ts";
+import { diagPush, getDiag, getDiagLog } from "./shared/diag.ts";
+import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./shared/api.ts";
+import { icon } from "./shared/icons.ts";
+import { renderRing } from "./shared/ui/ring.ts";
+import { startReveal, REVEAL_TIMINGS, type RevealController } from "./features/result/reveal.ts";
 
 type AppElement = HTMLElement & {
   value: string;

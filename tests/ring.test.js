@@ -13,7 +13,7 @@ import {
   RING_WARN_SECONDS,
   renderRing,
   ringState,
-} from "../src/ui/ring.ts";
+} from "../src/shared/ui/ring.ts";
 
 function makeClassList() {
   const set = new Set();

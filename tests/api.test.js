@@ -1,7 +1,7 @@
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
-import { ApiError, bankApiUrl, fetchBankText, fetchCurrentUser, submitReport } from "../src/api.ts";
+import { ApiError, bankApiUrl, fetchBankText, fetchCurrentUser, submitReport } from "../src/shared/api.ts";
 
 describe("API client", () => {
   test("builds a same-origin URL for a valid bank slug", () => {

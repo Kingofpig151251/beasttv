@@ -18,12 +18,12 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
-import { esc, fmtScore, statLine } from "../src/format.ts";
+import { esc, fmtScore, statLine } from "../src/shared/format.ts";
 
 import { runnableAppCode, injectedGlobals, legacyAppCode } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.ts");
-const FORMAT_JS = resolve(HERE, "..", "src", "format.ts");
+const APP_JS = resolve(HERE, "..", "src/main.ts");
+const FORMAT_JS = resolve(HERE, "..", "src", "shared", "format.ts");
 const MINUS = "\u2212"; // U+2212 MINUS SIGN
 
 // ── 基準：真實 app.js 裡的三個函式 ────────────────────────────
@@ -499,7 +499,7 @@ describe("模組化：不再讀取全域 LANG / G", () => {
 // ── 匯出介面 ──────────────────────────────────────────────
 describe("模組介面", () => {
   test("三個函式都是 function，且不需要任何前置初始化", async () => {
-    const mod = await import("../src/format.ts");
+    const mod = await import("../src/shared/format.ts");
     assert.equal(typeof mod.esc, "function");
     assert.equal(typeof mod.fmtScore, "function");
     assert.equal(typeof mod.statLine, "function");

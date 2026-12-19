@@ -9,7 +9,6 @@ import { fileURLToPath } from "node:url";
 import viteConfig, {
   beastBuildPlugin,
   findAssets,
-  preparePublicDir,
   rewriteHtmlEntries,
   rewriteServiceWorker,
 } from "../vite.config.js";
@@ -50,12 +49,12 @@ function captureConsole(fn) {
 const SW_TEMPLATE = [
   "const SHELL = [",
   '  "/tv",',
-  '  "/tv/tv.css", "/tv/tv-app.ts",',
-  '  "/app.ts",',
-  '  "/styles.css",',
-  '  "/css/tokens.css",',
-  '  "/css/01-base.css",',
-  '  "/css/02-layout.css",',
+  '  "/src/tv/tv.css", "/src/tv/tv-app.ts",',
+  '  "/src/main.ts",',
+  '  "/src/styles/index.css",',
+  '  "/src/styles/tokens.css",',
+  '  "/src/styles/base.css",',
+  '  "/src/features/home/home.css",',
   '  "/index.html",',
   "];",
   "",
@@ -122,14 +121,14 @@ test("rewriteServiceWorker 改寫 app / styles / CSS 分片（含 tokens）並�
 
     assert.ok(sw.includes('"/assets/main-def.js", "/assets/app-abc.js"'));
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
-    assert.ok(!sw.includes('"/css/tokens.css"'));
-    assert.ok(!sw.includes('"/css/01-base.css"'));
-    assert.ok(!sw.includes('"/css/02-layout.css"'));
+    assert.ok(!sw.includes('"/src/styles/tokens.css"'));
+    assert.ok(!sw.includes('"/src/styles/base.css"'));
+    assert.ok(!sw.includes('"/src/features/home/home.css"'));
     assert.ok(sw.includes('"/index.html"'));
     assert.ok(sw.includes('"/tv"'));
     assert.ok(sw.includes('"/assets/tv-aaa123.js"'));
     assert.ok(sw.includes('"/assets/tv-bbb456.css"'));
-    assert.ok(!sw.includes("/tv/tv-app.ts"));
+    assert.ok(!sw.includes("/src/tv/tv-app.ts"));
     assert.equal(warns.length, 0);
     assert.equal(logs.length, 1);
     assert.ok(logs[0].includes("main=/assets/main-def.js"));
@@ -168,18 +167,18 @@ test("rewriteServiceWorker 在缺少 hash 檔名時 warn 並仍改寫提供的�
   withTempDir((outDir) => {
     const swPath = path.join(outDir, "sw.js");
 
-    // 只有 css：改寫 /styles.css 與分片，app / main 缺失時 warn
+    // 只有 css：改寫 /src/styles/index.css 與分片，app / main 缺失時 warn
     write(swPath, SW_TEMPLATE);
     let captured = captureConsole(() => {
       rewriteServiceWorker(outDir, undefined, undefined, "styles-ghi.css", TV_ASSETS);
     });
     let sw = readFileSync(swPath, "utf8");
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
-    assert.ok(sw.includes('"/app.ts"'));
+    assert.ok(sw.includes('"/src/main.ts"'));
     assert.equal(captured.logs.length, 1);
     assert.ok(captured.warns.some((w) => w.includes("搵唔到 hash 檔名") && w.includes("app=undefined")));
 
-    // 只有 app：改寫 /app.ts，但不會插入 main；仍 warn
+    // 只有 app：改寫 /src/main.ts，但不會插入 main；仍 warn
     write(swPath, SW_TEMPLATE);
     captured = captureConsole(() => {
       rewriteServiceWorker(outDir, "app-abc.js", undefined, undefined, TV_ASSETS);
@@ -225,8 +224,8 @@ test("rewriteServiceWorker 改寫 tv entry JS 與 CSS，保留 /tv", () => {
     const template = [
       "const SHELL = [",
       '  "/tv",',
-      '  "/tv/tv.css", "/tv/tv-app.ts",',
-      '  "/styles.css", "/app.ts",',
+      '  "/src/tv/tv.css", "/src/tv/tv-app.ts",',
+      '  "/src/styles/index.css", "/src/main.ts",',
       "];",
       "",
     ].join("\n");
@@ -242,16 +241,16 @@ test("rewriteServiceWorker 改寫 tv entry JS 與 CSS，保留 /tv", () => {
     assert.ok(sw.includes('"/assets/tv-bbb222.css"'));
     assert.ok(sw.includes('"/tv"'));
     assert.ok(!sw.includes("/tv.html"));
-    assert.ok(!sw.includes("/tv/tv-app.ts"));
-    assert.ok(!sw.includes("/tv/tv.css"));
+    assert.ok(!sw.includes("/src/tv/tv-app.ts"));
+    assert.ok(!sw.includes("/src/tv/tv.css"));
     assert.equal(logs.length, 1);
     assert.equal(warns.length, 0);
   });
 });
 
-test("rewriteHtmlEntries 改寫三個 HTML 的 app.ts entry", () => {
+test("rewriteHtmlEntries 改寫三個 HTML 的 src/main.ts entry", () => {
   withTempDir((outDir) => {
-    const html = (name) => `<!doctype html><html><head><title>${name}</title></head><body><script type="module" src="/app.ts"></script></body></html>`;
+    const html = (name) => `<!doctype html><html><head><title>${name}</title></head><body><script type="module" src="/src/main.ts"></script></body></html>`;
     for (const name of ["index.html", "edit.html", "credits.html"]) {
       write(path.join(outDir, name), html(name));
     }
@@ -263,7 +262,7 @@ test("rewriteHtmlEntries 改寫三個 HTML 的 app.ts entry", () => {
     for (const name of ["index.html", "edit.html", "credits.html"]) {
       const out = readFileSync(path.join(outDir, name), "utf8");
       assert.ok(out.includes('src="/assets/app-abc.js"'));
-      assert.ok(!out.includes('src="/app.ts"'));
+      assert.ok(!out.includes('src="/src/main.ts"'));
       assert.ok(out.includes(`<title>${name}</title>`));
     }
     assert.equal(logs.length, 3);
@@ -273,7 +272,7 @@ test("rewriteHtmlEntries 改寫三個 HTML 的 app.ts entry", () => {
 
 test("rewriteHtmlEntries 在 app 為 undefined 時不改動任何 HTML", () => {
   withTempDir((outDir) => {
-    const original = '<!doctype html><script type="module" src="/app.ts"></script>';
+    const original = '<!doctype html><script type="module" src="/src/main.ts"></script>';
     write(path.join(outDir, "index.html"), original);
 
     const { logs, warns } = captureConsole(() => {
@@ -288,7 +287,7 @@ test("rewriteHtmlEntries 在 app 為 undefined 時不改動任何 HTML", () => {
 
 test("rewriteHtmlEntries 跳過不存在的 HTML，未含 entry 的檔案也不改動", () => {
   withTempDir((outDir) => {
-    const withEntry = '<!doctype html><script type="module" src="/app.ts"></script>';
+    const withEntry = '<!doctype html><script type="module" src="/src/main.ts"></script>';
     const withoutEntry = "<!doctype html><h1>no entry</h1>";
     write(path.join(outDir, "index.html"), withEntry);
     write(path.join(outDir, "edit.html"), withoutEntry);
@@ -304,39 +303,11 @@ test("rewriteHtmlEntries 跳過不存在的 HTML，未含 entry 的檔案也不�
   });
 });
 
-test("preparePublicDir 複製存在的 PWA 檔案與目錄並略過不存在的項目", () => {
+test("beastBuildPlugin 的 configResolved / closeBundle 在指定 base 運作", () => {
   withTempDir((base) => {
-    write(path.join(base, "sw.js"), "// sw");
-    write(path.join(base, "manifest.json"), "{}");
-    write(path.join(base, "art", "logo.png"), "png");
-    const publicDir = path.join(base, ".vite-public");
-    write(path.join(publicDir, "stale.txt"), "stale");
-
-    captureConsole(() => {
-      preparePublicDir(base);
-    });
-
-    assert.equal(readFileSync(path.join(publicDir, "sw.js"), "utf8"), "// sw");
-    assert.equal(readFileSync(path.join(publicDir, "manifest.json"), "utf8"), "{}");
-    assert.equal(readFileSync(path.join(publicDir, "art", "logo.png"), "utf8"), "png");
-    assert.equal(existsSync(path.join(publicDir, "stale.txt")), false);
-    assert.equal(existsSync(path.join(publicDir, "favicon.ico")), false);
-    assert.equal(existsSync(path.join(publicDir, "sfx")), false);
-  });
-});
-
-test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 運作", () => {
-  withTempDir((base) => {
-    write(path.join(base, "sw.js"), SW_TEMPLATE);
     const plugin = beastBuildPlugin(base);
     assert.equal(plugin.name, "beasttv-build");
     assert.equal(plugin.apply, "build");
-
-    captureConsole(() => {
-      plugin.config();
-    });
-    const publicDir = path.join(base, ".vite-public");
-    assert.equal(existsSync(path.join(publicDir, "sw.js")), true);
 
     const outDir = path.join(base, "dist");
     write(path.join(outDir, "assets", "app-abc.js"), "");
@@ -346,7 +317,7 @@ test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 
     write(path.join(outDir, "assets", "tv-bbb456.css"), "");
     write(path.join(outDir, "sw.js"), SW_TEMPLATE);
     for (const name of ["index.html", "edit.html", "credits.html"]) {
-      write(path.join(outDir, name), '<!doctype html><script type="module" src="/app.ts"></script>');
+      write(path.join(outDir, name), '<!doctype html><script type="module" src="/src/main.ts"></script>');
     }
 
     plugin.configResolved({ build: { outDir: "dist" } });
@@ -358,12 +329,11 @@ test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 
     const sw = readFileSync(path.join(outDir, "sw.js"), "utf8");
     assert.ok(sw.includes('"/assets/main-def.js", "/assets/app-abc.js"'));
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
-    assert.ok(!sw.includes('"/css/tokens.css"'));
-    assert.ok(!sw.includes('"/css/01-base.css"'));
+    assert.ok(!sw.includes('"/src/styles/tokens.css"'));
+    assert.ok(!sw.includes('"/src/styles/base.css"'));
     for (const name of ["index.html", "edit.html", "credits.html"]) {
       assert.ok(readFileSync(path.join(outDir, name), "utf8").includes('src="/assets/app-abc.js"'));
     }
-    assert.equal(existsSync(publicDir), false);
     assert.ok(logs.some((line) => line.includes("sw.js SHELL 已改寫")));
     assert.equal(logs.filter((line) => line.includes("script src")).length, 3);
   });
@@ -374,7 +344,7 @@ test("default export 保留 build.rollupOptions.input 的 keys 與 publicDir", (
     Object.keys(viteConfig.build.rollupOptions.input),
     ["main", "edit", "credits", "tv", "app", "styles"],
   );
-  assert.equal(viteConfig.publicDir, path.resolve(ROOT, ".vite-public"));
+  assert.equal(viteConfig.publicDir, path.resolve(ROOT, "public"));
   assert.equal(viteConfig.root, ROOT);
   assert.equal(viteConfig.base, "/");
   assert.equal(viteConfig.plugins.length, 1);

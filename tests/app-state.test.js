@@ -16,11 +16,11 @@ import { readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { GameStateMachine, State } from "../src/state.ts";
+import { GameStateMachine, State } from "../src/shared/state.ts";
 
 import { compileApp, injectedGlobals } from "./helpers/load-app.js";
 const HERE = dirname(fileURLToPath(import.meta.url));
-const APP_JS = resolve(HERE, "..", "app.ts");
+const APP_JS = resolve(HERE, "..", "src/main.ts");
 const noop = () => {};
 
 let ctx;

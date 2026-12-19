@@ -8,13 +8,13 @@ import {
   isTvLite,
   launchConfetti,
   prefersReducedMotion,
-} from "../src/confetti.ts";
+} from "../src/shared/confetti.ts";
 import {
   REVEAL_TIMINGS,
   buildRevealPlan,
   revealLabels,
   startReveal,
-} from "../src/reveal.ts";
+} from "../src/features/result/reveal.ts";
 
 /* ---------------- 極簡 DOM / Canvas / Scheduler 測試替身 ---------------- */
 

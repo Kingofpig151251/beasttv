@@ -15,8 +15,8 @@ import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Parser } from "htmlparser2";
 
-import { ICON_NAMES, ICON_PATHS, hasIcon, icon } from "../src/icons.ts";
-import { EN } from "../src/i18n.ts";
+import { ICON_NAMES, ICON_PATHS, hasIcon, icon } from "../src/shared/icons.ts";
+import { EN } from "../src/shared/i18n.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
@@ -24,12 +24,12 @@ const read = (file) => readFileSync(resolve(ROOT, file), "utf8");
 
 const INDEX_HTML = read("index.html");
 const WEB_CSS_FILES = [
-  "css/02-home.css",
-  "css/03-setup.css",
-  "css/04-buttons.css",
-  "css/05-play.css",
-  "css/06-screens.css",
-  "css/08-responsive.css",
+  "src/features/home/home.css",
+  "src/features/setup/setup.css",
+  "src/styles/buttons.css",
+  "src/features/play/play.css",
+  "src/features/play/screens.css",
+  "src/styles/responsive.css",
 ];
 
 /** 解析 index.html 內所有帶 id 的 <button>，記下 aria/title、文字與內嵌圖示。 */
@@ -79,7 +79,7 @@ const BUTTONS = parseButtons(INDEX_HTML);
 
 describe("design tokens", () => {
   test("tokens.css 包含原有 token 與新增的語意色／圓角 token", () => {
-    const tokens = read("css/tokens.css");
+    const tokens = read("src/styles/tokens.css");
     assert.match(tokens, /:root\s*\{/);
     for (const token of [
       "--bg:", "--bg-deep:", "--bg-mid:", "--ink:", "--ink-2:", "--ink-3:",
@@ -97,22 +97,22 @@ describe("design tokens", () => {
   });
 
   test("styles.css 先 @import tokens.css 再 01-base.css，01-base 不再定義 :root", () => {
-    const styles = read("styles.css");
+    const styles = read("src/styles/index.css");
     const imports = [...styles.matchAll(/@import url\("([^"]+)"\);/g)].map((m) => m[1]);
-    assert.equal(imports[0], "/css/tokens.css");
-    assert.equal(imports[1], "/css/01-base.css");
+    assert.equal(imports[0], "/src/styles/tokens.css");
+    assert.equal(imports[1], "/src/styles/base.css");
     assert.equal(imports.length, 9);
 
-    const base = read("css/01-base.css");
+    const base = read("src/styles/base.css");
     assert.doesNotMatch(base, /:root\s*\{/);
     assert.doesNotMatch(base, /--bg\s*:/);
     assert.ok(base.includes("var(--bg-deep)"));
   });
 
   test("sw.js SHELL 預快取 tokens.css，讓首次離線載入不會漏樣式", () => {
-    const sw = read("sw.js");
-    assert.ok(sw.includes('"/css/tokens.css"'));
-    assert.ok(sw.includes('"/styles.css"'));
+    const sw = read("public/sw.js");
+    assert.ok(sw.includes('"/src/styles/tokens.css"'));
+    assert.ok(sw.includes('"/src/styles/index.css"'));
   });
 
   test("02~06、08 的明顯重複色碼與圓角已改走 token", () => {
@@ -131,17 +131,17 @@ describe("design tokens", () => {
       assert.doesNotMatch(css, /#CBD5E1\b/i, `${file} 仍有硬編碼 #CBD5E1`);
       assert.doesNotMatch(css, /border-radius:(?:30|24|22|20|18|16|12|10)px/, `${file} 仍有硬編碼圓角`);
     }
-    assert.ok(read("css/02-home.css").includes("var(--white-rgb)"));
-    assert.ok(read("css/03-setup.css").includes("var(--r-2xl)"));
-    assert.ok(read("css/04-buttons.css").includes("var(--r-lg)"));
-    assert.ok(read("css/05-play.css").includes("var(--shadow-rgb)"));
-    assert.ok(read("css/06-screens.css").includes("var(--gold-soft)"));
-    assert.ok(read("css/08-responsive.css").includes("var(--r-tile)"));
+    assert.ok(read("src/features/home/home.css").includes("var(--white-rgb)"));
+    assert.ok(read("src/features/setup/setup.css").includes("var(--r-2xl)"));
+    assert.ok(read("src/styles/buttons.css").includes("var(--r-lg)"));
+    assert.ok(read("src/features/play/play.css").includes("var(--shadow-rgb)"));
+    assert.ok(read("src/features/play/screens.css").includes("var(--gold-soft)"));
+    assert.ok(read("src/styles/responsive.css").includes("var(--r-tile)"));
   });
 
   test("02~06、08 引用的 CSS 自訂屬性都有定義（執行期注入的 --tc 等除外）", () => {
     const cssFiles = [
-      "css/tokens.css", "css/01-base.css", ...WEB_CSS_FILES, "css/07-result.css",
+      "src/styles/tokens.css", "src/styles/base.css", ...WEB_CSS_FILES, "src/features/result/result.css",
     ];
     const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
     const defined = new Set();
@@ -270,7 +270,7 @@ describe("index.html 主要按鍵圖示化", () => {
       assert.ok(button.attribs.title?.startsWith(expected.word), `#${id} title 應以動作名開頭`);
       assert.ok(button.attribs.title.includes(expected.shortcut), `#${id} title 應附快捷鍵 ${expected.shortcut}`);
     }
-    const play = read("css/05-play.css");
+    const play = read("src/features/play/play.css");
     assert.ok(
       play.includes(".flash-hud .key::after{content:attr(data-badge); position:absolute; top:9px; right:12px;"),
       "角標應以 ::after + data-badge 定位在右上角",
@@ -360,7 +360,7 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
       /<img class="brand-marquee" src="\/art\/ui\/logo-beasttv\.webp" alt="百獸台" width="1024" height="584"/,
     );
     assert.ok(!homeHtml.includes("logo-marquee.webp"));
-    const css = read("css/02-home.css");
+    const css = read("src/features/home/home.css");
     assert.match(css, /\.brand-marquee\{display:block; width:clamp\(280px, 44vw, 500px\); max-width:92vw;/);
     assert.ok(css.includes("@media (max-width:640px)"));
   });
@@ -387,23 +387,23 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
     );
     assert.ok(!editHomeHtml.includes("btn-label"), "#btnEditHome 應只保留置中 settings 圖示，不再顯示「設定」文字");
     assert.match(editHomeHtml, /aria-label="設定" title="設定"/);
-    const home = read("css/02-home.css");
+    const home = read("src/features/home/home.css");
     assert.ok(home.includes('url("/art/ui/btn-orb-glass.webp")'));
     assert.ok(home.includes(".home-tools .landing-link:focus-visible"));
     assert.ok(home.includes("#btnEditHome{gap:0}"), "設定鍵應以單一圖示置中");
     assert.ok(home.includes(".home-tools .landing-link.lang-toggle .icon{width:19px; height:19px;"), "語言鍵地球圖示應縮小");
     assert.ok(home.includes(".home-tools .landing-link.lang-toggle .btn-label{font-size:9px;"), "語言鍵短碼應縮小字級並與地球緊密排列");
-    const play = read("css/05-play.css");
+    const play = read("src/features/play/play.css");
     assert.ok(play.includes('url("/art/ui/btn-orb-glass.webp")'));
     assert.ok(play.includes(".icon-btn:focus-visible"));
     assert.ok(play.includes(".undo-btn:focus-visible"));
-    const setup = read("css/03-setup.css");
+    const setup = read("src/features/setup/setup.css");
     assert.ok(setup.includes('url("/art/ui/btn-orb-glass.webp")'));
     assert.ok(setup.includes(".rules-close:focus-visible"));
   });
 
   test("trophy-crown 跟隨五幕 reveal data-rv-act 淡入／蓄勢／彈出，並支援 reduced-motion", () => {
-    const css = read("css/07-result.css");
+    const css = read("src/features/result/result.css");
     for (const act of [1, 2, 3, 4, 5]) {
       assert.ok(css.includes(`.rv-ritual[data-rv-act="${act}"] .res-crown`), `缺少第 ${act} 幕招牌樣式`);
     }
@@ -416,14 +416,14 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
   });
 
   test("sw.js SHELL 預快取三張新素材且實體檔案存在", () => {
-    const sw = read("sw.js");
+    const sw = read("public/sw.js");
     for (const asset of [
       "/art/ui/logo-beasttv.webp",
       "/art/ui/trophy-crown.webp",
       "/art/ui/btn-orb-glass.webp",
     ]) {
       assert.ok(sw.includes(`"${asset}"`), `sw.js SHELL 缺少 ${asset}`);
-      assert.ok(existsSync(resolve(ROOT, asset.slice(1))), `素材不存在：${asset}`);
+      assert.ok(existsSync(resolve(ROOT, "public", asset.slice(1))), `素材不存在：${asset}`);
     }
   });
 });
@@ -433,8 +433,8 @@ describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
     INDEX_HTML.indexOf('id="v-setup"'),
     INDEX_HTML.indexOf('id="v-play"'),
   );
-  const setupCss = read("css/03-setup.css");
-  const responsiveCss = read("css/08-responsive.css");
+  const setupCss = read("src/features/setup/setup.css");
+  const responsiveCss = read("src/styles/responsive.css");
 
   test("頂部：藍色圓珠返回鍵＋兩個步驟膠囊（步驟 1 金光、步驟 2 玻璃）", () => {
     assert.match(
@@ -501,18 +501,18 @@ describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
       /<div class="setup-foot">\s*<button class="btn-primary" id="btnNext">下一步<\/button>/,
     );
     assert.ok(setupCss.includes(".setup-foot .btn-primary{position:relative; min-width:270px; height:76px;"));
-    assert.ok(read("css/04-buttons.css").includes('background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat;'));
+    assert.ok(read("src/styles/buttons.css").includes('background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat;'));
   });
 
   test("藍圖素材已在 sw.js 預快取且實體存在", () => {
-    const sw = read("sw.js");
+    const sw = read("public/sw.js");
     for (const asset of [
       "/art/ui/btn-blue-orb.webp",
       "/art/ui/console-frame.webp",
       "/art/ui/btn-gold.webp",
     ]) {
       assert.ok(sw.includes(`"${asset}"`), `sw.js SHELL 缺少 ${asset}`);
-      assert.ok(existsSync(resolve(ROOT, asset.slice(1))), `素材不存在：${asset}`);
+      assert.ok(existsSync(resolve(ROOT, "public", asset.slice(1))), `素材不存在：${asset}`);
     }
   });
 });
@@ -526,10 +526,10 @@ describe("主頁與結算頁對齊綜藝棚藍圖（W137）", () => {
     INDEX_HTML.indexOf('id="v-result"'),
     INDEX_HTML.indexOf('id="exitSheet"'),
   );
-  const homeCss = read("css/02-home.css");
-  const resultCss = read("css/07-result.css");
-  const app = read("app.ts");
-  const sfx = read("src/sfx.ts");
+  const homeCss = read("src/features/home/home.css");
+  const resultCss = read("src/features/result/result.css");
+  const app = read("src/main.ts");
+  const sfx = read("src/shared/sfx.ts");
 
   test("首頁：金色「開始遊戲 ▶」主按鈕（btn-gold、上光、下唇陰影、呼吸動畫）", () => {
     const button = BUTTONS.get("btnEnter");
@@ -543,7 +543,7 @@ describe("主頁與結算頁對齊綜藝棚藍圖（W137）", () => {
     assert.ok(homeCss.includes(".landing-go::before"));
     assert.ok(homeCss.includes("@keyframes landingBreathe"));
     assert.ok(homeCss.includes("landingBreathe 2.8s ease-in-out 1s infinite"));
-    assert.ok(read("css/04-buttons.css").includes('url("/art/ui/btn-gold.webp")'));
+    assert.ok(read("src/styles/buttons.css").includes('url("/art/ui/btn-gold.webp")'));
     assert.ok(app.includes('setButtonLabel(b, empty ? T("先設定題目") : T("開始遊戲"))'));
     assert.ok(app.includes('b.querySelector(".icon"); if(play) play.toggleAttribute("hidden", empty)'));
   });
@@ -579,7 +579,7 @@ describe("主頁與結算頁對齊綜藝棚藍圖（W137）", () => {
   test("結算頁：移除調整隊伍，只留金色「再玩一局」與玻璃藍「返回主頁」", () => {
     assert.ok(!INDEX_HTML.includes("btnAdjustTeams"));
     assert.ok(!app.includes("btnAdjustTeams"));
-    assert.ok(!read("src/dom.ts").includes("BTN_ADJUST_TEAMS"));
+    assert.ok(!read("src/shared/dom.ts").includes("BTN_ADJUST_TEAMS"));
     const actions = [...resultHtml.matchAll(/<button[^>]*id="([^"]+)"[^>]*>([^<]*)<\/button>/g)]
       .map((m) => [m[1], m[2]]);
     assert.deepEqual(actions, [["btnPlayAgain", "再玩一局"], ["btnBackHome", "返回主頁"]]);
@@ -587,15 +587,15 @@ describe("主頁與結算頁對齊綜藝棚藍圖（W137）", () => {
     assert.ok(!resultHtml.includes('data-icon="home"'));
     assert.ok(resultCss.includes(".result-actions .btn-big{flex:0 1 250px; min-width:190px; height:72px;"));
     assert.ok(resultCss.includes("font-size:23px; font-weight:900; letter-spacing:.05em}"));
-    assert.ok(!read("css/04-buttons.css").includes("#btnBackHome{flex:0 0 68px"));
-    assert.ok(!read("css/08-responsive.css").includes("#btnBackHome{flex:0 0 54px"));
-    assert.ok(read("css/07-result.css").includes('.result-actions .btn-glass{'));
+    assert.ok(!read("src/styles/buttons.css").includes("#btnBackHome{flex:0 0 68px"));
+    assert.ok(!read("src/styles/responsive.css").includes("#btnBackHome{flex:0 0 54px"));
+    assert.ok(read("src/features/result/result.css").includes('.result-actions .btn-glass{'));
   });
 
   test("結算頁：2–1–3 金銀銅圓柱頒獎台、動物站台慶祝、緞帶分數牌與第 4 名後台下小列表", () => {
     for (const file of ["podium-1st.webp", "podium-2nd.webp", "podium-3rd.webp"]) {
       assert.ok(resultCss.includes(`url("/art/ui/${file}") center bottom / contain no-repeat`), `缺少 ${file}`);
-      assert.ok(existsSync(resolve(ROOT, "art/ui", file)), `素材不存在：${file}`);
+      assert.ok(existsSync(resolve(ROOT, "public/art/ui", file)), `素材不存在：${file}`);
     }
     assert.match(resultCss, /\.rank\.podium\{display:grid; grid-template-columns:1fr 1\.15fr 1fr;/);
     assert.ok(resultCss.includes('.rank.podium .rk[data-pos="2"]{grid-column:1; grid-row:1}'));
@@ -614,14 +614,14 @@ describe("遊戲主舞台對齊 03-play 藍圖", () => {
     INDEX_HTML.indexOf('id="v-play"'),
     INDEX_HTML.indexOf('id="v-result"'),
   );
-  const playCss = read("css/05-play.css");
-  const ringCss = read("src/ui/ring.ts");
+  const playCss = read("src/features/play/play.css");
+  const ringCss = read("src/shared/ui/ring.ts");
 
   test("移除回報問題按鈕，左上只留一顆藍底圓形返回控制", () => {
     assert.ok(!INDEX_HTML.includes('id="btnReport"'), "#btnReport 應已移除");
     assert.ok(!playHtml.includes('data-icon="flag"'), "遊戲畫面不應再嵌入 flag 圖示");
-    assert.ok(!read("app.ts").includes("btnReport"), "app.ts 不應再查詢或綁定 #btnReport");
-    assert.ok(!read("src/dom.ts").includes('BTN_REPORT'), "dom.ts 不應再宣告已移除的按鈕");
+    assert.ok(!read("src/main.ts").includes("btnReport"), "app.ts 不應再查詢或綁定 #btnReport");
+    assert.ok(!read("src/shared/dom.ts").includes('BTN_REPORT'), "dom.ts 不應再宣告已移除的按鈕");
     const topLeft = playHtml.match(/<div class="top-left">([\s\S]*?)<\/div>/)?.[1] ?? "";
     assert.equal((topLeft.match(/<button\b/g) ?? []).length, 1, "top-left 只可有一顆控制鍵");
     assert.match(topLeft, /id="btnExit"/);
@@ -647,7 +647,7 @@ describe("遊戲主舞台對齊 03-play 藍圖", () => {
     assert.ok(playCss.includes("translate3d(1.4px,0,0)"), "紅環應包含微震動位移");
     assert.ok(playCss.includes("@keyframes ringHalo"));
     assert.ok(playCss.includes(".ring.ring-red:not(.paused)"));
-    const tokens = read("css/tokens.css");
+    const tokens = read("src/styles/tokens.css");
     assert.ok(tokens.includes("--ring-blue:") && tokens.includes("--ring-orange:") && tokens.includes("--ring-red:"));
   });
 
@@ -679,9 +679,9 @@ describe("遊戲主舞台對齊 03-play 藍圖", () => {
     assert.ok(playCss.includes(".flash-hud .key::after{content:attr(data-badge); position:absolute; top:9px; right:12px;"));
     assert.ok(playCss.includes(".flash-hud:not(.bad-foul) .key-foul::after"));
     assert.ok(playCss.includes('.flash-hud .key[data-badge=""]::after'));
-    assert.ok(read("app.ts").includes('judgeBtn.classList.add("pressed")'));
-    assert.ok(read("app.ts").includes('from "./src/ui/ring.ts"'));
-    assert.ok(read("app.ts").includes("renderRing(ring, {"));
+    assert.ok(read("src/main.ts").includes('judgeBtn.classList.add("pressed")'));
+    assert.ok(read("src/main.ts").includes('from "./shared/ui/ring.ts"'));
+    assert.ok(read("src/main.ts").includes("renderRing(ring, {"));
   });
 });
 
@@ -715,8 +715,8 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
   });
 
   test("app.ts 以 icons.ts 產生動態圖示，不再寫死 ▶／↺ glyph", () => {
-    const app = read("app.ts");
-    assert.ok(app.includes('from "./src/icons.ts"'));
+    const app = read("src/main.ts");
+    assert.ok(app.includes('from "./shared/icons.ts"'));
     assert.ok(app.includes('el.innerHTML = icon("play")'));
     assert.ok(app.includes('icon(copied ? "check" : "link")'));
     assert.ok(app.includes("setButtonLabel"));
