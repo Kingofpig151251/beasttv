@@ -79,6 +79,7 @@
     border:1.5px solid rgba(255,255,255,.32);
     box-shadow:0 4px 14px rgba(4,10,30,.32);
     animation:rise .62s .22s var(--ease) both}
+  .landing-sub{display:none}
 
   .my-bank{margin:8px 0 0; font-size:13.5px; color:var(--ink-2); display:flex; align-items:center; gap:8px; justify-content:center}
   .my-bank b{font-weight:700; color:var(--gold)}
