@@ -924,13 +924,14 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.ok(query("#myBank").textContent.includes("alice"));
     assert.equal(query("#myBank").textContent.includes("登出"), true);
 
-    // 空白題庫主鍵：capture listener 設定 location.href
+    // 空白題庫主鍵：單頁抽屜開啟 #adminDrawer（題庫頁），不再跳頁到 /edit
     const enter = query("#btnEnter");
     const ev = clickEvent(enter);
     enter.fire("click", ev);
     assert.equal(ev.defaultPrevented, true);
     assert.equal(ev.propagationStopped, true);
-    assert.equal(location.href, "/edit?b=alice-bank");
+    assert.equal(query("#adminDrawer").classList.contains("on"), true);
+    assert.equal(query("#adminTabBank").hidden, false);
 
     // 登出按鈕（async onclick）
     const logoutBtn = query("#myBank").children
@@ -1011,7 +1012,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     app3.dispatchWindow("focus");
     await flushAsync(); await flushAsync();
     assert.equal(app3.bigtv.lines.length, DEFAULT_LINES.length);
-    assert.equal(app3.query("#btnNext").textContent, "繼續");
+    assert.equal(app3.query("#btnNext").textContent, "開始遊戲");
     assert.equal(consoleLogs.length, 0);
   });
 
@@ -1082,30 +1083,18 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(steps[0].hasAttribute("inert"), false);
     assert.equal(steps[1].hasAttribute("inert"), true);
     assert.equal(dotItems[0].classList.contains("cur"), true);
-    assert.equal(query("#stepProgress").textContent, "第 1 步，共 2 步");
-    assert.equal(query("#btnNext").textContent, "繼續");
-
-    // 精簡兩步：下一步即到第 2 步（index 1：時間與規則）
-    query("#btnNext").click();
-    assert.equal(steps[1].classList.contains("on"), true);
-    assert.equal(steps[0].classList.contains("back"), true);
+    assert.equal(query("#stepProgress").textContent, "第 1 步，共 1 步");
     assert.equal(query("#btnNext").textContent, "開始遊戲");
 
-    // btnStepBack：i>0 回上一步，i===0 回主頁
-    query("#btnStepBack").click();
-    assert.equal(steps[0].classList.contains("on"), true);
+    // 規則改由後台控，前台單步直接回主頁
     query("#btnStepBack").click();
     assert.equal(doc.body.dataset.view, "home");
     assert.equal(queryAll(".view").find((v) => v.id === "v-home").classList.contains("active"), true);
 
-    // 設定頁鍵盤：Enter 前進、input 上非 Enter 忽略、Escape 回上一步
+    // 設定頁鍵盤：input 上非 Enter 忽略、Escape 回主頁
     enter.click();
     clock.advance(300);
-    dispatchDoc("keydown", keydown("Enter", { target: query("#v-setup") }));
-    assert.equal(steps[1].classList.contains("on"), true);
     dispatchDoc("keydown", keydown("a", { target: doc.createElement("input") }));
-    assert.equal(steps[1].classList.contains("on"), true);
-    dispatchDoc("keydown", keydown("Escape", { target: query("#v-setup") }));
     assert.equal(steps[0].classList.contains("on"), true);
     dispatchDoc("keydown", keydown("Escape", { target: query("#v-setup") }));
     assert.equal(doc.body.dataset.view, "home");
@@ -1567,8 +1556,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     const { doc, query, clock } = app;
     query("#btnEnter").click();
     clock.advance(300);
-    query("#btnNext").click();
-    assert.equal(app.run("SETUP.i"), 1);
+    assert.equal(app.run("SETUP.i"), 0);
     assert.equal(query("#btnNext").textContent, "開始遊戲");
     query("#btnNext").click(); // launchGame
     assert.equal(app.run("SETUP.busy"), true);
@@ -1798,8 +1786,7 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     query("#btnExit").click();
     assert.equal(G(), null);
     assert.equal(doc.body.dataset.view, "setup");
-    assert.equal(steps[1].classList.contains("on"), true);
-    assert.equal(steps[0].classList.contains("back"), true);
+    assert.equal(steps[0].classList.contains("on"), true);
     assert.equal(query("#readyOverlay").style.display, "none");
     assert.equal(doc.body.classList.contains("is-ready"), false);
 
