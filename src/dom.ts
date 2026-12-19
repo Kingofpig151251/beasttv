@@ -28,6 +28,9 @@ export const ID = Object.freeze({
   LAUNCH: "launch",
 
   // 設定頁
+  SETUP_HEADING: "setupHeading",
+  RULES_BANNER: "rulesBanner",
+  RULES_SUMMARY_TEXT: "rulesSummaryText",
   TEAM_MINUS: "teamMinus",
   TEAM_PLUS: "teamPlus",
   TEAM_INPUT: "teamInput",
@@ -94,6 +97,7 @@ export const ID = Object.freeze({
   // 最終排名
   RANK_LIST: "rankList",
   CONFETTI: "confetti",
+  BTN_ADJUST_TEAMS: "btnAdjustTeams",
 
   // 動物選擇視窗
   ANIMAL_SHEET: "animalSheet",
@@ -121,11 +125,8 @@ export const ID = Object.freeze({
 
   // 首頁 / 品牌
   V_HOME: "v-home",
-  BRAND_TITLE: "brandTitle",
-  BRAND_SUB: "brandSub",
   LINK_AUTHOR: "linkAuthor",
   LINK_RIGHTS: "linkRights",
-  BACK_HOME: "backHome",
 
   // 進度指示
   STAGE: "stage",
@@ -133,14 +134,31 @@ export const ID = Object.freeze({
   STEP_DOTS: "stepDots",
   STEP_PILLS: "stepPills",
   SEC_CHIPS: "secChips",
-  META: "meta",
 
   // 結算卡
   TE_CARD: "teCard",
 
   // 閘門
   GATE_TEXT: "gateText",
-  GATE_BACK: "gateBack",
+
+  // 全屏管理抽屜（題庫 / 遊戲規則 / 品牌與帳號）
+  ADMIN_DRAWER: "adminDrawer",
+  ADMIN_TITLE: "adminTitle",
+  ADMIN_STATE: "adminState",
+  ADMIN_CLOSE: "adminClose",
+  ADMIN_GATE: "adminGate",
+  ADMIN_BODY: "adminBody",
+  ADMIN_TAB_BANK: "adminTabBank",
+  ADMIN_TAB_RULES: "adminTabRules",
+  ADMIN_TAB_BRAND: "adminTabBrand",
+  ADMIN_META: "adminMeta",
+  ADMIN_TEXT: "adminText",
+  RULES_EST_TIME: "rulesEstTime",
+  ADMIN_BRAND_TITLE: "adminBrandTitle",
+  ADMIN_BRAND_SUB: "adminBrandSub",
+  ADMIN_SHARE_ROW: "adminShareRow",
+  ADMIN_SHARE_URL: "adminShareUrl",
+  ADMIN_COPY_SHARE: "adminCopyShare",
 
   // 登入 / 註冊
   AUTH_FORM: "authForm",
@@ -153,10 +171,8 @@ export const ID = Object.freeze({
   AUTH_ERR: "authErr",
   AUTH_SUB: "authSub",
 
-  // edit.html
-  STATE: "state",
-  TEXT: "text",
-  TEXT_LABEL: "textLabel",
+  // edit.html（重定向頁）
+  GO: "go",
 });
 
 /**

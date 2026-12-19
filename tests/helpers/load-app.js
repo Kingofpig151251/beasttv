@@ -44,6 +44,7 @@ import { wakeOn, wakeOff, installWakeVisibility } from "../../src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "../../src/diag.ts";
 import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport } from "../../src/api.ts";
 import { createGame, drawQuestion, currentTeam } from "../../src/game.ts";
+import { icon, ICON_NAMES, ICON_PATHS, hasIcon } from "../../src/icons.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, "..", "..");
@@ -76,6 +77,7 @@ const IMPORT_BINDINGS = Object.freeze({
   "./src/diag.ts": { diagPush, getDiag, getDiagLog },
   "./src/api.ts": { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport },
   "./src/game.ts": { createGame, drawQuestion, currentTeam },
+  "./src/icons.ts": { icon, ICON_NAMES, ICON_PATHS, hasIcon },
 });
 
 /** 取出 app.js 源碼（含 import），供需要自行解析的測試使用 */

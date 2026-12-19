@@ -154,6 +154,7 @@ export const EN: Readonly<Record<string, string>> = Object.freeze({
   "每犯規一次，該隊扣一分": "Each foul: −1 point",
   "最終排名": "Final standings",
   "再玩一局": "Play again",
+  "再玩": "Play again",
   "設定步驟": "Setup steps",
   "返回主頁": "Back to home",
   "退出遊戲？": "Exit the game?",

@@ -14,15 +14,16 @@
     display:flex; align-items:center; gap:10px}
   .home-tools .landing-link{margin:0; min-width:auto; min-height:44px; padding:0 18px; gap:6px;
     border-radius:var(--pill);
-    background:rgba(255,255,255,.14); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    border:2px solid rgba(255,255,255,.36);
-    box-shadow:0 4px 0 rgba(5,12,34,.36), inset 0 1px 0 rgba(255,255,255,.40);
-    color:#FFFFFF; font-size:15px; font-weight:800; line-height:1; text-decoration:none;
+    background:rgba(var(--white-rgb),.14); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+    border:2px solid rgba(var(--white-rgb),.36);
+    box-shadow:0 4px 0 rgba(var(--shadow-deep-rgb),.36), inset 0 1px 0 rgba(var(--white-rgb),.40);
+    color:var(--white); font-size:15px; font-weight:800; line-height:1; text-decoration:none;
     display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;
     transition:transform .14s var(--ease), box-shadow .14s var(--ease), background-color .18s var(--ease)}
-  .home-tools .landing-link:hover{background:rgba(255,255,255,.22)}
-  .home-tools .landing-link:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(5,12,34,.36)}
+  .home-tools .landing-link:hover{background:rgba(var(--white-rgb),.22)}
+  .home-tools .landing-link:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(var(--shadow-deep-rgb),.36)}
   .lang-toggle{font:inherit; cursor:pointer; touch-action:manipulation}
+  .lang-toggle .icon{width:17px; height:17px; stroke-width:2.4}
 
   /* 中央主舞台：發光貓耳招牌 ＋ 四大餐飲店長列陣 ＋ 金色立體開始掣 */
   .landing-main{position:relative; z-index:2; width:min(1040px, 100%);
@@ -30,7 +31,7 @@
     padding:clamp(8px, 1.5vh, 18px) 0 0}
 
   .brand-marquee{display:block; width:clamp(260px, 42vw, 480px); max-height:28vh; height:auto; object-fit:contain;
-    filter:drop-shadow(0 14px 28px rgba(4,10,30,.55)) drop-shadow(0 0 26px rgba(255,210,76,.32));
+    filter:drop-shadow(0 14px 28px rgba(var(--shadow-rgb),.55)) drop-shadow(0 0 26px rgba(255,210,76,.32));
     animation:rise .58s .04s var(--ease) both}
 
   /* 預設品牌顯示實圖招牌，保留 h1 供螢幕閱讀器與單元測試；自訂品牌時切換為立體文字標題 */
@@ -42,8 +43,8 @@
 
   .landing-title{margin:8px 0 0; font-family:var(--font-display); font-weight:900;
     font-size:clamp(64px,13vh,136px); letter-spacing:-.03em; line-height:1; text-wrap:balance;
-    color:#FFFDF5;
-    text-shadow:0 3px 0 #F5B82E, 0 7px 0 #9E5600, 0 14px 32px rgba(4,10,30,.58);
+    color:var(--cream-ink);
+    text-shadow:0 3px 0 #F5B82E, 0 7px 0 var(--gold-deep), 0 14px 32px rgba(var(--shadow-rgb),.58);
     animation:rise .62s .06s var(--ease) both}
   .landing-title[data-len="mid"]{font-size:clamp(46px, 9.5vh, 98px)}
   .landing-title[data-len="long"]{font-size:clamp(34px, 6.8vh, 72px); line-height:1.08}
@@ -60,7 +61,7 @@
     animation:stageBob var(--d,3.8s) ease-in-out var(--i,0s) infinite alternate}
   .beast .sway{display:block; transform-origin:50% 90%}
   .beast img{display:block; width:100%; height:auto; aspect-ratio:1; object-fit:contain;
-    filter:drop-shadow(0 14px 18px rgba(4,10,30,.52))}
+    filter:drop-shadow(0 14px 18px rgba(var(--shadow-rgb),.52))}
   @keyframes stageBob{
     0%{transform:translateY(0) scale(1)}
     100%{transform:translateY(-8px) scale(1.025)}}
@@ -76,8 +77,8 @@
     font-weight:800; color:#FFF7DC; letter-spacing:.08em;
     padding:6px 20px; border-radius:var(--pill);
     background:rgba(10,24,66,.56); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-    border:1.5px solid rgba(255,255,255,.32);
-    box-shadow:0 4px 14px rgba(4,10,30,.32);
+    border:1.5px solid rgba(var(--white-rgb),.32);
+    box-shadow:0 4px 14px rgba(var(--shadow-rgb),.32);
     animation:rise .62s .22s var(--ease) both}
   .landing-sub{display:none}
 
@@ -93,7 +94,7 @@
     padding:10px 2px; margin:-10px 0; cursor:pointer; display:inline-flex; align-items:center; border-radius:6px; text-decoration:none}
   .credit-link:hover{color:var(--gold)}
   .gh-link{display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 12px;
-    border-radius:var(--pill); background:rgba(255,255,255,.10); border:1.5px solid rgba(255,255,255,.22);
+    border-radius:var(--pill); background:rgba(var(--white-rgb),.10); border:1.5px solid rgba(var(--white-rgb),.22);
     color:var(--ink); font-size:12.5px; font-weight:700; text-decoration:none}
   .gh-link svg{width:14px; height:14px; flex:none}
   #toast.multi{text-align:left; white-space:pre-line; line-height:1.6; font-size:14px;

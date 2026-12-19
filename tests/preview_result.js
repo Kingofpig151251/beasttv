@@ -53,7 +53,7 @@ function buildPage(style) {
           <p class="kv" id="rSub" style="margin:8px 0 0">全場答對 30 題 · 總分 50</p>
         </div>
         <div class="rank" id="rankList">${rows}</div>
-        <div class="result-actions on"><button class="btn-primary btn-big" id="btnBackHome">返回主頁</button></div>
+        <div class="result-actions on"><button class="btn-big btn-glass" id="btnBackHome" aria-label="返回主頁" title="返回主頁"><svg class="icon icon-home" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.8 10.2V20h12.4v-9.8"/><path d="M9.8 20v-5.2h4.4V20"/></svg></button></div>
       </section>
     </div><pre id="m" style="display:none"></pre>
     <script>

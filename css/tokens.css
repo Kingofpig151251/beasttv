@@ -1,0 +1,73 @@
+/* 百獸台 · Design Tokens
+   全站唯一的顏色、圓角、動態與字體來源；由 styles.css 最先 @import。
+   修改 token 前請確認所有分片（02~08）與 tv/ 的獨立樣式不受影響。 */
+:root{
+  color-scheme:dark;
+  /* royal cobalt TV studio ground & frosted glass panels */
+  --bg:#0E2158;
+  --bg-deep:#08143B;
+  --bg-mid:#173685;
+  --surface:#FFFFFF;
+  --surface-2:#F2F5FC;
+  --white:#FFFFFF;
+  --white-rgb:255,255,255;
+  --glass:rgba(255,255,255,.10);
+  --glass-2:rgba(255,255,255,.17);
+  --glass-border:rgba(255,255,255,.22);
+  --fill:rgba(255,255,255,.12);
+  --fill-2:rgba(255,255,255,.20);
+  --fill-3:rgba(255,255,255,.07);
+  --border:rgba(255,255,255,.18);
+  --border-strong:rgba(255,255,255,.32);
+  --spot:rgba(255,210,76,.22);
+  --spot-2:rgba(56,189,248,.22);
+  --sheet-veil:rgba(6,13,36,.72);
+  --vs-shadow:rgba(4,10,30,.42);
+  /* crisp high-contrast ink */
+  --ink:#FFFFFF;
+  --ink-2:rgba(255,255,255,.80);
+  --ink-3:rgba(255,255,255,.54);
+  --card-ink:#162244;
+  --card-ink-2:rgba(22,34,68,.72);
+  --card-border:rgba(22,34,68,.12);
+  --sep:rgba(255,255,255,.16);
+  /* studio arcade colours + 3D bottom lips */
+  --gold:#FFD24C; --gold-mid:#FFAA1D; --gold-lip:#B56700; --gold-ink:#3A1F00;
+  --gold-soft:#FFE066; --gold-pale:#FFE58F; --gold-cream:#FFF7CF; --gold-edge:#FFF4B8;
+  --gold-hi:#FFE878; --gold-bright:#F5B427; --gold-button:#FFE47A; --gold-deep:#9E5600;
+  --gold-rgb:255,214,92;
+  --blue:#3898FF; --blue-press:#1D75E8;
+  --blue-fill:#2B82FF; --blue-fill-press:#1A68DB; --blue-lip:#1347A6;
+  --green:#2EE06E; --green-mid:#1DB954; --green-press:#159A43; --green-lip:#0E6B2E;
+  --red:#FF5C5C; --red-mid:#E63939; --red-press:#C82828; --red-lip:#8F1414;
+  --amber:#FFC436; --amber-mid:#F29B13; --amber-lip:#A86200;
+  --neutral-lip:rgba(5,12,34,.45);
+  --on-accent:#FFFFFF;
+  --toast-bg:rgba(9,19,52,.94);
+  --toast-ink:#FFFFFF;
+  /* 深色陰影與玻璃面板的 RGB 分量（配合 rgba(var(--x), alpha)） */
+  --shadow-rgb:4,10,30;
+  --shadow-deep-rgb:5,12,34;
+  --shade-ink:#040A1E;
+  --night:#071234;
+  --night-deep:#081236;
+  --cream-ink:#FFFDF5;
+  --red-soft:#FCA5A5;
+  --panel-rgb:8,22,64;
+  --ice-rgb:195,224,255;
+  --ice-soft-rgb:186,218,255;
+  /* slate 中性色（白底 sheet 的邊框／按壓態） */
+  --slate-line:#CBD5E1;
+  --slate-bg:#F1F4FA;
+  --slate-soft:#EEF2F9;
+  --slate-press:#E2E8F0;
+  /* chunky TV-stage geometry */
+  --r-2xl:30px; --r-xl:28px; --r-dialog:24px; --r-card:22px; --r-lg:20px;
+  --r-panel:18px; --r-tile:16px; --r-md:15px; --r-sm:12px; --r-xs:10px; --pill:999px;
+  --hair:1.5px;
+  /* snappy spring motion */
+  --dur:.22s; --ease:cubic-bezier(.32,.72,0,1); --spring:cubic-bezier(.34,1.56,.64,1);
+  --font-display:"SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,system-ui,"Hiragino Maru Gothic ProN","PingFang HK","Noto Sans HK",sans-serif;
+  --font-body:"SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,system-ui,"PingFang HK","Noto Sans HK",sans-serif;
+  --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
+}

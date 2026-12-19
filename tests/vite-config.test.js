@@ -53,6 +53,7 @@ const SW_TEMPLATE = [
   '  "/tv/tv.css", "/tv/tv-app.ts",',
   '  "/app.ts",',
   '  "/styles.css",',
+  '  "/css/tokens.css",',
   '  "/css/01-base.css",',
   '  "/css/02-layout.css",',
   '  "/index.html",',
@@ -110,7 +111,7 @@ test("findAssets 在沒有 assets 目錄時回傳 undefined 與空清單", () =>
   });
 });
 
-test("rewriteServiceWorker 改寫 app / styles / CSS 分片並插入 main", () => {
+test("rewriteServiceWorker 改寫 app / styles / CSS 分片（含 tokens）並插入 main", () => {
   withTempDir((outDir) => {
     write(path.join(outDir, "sw.js"), SW_TEMPLATE);
 
@@ -121,6 +122,7 @@ test("rewriteServiceWorker 改寫 app / styles / CSS 分片並插入 main", () =
 
     assert.ok(sw.includes('"/assets/main-def.js", "/assets/app-abc.js"'));
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
+    assert.ok(!sw.includes('"/css/tokens.css"'));
     assert.ok(!sw.includes('"/css/01-base.css"'));
     assert.ok(!sw.includes('"/css/02-layout.css"'));
     assert.ok(sw.includes('"/index.html"'));
@@ -356,6 +358,7 @@ test("beastBuildPlugin 的 config / configResolved / closeBundle 在指定 base 
     const sw = readFileSync(path.join(outDir, "sw.js"), "utf8");
     assert.ok(sw.includes('"/assets/main-def.js", "/assets/app-abc.js"'));
     assert.ok(sw.includes('"/assets/styles-ghi.css"'));
+    assert.ok(!sw.includes('"/css/tokens.css"'));
     assert.ok(!sw.includes('"/css/01-base.css"'));
     for (const name of ["index.html", "edit.html", "credits.html"]) {
       assert.ok(readFileSync(path.join(outDir, name), "utf8").includes('src="/assets/app-abc.js"'));

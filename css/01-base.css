@@ -2,54 +2,7 @@
      optimized for iPad landscape tabletop & HDMI Big TV — high-drama studio lighting, gold-rimmed flashcard,
      peeking team mascot, chunky glossy 3D arcade controls, 2-step setup */
 
-  :root{
-    color-scheme:dark;
-    /* royal cobalt TV studio ground & frosted glass panels */
-    --bg:#0E2158;
-    --bg-deep:#08143B;
-    --bg-mid:#173685;
-    --surface:#FFFFFF;
-    --surface-2:#F2F5FC;
-    --glass:rgba(255,255,255,.10);
-    --glass-2:rgba(255,255,255,.17);
-    --glass-border:rgba(255,255,255,.22);
-    --fill:rgba(255,255,255,.12);
-    --fill-2:rgba(255,255,255,.20);
-    --fill-3:rgba(255,255,255,.07);
-    --border:rgba(255,255,255,.18);
-    --border-strong:rgba(255,255,255,.32);
-    --spot:rgba(255,210,76,.22);
-    --spot-2:rgba(56,189,248,.22);
-    --sheet-veil:rgba(6,13,36,.72);
-    --vs-shadow:rgba(4,10,30,.42);
-    /* crisp high-contrast ink */
-    --ink:#FFFFFF;
-    --ink-2:rgba(255,255,255,.80);
-    --ink-3:rgba(255,255,255,.54);
-    --card-ink:#162244;
-    --card-ink-2:rgba(22,34,68,.72);
-    --card-border:rgba(22,34,68,.12);
-    --sep:rgba(255,255,255,.16);
-    /* studio arcade colours + 3D bottom lips */
-    --gold:#FFD24C; --gold-mid:#FFAA1D; --gold-lip:#B56700; --gold-ink:#3A1F00;
-    --blue:#3898FF; --blue-press:#1D75E8;
-    --blue-fill:#2B82FF; --blue-fill-press:#1A68DB; --blue-lip:#1347A6;
-    --green:#2EE06E; --green-mid:#1DB954; --green-press:#159A43; --green-lip:#0E6B2E;
-    --red:#FF5C5C; --red-mid:#E63939; --red-press:#C82828; --red-lip:#8F1414;
-    --amber:#FFC436; --amber-mid:#F29B13; --amber-lip:#A86200;
-    --neutral-lip:rgba(5,12,34,.45);
-    --on-accent:#FFFFFF;
-    --toast-bg:rgba(9,19,52,.94);
-    --toast-ink:#FFFFFF;
-    /* chunky TV-stage geometry */
-    --r-xl:28px; --r-lg:20px; --r-md:15px; --pill:999px;
-    --hair:1.5px;
-    /* snappy spring motion */
-    --dur:.22s; --ease:cubic-bezier(.32,.72,0,1); --spring:cubic-bezier(.34,1.56,.64,1);
-    --font-display:"SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,system-ui,"Hiragino Maru Gothic ProN","PingFang HK","Noto Sans HK",sans-serif;
-    --font-body:"SF Pro Rounded",ui-rounded,-apple-system,BlinkMacSystemFont,system-ui,"PingFang HK","Noto Sans HK",sans-serif;
-    --font-mono:ui-monospace,"SF Mono",Menlo,monospace;
-  }
+  /* 設計 token（顏色、圓角、動態、字體）集中在 css/tokens.css，由 styles.css 最先載入。 */
 
   *{box-sizing:border-box}
   [hidden]{display:none !important}

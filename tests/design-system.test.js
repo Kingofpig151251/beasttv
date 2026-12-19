@@ -1,0 +1,321 @@
+/**
+ * 網頁版 Design System 測試
+ *
+ * 覆蓋：
+ * - css/tokens.css 抽出 :root token，styles.css 最先載入，SW 預快取
+ * - css/02~06、08 的明顯重複色碼與圓角已改走 token
+ * - src/icons.ts 的圖示名稱、currentColor、內嵌 SVG 與 aria-hidden
+ * - index.html 主要按鍵的純圖示／圖示＋短字／保留文字契約
+ * - i18n 對應翻譯與 app.ts 動態更新（pause play icon、label span）
+ */
+import { test, describe } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Parser } from "htmlparser2";
+
+import { ICON_NAMES, ICON_PATHS, hasIcon, icon } from "../src/icons.ts";
+import { EN } from "../src/i18n.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, "..");
+const read = (file) => readFileSync(resolve(ROOT, file), "utf8");
+
+const INDEX_HTML = read("index.html");
+const WEB_CSS_FILES = [
+  "css/02-home.css",
+  "css/03-setup.css",
+  "css/04-buttons.css",
+  "css/05-play.css",
+  "css/06-screens.css",
+  "css/08-responsive.css",
+];
+
+/** 解析 index.html 內所有帶 id 的 <button>，記下 aria/title、文字與內嵌圖示。 */
+function parseButtons(html) {
+  const buttons = new Map();
+  const stack = [];
+  let current = null;
+  const parser = new Parser(
+    {
+      onopentag(name, attribs) {
+        stack.push(name);
+        const judgeKey = { foul: "key-foul", skip: "key-pass", ok: "key-ok" }[attribs["data-judge"]];
+        const buttonId = attribs.id || judgeKey;
+        if (name === "button" && buttonId) {
+          current = {
+            id: buttonId,
+            attribs,
+            icons: [],
+            text: "",
+            depth: stack.length,
+          };
+          buttons.set(buttonId, current);
+        } else if (current && name === "svg" && attribs["data-icon"]) {
+          current.icons.push(attribs["data-icon"]);
+        }
+      },
+      ontext(text) {
+        if (current) current.text += text;
+      },
+      onclosetag() {
+        const depth = stack.length;
+        stack.pop();
+        if (current && depth <= current.depth) current = null;
+      },
+    },
+    { decodeEntities: true, recognizeSelfClosing: true },
+  );
+  parser.write(html);
+  parser.end();
+  for (const button of buttons.values()) {
+    button.text = button.text.replace(/\s+/g, " ").trim();
+  }
+  return buttons;
+}
+
+const BUTTONS = parseButtons(INDEX_HTML);
+
+describe("design tokens", () => {
+  test("tokens.css 包含原有 token 與新增的語意色／圓角 token", () => {
+    const tokens = read("css/tokens.css");
+    assert.match(tokens, /:root\s*\{/);
+    for (const token of [
+      "--bg:", "--bg-deep:", "--bg-mid:", "--ink:", "--ink-2:", "--ink-3:",
+      "--surface:", "--glass:", "--glass-border:", "--sheet-veil:",
+      "--gold:", "--gold-ink:", "--gold-soft:", "--gold-pale:", "--gold-cream:",
+      "--gold-deep:", "--blue:", "--green:", "--red:", "--amber:", "--on-accent:",
+      "--white:", "--white-rgb:", "--shadow-rgb:", "--shadow-deep-rgb:",
+      "--panel-rgb:", "--ice-rgb:", "--ice-soft-rgb:", "--gold-rgb:",
+      "--r-2xl:", "--r-xl:", "--r-dialog:", "--r-card:", "--r-lg:", "--r-panel:",
+      "--r-tile:", "--r-md:", "--r-sm:", "--r-xs:", "--pill:",
+      "--dur:", "--ease:", "--spring:", "--font-display:", "--font-body:", "--font-mono:",
+    ]) {
+      assert.ok(tokens.includes(token), `tokens.css 缺少 ${token}`);
+    }
+  });
+
+  test("styles.css 先 @import tokens.css 再 01-base.css，01-base 不再定義 :root", () => {
+    const styles = read("styles.css");
+    const imports = [...styles.matchAll(/@import url\("([^"]+)"\);/g)].map((m) => m[1]);
+    assert.equal(imports[0], "/css/tokens.css");
+    assert.equal(imports[1], "/css/01-base.css");
+    assert.equal(imports.length, 9);
+
+    const base = read("css/01-base.css");
+    assert.doesNotMatch(base, /:root\s*\{/);
+    assert.doesNotMatch(base, /--bg\s*:/);
+    assert.ok(base.includes("var(--bg-deep)"));
+  });
+
+  test("sw.js SHELL 預快取 tokens.css，讓首次離線載入不會漏樣式", () => {
+    const sw = read("sw.js");
+    assert.ok(sw.includes('"/css/tokens.css"'));
+    assert.ok(sw.includes('"/styles.css"'));
+  });
+
+  test("02~06、08 的明顯重複色碼與圓角已改走 token", () => {
+    for (const file of WEB_CSS_FILES) {
+      const css = read(file);
+      assert.doesNotMatch(css, /rgba\(4,10,30,/, `${file} 仍有硬編碼陰影色`);
+      assert.doesNotMatch(css, /rgba\(5,12,34,/, `${file} 仍有硬編碼深陰影色`);
+      assert.doesNotMatch(css, /rgba\(255,255,255,/, `${file} 仍有硬編碼白色透明度`);
+      assert.doesNotMatch(css, /rgba\(255,214,92,/, `${file} 仍有硬編碼金色透明度`);
+      assert.doesNotMatch(css, /rgba\(8,22,64,/, `${file} 仍有硬編碼面板藍`);
+      assert.doesNotMatch(css, /#FFFFFF\b/i, `${file} 仍有硬編碼 #FFFFFF`);
+      assert.doesNotMatch(css, /#fff\b/i, `${file} 仍有硬編碼 #fff`);
+      assert.doesNotMatch(css, /#FFE066\b/i, `${file} 仍有硬編碼 #FFE066`);
+      assert.doesNotMatch(css, /#FFE58F\b/i, `${file} 仍有硬編碼 #FFE58F`);
+      assert.doesNotMatch(css, /#3A1F00\b/i, `${file} 仍有硬編碼 #3A1F00`);
+      assert.doesNotMatch(css, /#CBD5E1\b/i, `${file} 仍有硬編碼 #CBD5E1`);
+      assert.doesNotMatch(css, /border-radius:(?:30|24|22|20|18|16|12|10)px/, `${file} 仍有硬編碼圓角`);
+    }
+    assert.ok(read("css/02-home.css").includes("var(--white-rgb)"));
+    assert.ok(read("css/03-setup.css").includes("var(--r-2xl)"));
+    assert.ok(read("css/04-buttons.css").includes("var(--r-lg)"));
+    assert.ok(read("css/05-play.css").includes("var(--shadow-rgb)"));
+    assert.ok(read("css/06-screens.css").includes("var(--gold-soft)"));
+    assert.ok(read("css/08-responsive.css").includes("var(--r-tile)"));
+  });
+
+  test("02~06、08 引用的 CSS 自訂屬性都有定義（執行期注入的 --tc 等除外）", () => {
+    const cssFiles = [
+      "css/tokens.css", "css/01-base.css", ...WEB_CSS_FILES, "css/07-result.css",
+    ];
+    const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+    const defined = new Set();
+    for (const file of cssFiles) {
+      const css = stripComments(read(file));
+      for (const match of css.matchAll(/--([a-z0-9-]+)\s*:/gi)) defined.add(match[1]);
+    }
+    const runtimeVars = new Set(["tc", "d", "i", "mark", "label", "cols"]);
+    const missing = [];
+    for (const file of WEB_CSS_FILES) {
+      const css = stripComments(read(file));
+      for (const match of css.matchAll(/var\(--([a-z0-9-]+)/gi)) {
+        const name = match[1];
+        if (!defined.has(name) && !runtimeVars.has(name)) {
+          missing.push(`${file}: --${name}`);
+        }
+      }
+    }
+    assert.deepEqual(missing, []);
+  });
+});
+
+describe("src/icons.ts 圖示系統", () => {
+  const REQUIRED = [
+    "pause", "play", "undo", "exit", "back", "close", "flag", "globe",
+    "home", "replay", "link", "reset", "check", "skip", "foul", "crown",
+  ];
+
+  test("提供全部指定圖示，ICON_NAMES 與 ICON_PATHS 一致", () => {
+    assert.deepEqual([...ICON_NAMES].sort(), [...REQUIRED].sort());
+    assert.deepEqual(Object.keys(ICON_PATHS).sort(), [...REQUIRED].sort());
+  });
+
+  test("icon() 輸出 currentColor 內嵌 SVG、aria-hidden、data-icon，且不含 emoji", () => {
+    for (const name of REQUIRED) {
+      const markup = icon(name);
+      assert.ok(markup.startsWith("<svg "), `${name} 應以 <svg 開頭`);
+      assert.ok(markup.endsWith("</svg>"), `${name} 應以 </svg> 結尾`);
+      assert.ok(markup.includes('viewBox="0 0 24 24"'));
+      assert.ok(markup.includes('width="1em"'));
+      assert.ok(markup.includes('height="1em"'));
+      assert.ok(markup.includes('stroke="currentColor"'));
+      assert.ok(markup.includes('aria-hidden="true"'));
+      assert.ok(markup.includes('focusable="false"'));
+      assert.ok(markup.includes(`class="icon icon-${name}"`));
+      assert.ok(markup.includes(`data-icon="${name}"`));
+      assert.ok(markup.includes(ICON_PATHS[name]));
+      assert.match(markup, /^[\u0020-\u007E]+$/, `${name} 圖示標記不應含 emoji 或非 ASCII 字元`);
+      assert.doesNotMatch(markup, /<text\b/i);
+    }
+  });
+
+  test("icon() 可附加 class，未知圖示回空字串，hasIcon 只接受已知名稱", () => {
+    assert.ok(icon("close", "i-close").includes('class="icon icon-close i-close"'));
+    assert.equal(icon("nope"), "");
+    assert.equal(hasIcon("pause"), true);
+    assert.equal(hasIcon("nope"), false);
+    assert.equal(hasIcon("toString"), false);
+    assert.equal(hasIcon("__proto__"), false);
+  });
+});
+
+describe("index.html 主要按鍵圖示化", () => {
+  const PURE_ICON_BUTTONS = {
+    btnPause: ["pause"],
+    btnUndo: ["undo"],
+    btnExit: ["close", "back"],
+    btnQuitFloat: ["close"],
+    btnStepBack: ["back"],
+    adminClose: ["close"],
+    btnReport: ["flag"],
+    btnBackHome: ["home"],
+    adminCopyShare: ["link"],
+    keysReset: ["reset"],
+  };
+
+  test("純圖示按鍵：有指定 SVG、非空 aria-label 與 title，沒有 emoji 文字", () => {
+    for (const [id, expectedIcons] of Object.entries(PURE_ICON_BUTTONS)) {
+      const button = BUTTONS.get(id);
+      assert.ok(button, `index.html 找不到按鈕 #${id}`);
+      assert.deepEqual(button.icons, expectedIcons, `#${id} 圖示不符`);
+      assert.ok(button.attribs["aria-label"]?.trim(), `#${id} 缺少 aria-label`);
+      assert.ok(button.attribs.title?.trim(), `#${id} 缺少 title`);
+      if (id === "btnPause") {
+        // 計時環內保留倒數數字；圖示與文字都不可是 emoji
+        assert.match(button.text, /^\d+$/);
+      } else {
+        assert.equal(button.text, "", `#${id} 應為純圖示，但仍有文字「${button.text}」`);
+      }
+      assert.doesNotMatch(button.text, /\p{Extended_Pictographic}/u);
+    }
+  });
+
+  test("圖示＋短字按鍵：圖示與精簡文字符合規格", () => {
+    const cases = {
+      "key-foul": { icons: ["foul"], text: "犯規" },
+      "key-pass": { icons: ["skip"], text: "跳過" },
+      "key-ok": { icons: ["check"], text: "正確" },
+      btnPlayAgain: { icons: ["replay"], text: "再玩" },
+      btnLang: { icons: ["globe"], text: "EN" },
+    };
+    for (const [id, expected] of Object.entries(cases)) {
+      const button = BUTTONS.get(id);
+      assert.ok(button, `index.html 找不到按鈕 #${id}`);
+      assert.deepEqual(button.icons, expected.icons, `#${id} 圖示不符`);
+      assert.equal(button.text, expected.text, `#${id} 精簡文字不符`);
+      if (id !== "btnPlayAgain") {
+        assert.ok(button.attribs["aria-label"]?.trim(), `#${id} 缺少 aria-label`);
+      }
+    }
+    assert.ok(BUTTONS.get("btnLang").attribs.title?.trim(), "#btnLang 缺少 title");
+    assert.doesNotMatch(BUTTONS.get("btnPlayAgain").text, /\p{Extended_Pictographic}/u);
+  });
+
+  test("保留文字按鍵：btnEnter／btnNext／exitConfirm 不含圖示", () => {
+    const cases = { btnEnter: "開始", btnNext: "繼續", exitConfirm: "退出" };
+    for (const [id, expectedText] of Object.entries(cases)) {
+      const button = BUTTONS.get(id);
+      assert.ok(button, `index.html 找不到按鈕 #${id}`);
+      assert.deepEqual(button.icons, [], `#${id} 應保留文字、不加圖示`);
+      assert.equal(button.text, expectedText);
+    }
+  });
+
+  test("index.html 每個內嵌圖示都與 src/icons.ts 的定義一致", () => {
+    let count = 0;
+    for (const match of INDEX_HTML.matchAll(/<svg\b([^>]*\bdata-icon="([^"]+)"[^>]*)>([\s\S]*?)<\/svg>/g)) {
+      const [, attrs, name, inner] = match;
+      count += 1;
+      assert.ok(hasIcon(name), `index.html 引用了未定義圖示 ${name}`);
+      assert.equal(inner.trim(), ICON_PATHS[name], `${name} 的 SVG 內容與 icons.ts 不同步`);
+      assert.match(attrs, /\bclass="[^"]*\bicon\b[^"]*"/);
+      assert.ok(attrs.includes(`icon-${name}`), `${name} 缺少 icon-${name} class`);
+      assert.ok(attrs.includes('stroke="currentColor"'));
+      assert.ok(attrs.includes('aria-hidden="true"'));
+      assert.ok(attrs.includes('viewBox="0 0 24 24"'));
+    }
+    assert.ok(count >= 16, `index.html 只找到 ${count} 個圖示，低於預期`);
+  });
+});
+
+describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
+  test("i18n 保留／補齊圖示按鍵會用到的翻譯", () => {
+    const expected = {
+      再玩: "Play again",
+      再玩一局: "Play again",
+      切換語言: "Switch language",
+      返回主頁: "Back to home",
+      關閉: "Close",
+      還原預設: "Reset to default",
+      複製連結: "Copy link",
+      已複製: "Copied",
+      上一步: "Back",
+      "上一步（Esc）": "Back (Esc)",
+      暫停: "Pause",
+      "暫停（Esc）": "Pause (Esc)",
+      "繼續（Esc）": "Continue (Esc)",
+      退出遊戲: "Exit game",
+      回報問題: "Report",
+      "回報問題（空白題目等）": "Report a problem (blank question etc.)",
+    };
+    for (const [key, value] of Object.entries(expected)) {
+      assert.equal(EN[key], value, `EN["${key}"] 不符`);
+    }
+  });
+
+  test("app.ts 以 icons.ts 產生動態圖示，不再寫死 ▶／↺ glyph", () => {
+    const app = read("app.ts");
+    assert.ok(app.includes('from "./src/icons.ts"'));
+    assert.ok(app.includes('el.innerHTML = icon("play")'));
+    assert.ok(app.includes('icon(copied ? "check" : "link")'));
+    assert.ok(app.includes("setButtonLabel"));
+    assert.ok(!app.includes("▶"));
+    assert.ok(!app.includes("↺"));
+    assert.ok(!app.includes('textContent = "English"'));
+  });
+});

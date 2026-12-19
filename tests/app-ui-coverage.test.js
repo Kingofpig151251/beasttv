@@ -520,12 +520,16 @@ function buildDocument() {
   doc.unique.set("#secChips", secChips);
   doc.lists.set("#secChips button", chips);
 
-  // 判定按鈕
+  // 判定按鈕（圖示＋.btn-label 文字；動態更新只改 label span）
   const judges = [];
-  for (const [name, cls] of [["foul", "key-foul"], ["skip", "key-pass"], ["ok", "key-ok"]]) {
+  for (const [name, cls, labelText] of [["foul", "key-foul", "犯規"], ["skip", "key-pass", "跳過"], ["ok", "key-ok", "正確"]]) {
     const button = doc.createElement("button");
     button.className = `key ${cls}`;
     button.dataset.judge = name;
+    const label = doc.createElement("span");
+    label.className = "btn-label";
+    label.textContent = labelText;
+    button.appendChild(label);
     doc.unique.set(`.${cls}`, button);
     views["v-play"].appendChild(button);
     judges.push(button);
@@ -561,10 +565,26 @@ function buildDocument() {
     const el = doc.createElement(/^btn|^keysReset$/.test(id) ? "button" : "div");
     el.id = id;
     doc.unique.set(`#${id}`, el);
+    if (id === "btnLang") {
+      const label = doc.createElement("span");
+      label.className = "btn-label";
+      label.textContent = "EN";
+      el.appendChild(label);
+    }
     if (id === "rankList" || id === "confetti") views["v-result"].appendChild(el);
     else if (id === "keyRows" || id === "keysReset" || id === "nameList") views["v-setup"].appendChild(el);
     else doc.body.appendChild(el);
   }
+  // 管理抽屜的分享連結列（複製掣按一下會 link ⇄ check 切換圖示）
+  const adminShareUrl = doc.createElement("input");
+  adminShareUrl.id = "adminShareUrl";
+  adminShareUrl.value = "https://example.test/b/demo";
+  doc.unique.set("#adminShareUrl", adminShareUrl);
+  doc.body.appendChild(adminShareUrl);
+  const adminCopyShare = doc.createElement("button");
+  adminCopyShare.id = "adminCopyShare";
+  doc.unique.set("#adminCopyShare", adminCopyShare);
+  doc.body.appendChild(adminCopyShare);
   const acts = doc.createElement("div");
   acts.className = "result-actions";
   views["v-result"].appendChild(acts);
@@ -1063,12 +1083,15 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
 
     // 語言切換（home），btnLang 在 document.getElementById 取得並加 listener
     const langBtn = doc.getElementById("btnLang");
+    const langLabel = langBtn.querySelector(".btn-label");
+    assert.equal(langLabel.textContent, "EN");
     langBtn.click();
     assert.equal(doc.documentElement.lang, "en");
-    assert.equal(langBtn.textContent, "中文");
+    assert.equal(langLabel.textContent, "中");
     assert.equal(bigtv.cfg.custom.length >= 0, true);
     langBtn.click();
     assert.equal(doc.documentElement.lang, "zh-Hant-HK");
+    assert.equal(langLabel.textContent, "EN");
 
     // 進入設定頁（btnEnter.onclick = startSetup）
     const enter = query("#btnEnter");
@@ -1800,7 +1823,7 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     assert.equal(query("#btnPause").classList.contains("paused"), true);
     assert.equal(query("#btnPause").getAttribute("aria-label"), "繼續");
     assert.equal(query("#btnPause").getAttribute("title"), "繼續（Esc）");
-    assert.equal(query("#pClock").textContent, "▶");
+    assert.ok(query("#pClock").innerHTML.includes("icon-play"));
     const pausedRemaining = G().remaining;
     const oldEnds = G().endsAt;
     clock.advance(2000);
@@ -1810,13 +1833,13 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     assert.equal(G().paused, false);
     assert.equal(query("#btnPause").getAttribute("aria-label"), "暫停");
     assert.equal(query("#btnPause").getAttribute("title"), "暫停（Esc）");
-    assert.notEqual(query("#pClock").textContent, "▶");
+    assert.match(query("#pClock").textContent, /^\d+$/);
     assert.equal(G().endsAt, app.clock.now() + G().remaining * 1000);
     assert.ok(G().endsAt > oldEnds);
     // Esc：running → pause，再 Esc → resume
     dispatchDoc("keydown", keydown("Escape", { target: doc.body }));
     assert.equal(G().paused, true);
-    assert.equal(query("#pClock").textContent, "▶");
+    assert.ok(query("#pClock").innerHTML.includes("icon-play"));
     dispatchDoc("keydown", keydown("Escape", { target: doc.body }));
     assert.equal(G().paused, false);
 
@@ -1824,7 +1847,7 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     query("#btnExit").click();
     assert.equal(query("#exitSheet").classList.contains("on"), true);
     assert.equal(G().paused, true);
-    assert.equal(query("#pClock").textContent, "▶");
+    assert.ok(query("#pClock").innerHTML.includes("icon-play"));
     assert.equal(doc.getElementById("v-play").hasAttribute("inert"), true);
     assert.equal(doc.getElementById("v-setup").hasAttribute("inert"), true);
     clock.advance(40);
@@ -2162,5 +2185,39 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     assert.equal(bigtv.G.phase, "ready");
     assert.equal(bigtv.G.turn, 1);
+  });
+});
+
+describe("app.ts UI 覆蓋：設計系統圖示按鈕", () => {
+  test("adminCopyShare 純圖示：複製後切 check 圖示與「已複製」提示，1.6 秒後還原 link", async () => {
+    const app = await createApp();
+    const { query, clock } = app;
+    const btn = query("#adminCopyShare");
+    assert.ok(btn);
+    assert.equal(typeof btn.onclick, "function");
+    btn.click();
+    assert.ok(btn.innerHTML.includes('data-icon="check"'));
+    assert.equal(btn.getAttribute("aria-label"), "已複製");
+    assert.equal(btn.getAttribute("title"), "已複製");
+    clock.advance(1600);
+    assert.ok(btn.innerHTML.includes('data-icon="link"'));
+    assert.equal(btn.getAttribute("aria-label"), "複製連結");
+    assert.equal(btn.getAttribute("title"), "複製連結");
+  });
+
+  test("英文模式下 adminCopyShare 的圖示提示文字使用英文翻譯", async () => {
+    const app = await createApp();
+    const { doc, query, clock } = app;
+    const btn = query("#adminCopyShare");
+    const langBtn = query("#btnLang");
+    if (doc.documentElement.lang !== "en") langBtn.click();
+    btn.click();
+    assert.equal(btn.getAttribute("aria-label"), "Copied");
+    assert.equal(btn.getAttribute("title"), "Copied");
+    clock.advance(1600);
+    assert.equal(btn.getAttribute("aria-label"), "Copy link");
+    assert.equal(btn.getAttribute("title"), "Copy link");
+    langBtn.click();
+    assert.equal(doc.documentElement.lang, "zh-Hant-HK");
   });
 });

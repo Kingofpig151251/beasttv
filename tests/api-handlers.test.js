@@ -238,7 +238,7 @@ class FakeDb {
       };
     }
 
-    if (/^SELECT slug,name,text,title,subtitle,key_hash,owner_id,updated_at FROM banks WHERE slug=\$1$/.test(text)) {
+    if (/^SELECT slug,name,text,title,subtitle,rules,key_hash,owner_id,updated_at FROM banks WHERE slug=\$1$/.test(text)) {
       const [slug] = params;
       const bank = this.banks.find((entry) => entry.slug === slug);
       return { rows: bank ? [bank] : [], rowCount: bank ? 1 : 0 };
@@ -323,6 +323,14 @@ class FakeDb {
       const bank = this.banks.find((entry) => entry.slug === slug);
       if (bank) {
         bank.updated_at = timestamp;
+      }
+      return { rows: [], rowCount: bank ? 1 : 0 };
+    }
+    if (/^UPDATE banks SET rules=\$1::jsonb WHERE slug=\$2$/.test(text)) {
+      const [rules, slug] = params;
+      const bank = this.banks.find((entry) => entry.slug === slug);
+      if (bank) {
+        bank.rules = JSON.parse(rules);
       }
       return { rows: [], rowCount: bank ? 1 : 0 };
     }

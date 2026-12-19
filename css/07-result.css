@@ -303,3 +303,162 @@
     to{transform:translate3d(var(--dx,0px),108vh,0) rotate(var(--rot,540deg))}}
   @keyframes champGlow{0%,100%{opacity:.6; transform:scale(.97)} 50%{opacity:1; transform:scale(1.05)}}
   @keyframes sway{0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)}}
+
+  /* ============================================================
+     五幕結算儀式（src/reveal.ts + src/confetti.ts）
+     - 只動 transform / opacity / filter，GPU 友善
+     - 沿用 01-base token：--gold / --blue / --spot / --glass / --r-* / --spring
+     - 全部 scope 喺 #v-result.rv-ritual，未接線前唔影響舊版結果頁
+     ============================================================ */
+  .confetti-canvas{position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:5}
+
+  #v-result.rv-ritual{isolation:isolate}
+  #v-result.rv-ritual.active{padding-bottom:clamp(82px, 12.5vh, 112px)}
+
+  .rv-aura{position:absolute; inset:-8%; z-index:0; pointer-events:none; opacity:0;
+    background:
+      radial-gradient(52% 46% at 18% 14%, var(--spot-2), transparent 70%),
+      radial-gradient(50% 48% at 84% 20%, var(--spot), transparent 72%);
+    filter:blur(2px); transition:opacity .6s var(--ease);
+    will-change:opacity, transform}
+  .rv-ritual[data-rv-act="2"] .rv-aura{opacity:.5}
+  .rv-ritual[data-rv-act="3"] .rv-aura{opacity:.92; animation:rvAuraBreath 1.5s var(--ease) infinite}
+  .rv-ritual[data-rv-act="4"] .rv-aura{opacity:1; transform:scale(1.06)}
+  .rv-ritual[data-rv-act="5"] .rv-aura{opacity:.45}
+
+  /* 第 1 幕：落幕暗場 + 聚光燈 */
+  .rv-curtain{position:absolute; inset:0; z-index:30; pointer-events:none; overflow:hidden;
+    opacity:0; visibility:hidden;
+    background:radial-gradient(58% 70% at 50% 28%, rgba(255,210,76,.18), rgba(8,18,50,.86) 58%, rgba(4,10,30,.97) 100%);
+    transition:opacity .55s var(--ease), visibility 0s linear .55s;
+    will-change:opacity}
+  .rv-ritual[data-rv-act="1"] .rv-curtain{opacity:1; visibility:visible;
+    transition:opacity .35s ease, visibility 0s linear 0s}
+  .rv-spotlight{position:absolute; left:50%; top:-20%; width:min(70vw, 780px); aspect-ratio:1 / 1.35;
+    transform:translate3d(-50%,0,0); pointer-events:none; opacity:.9;
+    background:radial-gradient(50% 55% at 50% 34%, rgba(255,238,170,.42), rgba(255,210,76,.14) 46%, transparent 72%);
+    animation:rvSpotSway 2.7s ease-in-out infinite; will-change:transform, opacity}
+  .rv-spotlight::after{content:""; position:absolute; left:50%; top:30%; width:34%; height:84%;
+    transform:translate3d(-50%,0,0); pointer-events:none;
+    clip-path:polygon(44% 0, 56% 0, 100% 100%, 0 100%);
+    background:linear-gradient(180deg, rgba(255,238,180,.28), rgba(255,210,76,.1) 52%, transparent 86%);
+    filter:blur(6px)}
+
+  .rv-flash{position:absolute; inset:0; z-index:35; pointer-events:none; opacity:0;
+    background:radial-gradient(58% 62% at 50% 42%, rgba(255,246,208,.92), rgba(255,210,76,.28) 46%, transparent 76%);
+    mix-blend-mode:screen}
+  .rv-flash.on{animation:rvFlash .72s var(--ease) 1 both}
+
+  /* 第 2 幕：由後往前升台，分數滾動 */
+  .rv-ritual .rk{will-change:transform, opacity}
+  .rv-ritual .rk:not(.in):not(.charging){opacity:0; pointer-events:none}
+  .rv-ritual .rk.in{opacity:1}
+  .rv-ritual .rk.rv-rise-in{animation:rvRiseIn .62s var(--spring) both}
+  .rv-ritual .rk.rv-rise-in .pt{animation:rvScoreGlow .7s var(--ease) both}
+
+  /* 第 3 幕：冠軍懸念 */
+  .rv-ritual .rk.is-champ.charging{transform-origin:50% 88%; animation:rvCharge 1.45s ease-in-out infinite;
+    will-change:transform, filter}
+  .rv-ritual .rk.is-champ.charging .front-card{box-shadow:0 8px 0 var(--gold-lip), 0 0 44px rgba(255,210,76,.58)}
+  .rv-ritual.rv-suspense .res-head,
+  .rv-ritual.rv-suspense .res-trophy{animation:rvHush 1.45s ease-in-out infinite}
+
+  /* 第 4 幕：爆發（升頂、吉祥物跳起、皇冠、震動一次） */
+  .rv-crown{position:absolute; top:-30px; left:50%; z-index:9; width:52px; height:38px; margin-left:-26px;
+    pointer-events:none; opacity:0; transform:translate3d(0,-8px,0) scale(.82); transform-origin:50% 100%;
+    background:linear-gradient(180deg, #FFF7CF 0%, var(--gold) 42%, var(--gold-mid) 76%, var(--gold-lip) 100%);
+    clip-path:polygon(4% 88%, 0 22%, 28% 54%, 50% 0, 72% 54%, 100% 22%, 96% 88%);
+    filter:drop-shadow(0 5px 8px rgba(255,200,40,.5)) drop-shadow(0 2px 0 rgba(92,42,4,.55));
+    transition:opacity .28s var(--ease), transform .5s var(--spring)}
+  .rv-crown::after{content:""; position:absolute; left:14%; right:14%; bottom:7%; height:12%;
+    border-radius:var(--pill); background:var(--gold-ink); opacity:.55}
+  .rv-ritual .rk.rv-revealed .rv-crown{opacity:1; transform:translate3d(0,0,0) scale(1)}
+  .rv-ritual .rk.rv-ascend{transform:translate3d(0,-10px,0) scale(1.02);
+    transition:transform .58s var(--spring), filter .58s var(--ease);
+    filter:drop-shadow(0 16px 26px rgba(255,210,76,.28)); z-index:6}
+  .rv-ritual .rk.rv-jump .rk-mascot img{animation:rvMascotJump .62s var(--spring) 2 both; transform-origin:50% 100%}
+  .rv-ritual .rk.rv-jump .rk-tile .rk-mark{animation:rvMascotJump .56s var(--spring) 2 both; transform-origin:50% 100%}
+  .rv-ritual.rv-shake{animation:rvShakeOnce .46s var(--ease) 1}
+
+  /* 第 5 幕：數據統計 + MVP 小卡定格 */
+  .rv-summary{position:absolute; left:50%; bottom:clamp(8px, 2vh, 18px); z-index:26;
+    display:flex; align-items:stretch; gap:10px; width:min(860px, calc(100% - 24px));
+    pointer-events:none; opacity:0; transform:translate3d(-50%,14px,0) scale(.96);
+    transform-origin:50% 100%; transition:opacity .42s var(--ease), transform .52s var(--spring);
+    will-change:transform, opacity}
+  .rv-summary.on{opacity:1; transform:translate3d(-50%,0,0) scale(1)}
+  .rv-card{border-radius:var(--r-lg); border:1.5px solid var(--glass-border); color:var(--ink);
+    background:linear-gradient(180deg, rgba(18,38,96,.92), rgba(8,20,58,.95));
+    box-shadow:0 10px 26px rgba(4,10,30,.42), inset 0 1px 0 rgba(255,255,255,.14);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px)}
+  .rv-stats{flex:1 1 auto; min-width:0; padding:9px 14px; display:flex; flex-direction:column; gap:6px}
+  .rv-card-kicker{font-size:11px; font-weight:900; letter-spacing:.12em; line-height:1.2;
+    color:var(--gold); text-transform:uppercase}
+  .rv-champion{font-size:13px; font-weight:800; line-height:1.25; color:var(--ink);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rv-stats-grid{display:flex; flex-wrap:wrap; gap:4px 14px}
+  .rv-stat{display:inline-flex; align-items:baseline; gap:5px; white-space:nowrap}
+  .rv-stat-value{font-family:var(--font-display); font-size:18px; font-weight:900; line-height:1;
+    color:var(--ink); font-variant-numeric:tabular-nums}
+  .rv-stat-label{font-size:11.5px; font-weight:700; color:var(--ink-2)}
+  .rv-mvp{flex:0 1 220px; min-width:0; padding:9px 16px; display:flex; flex-direction:column; justify-content:center;
+    gap:2px; border-color:rgba(255,210,76,.62);
+    background:linear-gradient(155deg, rgba(60,42,8,.94), rgba(16,30,78,.95) 64%)}
+  .rv-mvp.is-tie{border-color:rgba(255,210,76,.9)}
+  .rv-mvp-names{font-family:var(--font-display); font-size:clamp(15px, 2.2vh, 19px); font-weight:900;
+    line-height:1.18; color:#FFFDF0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .rv-mvp-score{font-size:12.5px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums}
+
+  /* GPU 友善 keyframes：只動 transform / opacity / filter */
+  @keyframes rvSpotSway{
+    0%,100%{transform:translate3d(-54%,0,0) scale(.97); opacity:.82}
+    50%{transform:translate3d(-46%,0,0) scale(1.04); opacity:1}}
+  @keyframes rvAuraBreath{0%,100%{opacity:.72; transform:scale(.985)} 50%{opacity:1; transform:scale(1.025)}}
+  @keyframes rvFlash{0%{opacity:0; transform:scale(.86)} 18%{opacity:1; transform:scale(1.02)} 100%{opacity:0; transform:scale(1.12)}}
+  @keyframes rvRiseIn{0%{opacity:0; transform:translate3d(0,28px,0) scale(.94)}
+    100%{opacity:1; transform:translate3d(0,0,0) scale(1)}}
+  @keyframes rvScoreGlow{0%{filter:brightness(1.6) drop-shadow(0 0 10px var(--gold))}
+    100%{filter:brightness(1) drop-shadow(0 0 0 transparent)}}
+  @keyframes rvCharge{0%,100%{transform:scale(1) translate3d(0,0,0); filter:brightness(1)}
+    50%{transform:scale(1.025) translate3d(0,-2px,0); filter:brightness(1.14)}}
+  @keyframes rvHush{0%,100%{opacity:.72} 50%{opacity:1}}
+  @keyframes rvMascotJump{0%{transform:translate3d(0,0,0) scale(1) rotate(0)}
+    32%{transform:translate3d(0,-15px,0) scale(1.05) rotate(-4deg)}
+    58%{transform:translate3d(0,0,0) scale(.97) rotate(0)}
+    78%{transform:translate3d(0,-6px,0) scale(1.01) rotate(2deg)}
+    100%{transform:translate3d(0,0,0) scale(1) rotate(0)}}
+  @keyframes rvShakeOnce{0%,100%{transform:translate3d(0,0,0)}
+    18%{transform:translate3d(-3px,2px,0) rotate(-.15deg)}
+    36%{transform:translate3d(3px,-2px,0) rotate(.15deg)}
+    54%{transform:translate3d(-2px,1px,0)}
+    72%{transform:translate3d(2px,-1px,0)}
+    86%{transform:translate3d(-1px,0,0)}}
+
+  /* 窄屏：統計小卡收細，唔遮住操作鍵 */
+  @media (max-width: 640px){
+    #v-result.rv-ritual.active{padding-bottom:86px}
+    .rv-summary{width:calc(100% - 16px); gap:6px; bottom:6px}
+    .rv-stats{padding:6px 9px; gap:4px}
+    .rv-stats-grid{gap:2px 8px}
+    .rv-stat-value{font-size:15px}
+    .rv-stat-label{font-size:10.5px}
+    .rv-champion{font-size:11.5px}
+    .rv-mvp{flex-basis:150px; padding:6px 10px}
+    .rv-mvp-names{font-size:15px}
+    .rv-mvp-score{font-size:11px}
+    .rv-card-kicker{font-size:10px}
+  }
+
+  /* 降級：系統要求減少動態，或 JS 以 reducedMotion:true 啟動 */
+  @media (prefers-reduced-motion: reduce){
+    .rv-ritual .rv-aura, .rv-ritual .rv-curtain, .rv-ritual .rv-flash,
+    .rv-ritual .rv-summary, .rv-ritual .rk, .rv-ritual .rk *,
+    .rv-ritual.rv-shake, .rv-ritual .rv-spotlight{animation:none !important; transition:none !important}
+    .rv-ritual .rv-curtain, .rv-ritual .rv-flash{display:none}
+    .rv-ritual .rk.rv-ascend{transform:none}
+  }
+  .rv-ritual.rv-reduced .rv-summary{opacity:1; transform:translate3d(-50%,0,0) scale(1);
+    transition:none !important}
+  .rv-ritual.rv-reduced .rk, .rv-ritual.rv-reduced .rk *,
+  .rv-ritual.rv-reduced.rv-shake{animation:none !important; transition:none !important}
+  .rv-ritual.rv-reduced .rk.rv-ascend{transform:none}

@@ -18,6 +18,7 @@ import { readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand
 import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
 import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./src/api.ts";
+import { icon } from "./src/icons.ts";
 
 type AppElement = HTMLElement & {
   value: string;
@@ -70,12 +71,22 @@ const $ = (selector: string, root?: ParentNode): AppElement =>
 const $$ = (selector: string, root?: ParentNode): AppElement[] =>
   queryElements<AppElement>(selector, root);
 
+/* 圖示＋短字按鈕：動態文字只更新 .btn-label，保留前面粒 SVG 圖示。 */
+function setButtonLabel(el: Element | null, text: string): void {
+  if(!el) return;
+  const label = el.querySelector<HTMLElement>(".btn-label");
+  if(label){ label.textContent = text; return; }
+  el.textContent = text;
+}
+function paintLangButton(): void {
+  setButtonLabel($("#btnLang"), isEn() ? "中" : "EN");
+}
+
 /* 語言狀態與字典由 ./src/i18n.ts 提供；此處只保留切語言時的畫面編排。 */
 function setLang(next: Language): void {
   const cur = setI18nLang(next);              // 更新模組內的語言狀態並持久化
   document.documentElement.lang = cur === "en" ? "en" : "zh-Hant-HK";
-  const lb = $("#btnLang");
-  if(lb) lb.textContent = isEn() ? "中文" : "English";
+  paintLangButton();
   applyBrand(BRAND_RAW.t, BRAND_RAW.s, false);   // 品牌名按語言重譯
   translateTree(document.body);
   if(G){ syncSkipBtn(); }                     // 跳過鍵嘅 aria/title 係即時組字，要跟語言重算
@@ -927,7 +938,7 @@ function syncSkipBtn(){
   let skipText = `跳過 ${left}/${cap}`;
   if(inf) skipText = T("跳過 ∞");
   else if(en) skipText = `Skip ${left}/${cap}`;
-  b.textContent = skipText;
+  setButtonLabel(b, skipText);
   b.disabled = !G || !G.allowSkip || (!inf && left <= 0);
   /* F-16：鍵位要跟自訂設定走，唔可以寫死 ↓（否則 applyKeys 嘅動態提示會被蓋返舊鍵） */
   const sk = KKEYS?.skip ? keyLabel(KKEYS.skip) : "↓";
@@ -1100,7 +1111,8 @@ function renderTimer(){
   const G = currentGame();
   const el=$("#pClock"), ring=$("#btnPause"), prog=$("#ringProg");
   if(!ring) return;
-  el.textContent = G.paused ? "▶" : String(Math.ceil(G.remaining));
+  if(G.paused) el.innerHTML = icon("play");
+  else el.textContent = String(Math.ceil(G.remaining));
   const pct = Math.max(0, Math.min(1, G.remaining / G.sec));
   prog.style.strokeDashoffset = (RING_LEN * (1 - pct)).toFixed(1);
   ring.classList.toggle("warn", G.remaining <= 10 && G.remaining > 3);
@@ -1787,10 +1799,18 @@ if($("#adminCopyShare")){
     }catch{
       // 忽略剪貼簿權限失敗
     }
-    const btn = $("#adminCopyShare");
-    btn.textContent = T("已複製");
-    setTimeout(()=>{ btn.textContent = T("複製連結"); }, 1600);
+    paintCopyShare(true);
+    setTimeout(()=> paintCopyShare(false), 1600);
   };
+}
+/* 複製連結：純圖示切換（link ⇄ check），無障礙名稱同步更新。 */
+function paintCopyShare(copied: boolean): void {
+  const btn = $("#adminCopyShare");
+  if(!btn) return;
+  btn.innerHTML = icon(copied ? "check" : "link");
+  const label = T(copied ? "已複製" : "複製連結");
+  btn.setAttribute("aria-label", label);
+  btn.setAttribute("title", label);
 }
 document.addEventListener("keydown", e=>{
   if(e.repeat || e.key !== "Escape") return;
@@ -1926,7 +1946,7 @@ function setPauseIcon(p: boolean): void {
   b.setAttribute("title", p ? T("繼續（Esc）") : T("暫停（Esc）"));
   b.classList.toggle("paused", !!p);
   const el = $("#pClock");
-  if(p){ el.textContent = "▶"; }
+  if(p){ el.innerHTML = icon("play"); }
   else if(G) renderTimer();
 }
 $("#btnPause").onclick = ()=>{
@@ -2202,7 +2222,7 @@ async function boot(){
 
 document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
-if(btnLang) btnLang.textContent = isEn() ? "中文" : "English";
+paintLangButton();
 renderHome();
 async function initializeApp(): Promise<void> {
   try {
