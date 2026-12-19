@@ -25,12 +25,16 @@ import android.webkit.WebViewClient
  * - Fullscreen landscape, screen kept on
  * - JavaScript + DOM Storage + autoplay without user gesture
  * - Loads BuildConfig.BEASTTV_URL (default https://beasttv.vercel.app/tv)
+ * - Local LAN config server (LocalControlServer, port 8787) with the phone
+ *   settings page and the `window.BeastTvLocal` JavaScript bridge
  * - Remote Back is translated to an Escape keydown for the web app; if the page
  *   does not handle it, the activity finishes.
  */
 class MainActivity : Activity() {
 
     private lateinit var webView: WebView
+    private lateinit var controlServer: LocalControlServer
+    private var activityDestroyed = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -39,6 +43,10 @@ class MainActivity : Activity() {
         // Keep the screen awake while the web app is open.
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         enterImmersiveMode()
+
+        controlServer = LocalControlServer(applicationContext) { configJson ->
+            dispatchConfigUpdate(configJson)
+        }
 
         webView = WebView(this).apply {
             setBackgroundColor(Color.BLACK)
@@ -75,6 +83,7 @@ class MainActivity : Activity() {
                 }
             }
             webChromeClient = WebChromeClient()
+            addJavascriptInterface(controlServer.JsBridge(), JS_BRIDGE_NAME)
             if (BuildConfig.DEBUG) {
                 WebView.setWebContentsDebuggingEnabled(true)
             }
@@ -87,9 +96,39 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        controlServer.start()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        controlServer.start()
+    }
+
+    override fun onDestroy() {
+        activityDestroyed = true
+        if (::controlServer.isInitialized) controlServer.stop()
+        if (::webView.isInitialized) {
+            webView.removeJavascriptInterface(JS_BRIDGE_NAME)
+            webView.stopLoading()
+            webView.destroy()
+        }
+        super.onDestroy()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         webView.saveState(outState)
+    }
+
+    /** LocalControlServer 在主執行緒呼叫；把新設定交給網頁的 __onBeastTvConfigUpdate。 */
+    private fun dispatchConfigUpdate(configJson: String) {
+        if (activityDestroyed || !::webView.isInitialized) return
+        webView.evaluateJavascript(
+            "window.__onBeastTvConfigUpdate && window.__onBeastTvConfigUpdate($configJson)",
+            null,
+        )
     }
 
     private val allowedHost: String? by lazy {
@@ -173,6 +212,7 @@ class MainActivity : Activity() {
 
     companion object {
         private const val DEFAULT_URL = "https://beasttv.vercel.app/tv"
+        private const val JS_BRIDGE_NAME = "BeastTvLocal"
 
         private const val DISPATCH_ESCAPE_JS = """
             (() => {

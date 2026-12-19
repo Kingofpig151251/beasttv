@@ -17,7 +17,9 @@ android-tv/
     └── src/main/
         ├── AndroidManifest.xml
         ├── java/com/beasttv/tv/MainActivity.kt
+        ├── java/com/beasttv/tv/LocalControlServer.kt   # 區網設定 HTTP 伺服器 + JS Bridge
         └── res/
+            ├── raw/control_page.html        # 手機設定頁（單一 HTML，內嵌 CSS/JS）
             ├── drawable/tv_banner.png              # 320x180 TV banner
             ├── mipmap-mdpi/ic_launcher.png         # 48x48
             ├── mipmap-hdpi/ic_launcher.png         # 72x72
@@ -40,6 +42,44 @@ android-tv/
   - 網頁有處理（呼叫 `preventDefault()`，例如遊戲中關閉面板或返回上一步）→ 留在 App。
   - 網頁沒有處理（首頁等沒有可返回的畫面）→ `finish()` 退出 App。
 - **AndroidManifest**：`android:allowBackup="false"`（避免 WebView 的 localStorage 等資料被備份帶走）；`android:hardwareAccelerated="true"`；`INTERNET` 權限；`android.software.leanback` 與 `android.hardware.touchscreen` 皆 `required="false"`；同時宣告 `LEANBACK_LAUNCHER` 與一般 `LAUNCHER` 入口；`android:banner="@drawable/tv_banner"`、`android:icon="@mipmap/ic_launcher"`。
+- **區網設定伺服器**：`LocalControlServer` 於 `onStart`／`onResume` 啟動（可重複呼叫）、`onDestroy` 關閉監聽 socket 與所有連線並立即釋放埠口；只使用標準 `java.net.ServerSocket`，零額外依賴。埠口被佔用時只記錄警告並停用，不影響 App。讀取區網 IPv4 使用 `NetworkInterface`，不需要額外權限（`INTERNET` 已足夠）。遊戲進行中的遙控器操作仍完全由 WebView 內的電視版頁面處理。
+
+## 區網手機設定（Local Control Server）
+
+App 啟動後在區網監聽 `0.0.0.0:8787`，與電視同一個 Wi-Fi 的手機可開啟 `http://<電視區網 IP>:8787/control` 調整設定；免雲端、免帳號、不連外網。
+
+| 路由 | 說明 |
+| --- | --- |
+| `GET /control` | 繁體中文響應式手機設定頁（單一 HTML，內嵌 CSS/JS，無 CDN）。開啟時 `fetch('/api/config')`，按「儲存設定」`POST /api/config` 並顯示結果。 |
+| `GET /api/config` | 回傳目前儲存在 `SharedPreferences`（`beasttv_local_config`／`config_json`）的設定 JSON；尚未儲存時回傳預設值。 |
+| `POST /api/config` | 驗證 JSON 後保存（body 上限 64 KB），回傳 `200 { "ok": true, "config": { ... } }`；無效設定回 `400 { "ok": false, "error": "..." }`。成功後在主執行緒透過 `webView.evaluateJavascript` 呼叫 `window.__onBeastTvConfigUpdate && window.__onBeastTvConfigUpdate(<config json>)`。 |
+| 其他 | 未知路徑 `404`；非 `GET`／`POST` 方法 `405`；所有回應皆帶 `Cache-Control: no-store`。 |
+
+設定欄位（未提供的欄位沿用目前設定，第一次儲存則用預設值）：
+
+| 欄位 | 型別／範圍 | 預設 | 說明 |
+| --- | --- | --- | --- |
+| `soundOn` | boolean | `true` | 遊戲音效 |
+| `bankId` | string（≤ 64 字元） | `"hk-tw-food"` | 題庫 ID；空字串代表保留電視端預設 |
+| `difficulty` | `"all"`／`"easy"`／`"medium"`／`"hard"` | `"all"` | 難度 |
+| `turnSeconds` | `30`／`60`／`90`／`120` | `90` | 每回合秒數 |
+| `rounds` | 整數 1–5 | `2` | 回合數 |
+| `skipLimit` | 整數 -1–10（0 為無限制；-1 為 API 別名，TV 端會視為 0） | `3` | 每回合跳過上限（與 TV 端 `0＝不限` 對齊，手機頁以 0 表示無限制） |
+| `foulPenalty` | boolean（亦接受 TV 端 0–5 數字，正規化為 boolean） | `true` | 犯規扣 1 分 |
+| `teamCount` | 整數 2–4 | `2` | 隊伍數 |
+| `teamNames` | 字串陣列，最多 4 個、每個非空且 ≤ 12 字元 | `["兔兔隊","棕熊隊"]` | 隊名（可選） |
+
+> 與 TV 端 `tv-app.ts` 介面重點：TV 端的 `foulPenalty` 以 0–5 數字儲存（boolean 會轉成 1／0），因此 `saveConfigJson` 送來的數字 `foulPenalty` 會被伺服器接受並正規化為 boolean（0 → `false`，1–5 → `true`）；隊名上限 12 字亦與 TV 端正規化一致。TV 端目前最多支援 3 隊（`MAX_TV_TEAMS = 3`）：若手機選 4 隊，TV 端會 clamp 為 3 隊，下一次由 TV 儲存時會回寫 3 隊。
+
+WebView JavaScript Bridge 掛載為 `window.BeastTvLocal`（僅注入給 WebView 載入的頁面）：
+
+| 方法 | 回傳 | 說明 |
+| --- | --- | --- |
+| `getControlUrl()` | `string` | `http://<LAN-IP>:8787/control`；伺服器未啟動或找不到區網 IPv4 時回傳空字串。 |
+| `getConfigJson()` | `string` | 目前設定 JSON 字串（尚未儲存時為預設值 JSON）。 |
+| `saveConfigJson(json)` | `boolean` | 驗證並儲存設定 JSON；成功回傳 `true` 並通知 WebView 套用（`__onBeastTvConfigUpdate`），無效或過大回傳 `false`。 |
+
+設定驗證在伺服器端完成（型別、整數、列舉值、長度上限），未知欄位會被忽略；`POST /api/config` 未提供 `Content-Type` 時仍以 JSON body 解析，方便以 `curl` 測試。更新設定不會中斷遊戲：`__onBeastTvConfigUpdate` 由前端決定何時套用。
 
 ## 設定部署網址
 
