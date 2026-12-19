@@ -96,6 +96,28 @@ function makeTeam(id, score, correct = 0, skip = 0, foul = 0) {
   return { id, name: `${id} 隊`, score, correct, skip, foul };
 }
 
+/** 可重現的偽隨機（mulberry32）；用嚟測試 Fisher–Yates 洗牌唔靠彩數。 */
+function makeSeededRng(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** 控制遊戲由 playing 開始，逐題收集 `count` 張題目（每次判定後換題）。 */
+function collectQuestions(game, count) {
+  const out = [game.currentQuestion.text];
+  for (let i = 1; i < count; i += 1) {
+    assert.equal(game.judge("ok"), true);
+    out.push(game.currentQuestion.text);
+  }
+  return out;
+}
+
 /* ================= 1. 縮放 ================= */
 
 describe("1920×1080 等比置中縮放", () => {
@@ -446,8 +468,8 @@ describe("內建 question-bank-v2：8 大分類 × 40 題 = 320 題", () => {
     assert.equal(filterBankByDifficulty(bank, "hard").questions.length, 13);
     assert.equal(questionDifficulty({ id: "q", text: "舊題" }), "medium");
     assert.equal(questionDifficulty({ id: "q", text: "新題", difficulty: "hard" }), "hard");
-    assert.equal(tvDeckKey("animals", "hard"), "v2-animals-hard");
-    assert.equal(tvDeckKey("animals", "bogus"), "v2-animals-all");
+    assert.equal(tvDeckKey("animals"), "v2-animals");
+    assert.equal(tvDeckKey("animals"), tvDeckKey("animals"), "同一分類共用一個 12 小時洗牌袋（跨難度）");
   });
 
   test("TvGame 接上 src/shared/deck.ts：出過嘅題 12 小時內排後，跨局唔會即刻重複", () => {
@@ -509,6 +531,137 @@ describe("內建 question-bank-v2：8 大分類 × 40 題 = 320 題", () => {
     assert.equal(markSeen(key, persisted.currentQuestion.text), true);
     resetSeen(key);
     assert.equal(getSeenCount(["甲", "乙"], key), 0);
+  });
+
+  test("同一局跨回合唔重複：上一回合計時到嗰題唔會帶到下一回合開局", () => {
+    const key = "tv-test-round-boundary";
+    resetSeen(key);
+    const bank = makeBank({
+      id: "round-bank",
+      deckKey: key,
+      questions: Array.from({ length: 8 }, (_, i) => ({ id: `q${i}`, text: `題${i}` })),
+    });
+    const game = new TvGame(bank, 60, makeSeededRng(7), { deckKey: key });
+    const shown = [];
+    const see = () => shown.push(game.currentQuestion.text);
+
+    game.skipReady();
+    see(); // 第 1 回合第 1 題
+    assert.equal(game.judge("ok"), true);
+    see();
+    assert.equal(game.judge("ok"), true);
+    see(); // 計時到嗰刻仲喺畫面、未經判定嘅題
+    const lastOfRound1 = game.currentQuestion.text;
+    assert.equal(game.tick(60000), true);
+    assert.equal(game.phase, "turnEnd");
+
+    assert.equal(game.advanceTurn(), "next");
+    assert.equal(game.phase, "ready");
+    assert.notEqual(
+      game.currentQuestion.text,
+      lastOfRound1,
+      "下一回合開局必須係第 9 張新題，唔可以重複上一回合最後顯示嗰題",
+    );
+    assert.equal(shown.includes(game.currentQuestion.text), false, "第 2 回合開局題喺今局從未出現過");
+    assert.equal(game.questionSerial, 4, "回合轉換抽新題時題號繼續遞增");
+
+    game.skipReady();
+    see(); // 第 2 回合第 1 題
+    for (let i = 0; i < 4; i += 1) {
+      assert.equal(game.judge("ok"), true);
+      see();
+    }
+    assert.equal(shown.length, 8);
+    assert.equal(new Set(shown).size, 8, "用盡 8 題之前，同一局跨回合都唔會重複出題");
+    assert.deepEqual([...shown].sort(), bank.questions.map((q) => q.text).sort());
+
+    // 第 9 張先係整個題池抽完之後重新洗牌
+    assert.equal(game.judge("ok"), true);
+    assert.ok(bank.questions.some((q) => q.text === game.currentQuestion.text));
+    resetSeen(key);
+  });
+
+  test("同一局題池用盡：Fisher–Yates 重洗，唔會原序重播，亦唔會即刻重複上一題", () => {
+    const key = "tv-test-refill-shuffle";
+    resetSeen(key);
+    const bank = makeBank({
+      id: "refill-bank",
+      deckKey: key,
+      questions: Array.from({ length: 6 }, (_, i) => ({ id: `q${i}`, text: `題${i}` })),
+    });
+    const game = new TvGame(bank, 60, makeSeededRng(2026), { deckKey: key });
+    game.skipReady();
+
+    const cycle1 = collectQuestions(game, 6);
+    assert.equal(new Set(cycle1).size, 6, "第一圈 6 題唔重複");
+    assert.equal(game.judge("ok"), true, "判定第 6 題會用盡題池並重洗換到下一圈第一題");
+    const cycle2 = collectQuestions(game, 6);
+    assert.equal(new Set(cycle2).size, 6, "重洗後第二圈 6 題唔重複");
+    assert.deepEqual([...cycle2].sort(), [...cycle1].sort(), "重洗只換次序，唔會漏題或加題");
+    assert.notDeepEqual(cycle2, cycle1, "用盡後必須真正重洗，唔可以原封不動重播上一圈");
+    assert.notEqual(cycle2[0], cycle1[cycle1.length - 1], "重洗後第一題唔會即刻重複上一題");
+    assert.equal(game.judge("ok"), true);
+    const cycle3 = collectQuestions(game, 6);
+    assert.equal(new Set(cycle3).size, 6);
+    assert.notDeepEqual(cycle3, cycle2);
+
+    resetSeen(key);
+  });
+
+  test("12 小時內跨局：未出過新題一定排前，全部出過後每次開局仍然隨機洗牌", () => {
+    const key = "tv-test-cross-game-shuffle";
+    resetSeen(key);
+    const bank = makeBank({
+      id: "cross-bank",
+      deckKey: key,
+      questions: Array.from({ length: 6 }, (_, i) => ({ id: `q${i}`, text: `題${i}` })),
+    });
+    const allTexts = bank.questions.map((q) => q.text);
+
+    // 第一局只出 3 題（記為已出過）
+    const first = new TvGame(bank, 60, makeSeededRng(11), { deckKey: key });
+    first.skipReady();
+    const seenFirst = collectQuestions(first, 3);
+    assert.equal(getSeenCount(allTexts, key), 3);
+    const unseen = allTexts.filter((text) => !seenFirst.includes(text));
+
+    // 第二局：3 條未出過新題一定排喺 3 條已出過舊題之前（組內隨機）
+    const second = new TvGame(bank, 60, makeSeededRng(22), { deckKey: key });
+    second.skipReady();
+    const order2 = collectQuestions(second, 6);
+    assert.deepEqual([...order2.slice(0, 3)].sort(), [...unseen].sort(), "新題優先");
+    assert.deepEqual([...order2.slice(3)].sort(), [...seenFirst].sort(), "舊題排後");
+    assert.equal(getSeenCount(allTexts, key), 6, "6 題全部已持久化，唔會被清空");
+
+    // 第三局：6 題全部已出過，舊版會原封不動重播「由舊到新」固定次序；而家必須隨機重排
+    const third = new TvGame(bank, 60, makeSeededRng(33), { deckKey: key });
+    third.skipReady();
+    const order3 = collectQuestions(third, 6);
+    assert.deepEqual([...order3].sort(), [...allTexts].sort());
+    assert.notDeepEqual(order3, order2, "全部題已出過都要重新洗牌，唔可以固定重播上一局");
+
+    const fourth = new TvGame(bank, 60, makeSeededRng(44), { deckKey: key });
+    fourth.skipReady();
+    const order4 = collectQuestions(fourth, 6);
+    assert.notDeepEqual(order4, order3, "每一局開局都重新隨機洗牌");
+    assert.equal(getSeenCount(allTexts, key), 6);
+    resetSeen(key);
+  });
+
+  test("rng 回傳 NaN 時 Fisher–Yates 安全降級，題池仍為完整排列", () => {
+    const key = "tv-test-bad-rng";
+    resetSeen(key);
+    const bank = makeBank({
+      id: "bad-rng-bank",
+      deckKey: key,
+      questions: Array.from({ length: 5 }, (_, i) => ({ id: `q${i}`, text: `題${i}` })),
+    });
+    const game = new TvGame(bank, 60, () => Number.NaN, { deckKey: key });
+    game.skipReady();
+    const drawn = collectQuestions(game, 5);
+    assert.equal(new Set(drawn).size, 5);
+    assert.deepEqual([...drawn].sort(), bank.questions.map((q) => q.text).sort());
+    resetSeen(key);
   });
 });
 
@@ -1390,9 +1543,16 @@ describe("bootTvApp DOM 互動", () => {
         env.doc.querySelector(".overlay-turn-end .overlay-avatar").getAttribute("src"),
         /\/art\/team\/bunny-idle\.webp$/,
       );
+      const pendingAfterRound1 = env.doc.getElementById("tv-question-word").textContent;
 
       pressKey(env.doc, "Enter");
       assert.equal(stage.dataset.phase, "ready");
+      assert.notEqual(
+        env.doc.getElementById("tv-question-word").textContent,
+        pendingAfterRound1,
+        "DOM 實測：新回合開局換咗題池下一題，唔會重複上一回合計時到嗰題",
+      );
+      assert.equal(env.doc.getElementById("tv-question-serial").textContent, "5");
       assert.match(env.doc.querySelector(".ready-team").textContent, /棕熊隊/);
       assert.match(
         env.doc.querySelector(".overlay-ready .overlay-avatar").getAttribute("src"),

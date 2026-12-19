@@ -9,7 +9,8 @@
  * - 題庫：內建 samples/question-bank-v2.json（8 大分類 × 40 題 = 320 題），
  *   /api/tv/banks 有資料時合併；選題庫時可用遙控器左右鍵切換難度（全部／簡單／中等／困難）
  *   與回合時間（60／90 秒）。
- * - 出題接上 src/shared/deck.ts 的 12 小時跨局防重複洗牌袋（buildOrderedPool / markSeen）。
+ * - 出題接上 src/shared/deck.ts 的 12 小時跨局防重複洗牌袋（新題優先 + 每局 Fisher–Yates 重洗；
+ *   同一局題池用盡先重洗，跨回合唔會帶上一回合最後嗰題去下一回合開局）。
  * - 倒數環重用 src/shared/ui/ring.ts（藍 → 橘 → 紅三段狀態），彩帶重用 src/shared/confetti.ts。
  * - 四個畫面：首頁 → 題庫／難度／時間 → 遊戲 → 頒獎台。
  * - 宣告式焦點導航：每個畫面用明確的 focus id 列（FocusLayout.rows）同少量 overrides，
@@ -20,7 +21,7 @@
 
 import questionBankV2 from "../../samples/question-bank-v2.json";
 import { isBankLevel, type BankLevel } from "../shared/bank.ts";
-import { buildOrderedPool, markSeen } from "../shared/deck.ts";
+import { buildOrderedPool, getSeenCount, markSeen } from "../shared/deck.ts";
 import { icon, type IconName } from "../shared/icons.ts";
 import { launchConfetti, type ConfettiController } from "../shared/confetti.ts";
 import { renderRing } from "../shared/ui/ring.ts";
@@ -201,9 +202,13 @@ export function difficultyCount(bank: TvBank, difficulty: TvDifficulty): number 
   return bank.questions.filter((question) => questionDifficulty(question) === filter).length;
 }
 
-/** 每個分類／難度的洗牌袋鍵：同一題庫、同一難度跨局共用 12 小時記錄。 */
-export function tvDeckKey(bankId: string, difficulty: TvDifficulty = "all"): string {
-  return `v2-${bankId}-${normalizeDifficulty(difficulty)}`;
+/**
+ * 每個分類一個洗牌袋鍵：同一分類跨難度（全部／簡單／中等／困難）、跨局
+ * 共用同一份 12 小時已出題記錄。舊版將難度砌入鍵名，會令喺「全部」出過嘅題
+ * 一轉去「簡單／中等／困難」就被當成新題即時重複。
+ */
+export function tvDeckKey(bankId: string): string {
+  return `v2-${bankId}`;
 }
 
 /* ================= 內建離線題庫 JSON（舊 API 契約 fallback） ================= */
@@ -760,6 +765,17 @@ interface PoolEntry {
   q: TvQuestion;
 }
 
+/** Fisher–Yates 原地洗牌；rng 回傳 NaN 或超出範圍時安全降級（同 deck.ts 一致）。 */
+function shuffleWithRng<T>(list: T[], rng: () => number): void {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const value = Number(rng());
+    const j = Number.isFinite(value) ? Math.min(i, Math.max(0, Math.floor(value * (i + 1)))) : 0;
+    const current = list[i]!;
+    list[i] = list[j]!;
+    list[j] = current;
+  }
+}
+
 export class TvGame {
   readonly bank: TvBank;
   readonly roundSeconds: TvRoundSeconds;
@@ -799,16 +815,54 @@ export class TvGame {
       { id: "B", name: tvTeamConfig("B").name, score: 0, correct: 0, skip: 0, foul: 0 },
     ];
     this.pool = this.buildPool();
+    this.deckPos = 0;
     this.currentQuestion = this.pool[0]!.q;
     this.noteSeen();
   }
 
+  /** 題庫全部題目（保留原本次序）轉成題池項目。 */
+  private bankEntries(): PoolEntry[] {
+    return this.bank.questions.map((question) => ({ t: question.text, q: question }));
+  }
+
   /**
-   * 以 src/shared/deck.ts 排出題目次序：未出過的新題先洗牌，出過的依上次出題時間由舊到新。
+   * 開局題池（跨局）：先用 src/shared/deck.ts 排出「未出過嘅新題（已用 rng 洗牌）排前、
+   * 已出過嘅舊題排後」；但 deck.ts 會將舊題按「上次出題時間由舊到新」固定排序，
+   * 全部題都出過一次之後（或舊題多過新題時），每次開局都會重播同一條固定次序。
+   * 所以呢度再將舊題嗰段用 Fisher–Yates 重新洗牌（同一個 rng），確保每次開局
+   * 都真正隨機，同時維持「12 小時內新題優先」。
    */
   private buildPool(): PoolEntry[] {
-    const entries: PoolEntry[] = this.bank.questions.map((question) => ({ t: question.text, q: question }));
-    return buildOrderedPool(entries, this.deckKey, this.rng);
+    const entries = this.bankEntries();
+    const ordered = buildOrderedPool(entries, this.deckKey, this.rng);
+    const seenCount = getSeenCount(entries, this.deckKey);
+    if (seenCount <= 1) return ordered;
+    const unseenCount = Math.max(0, entries.length - seenCount);
+    const seenEntries = ordered.slice(unseenCount);
+    shuffleWithRng(seenEntries, this.rng);
+    ordered.splice(unseenCount, seenEntries.length, ...seenEntries);
+    return ordered;
+  }
+
+  /**
+   * 同一局題池用盡（全部題目都出過一次）後重新洗牌：直接以 Fisher–Yates
+   * 重排整個分類＋難度題池，唔再經 deck.ts 嘅「已出過依時間排序」（否則會
+   * 原封不動重播剛過去嗰一圈）。並盡量避免新一圈第一題同上一題相同。
+   */
+  private refillPool(): void {
+    const previousText = this.currentQuestion.text;
+    const nextEntries = this.bankEntries();
+    shuffleWithRng(nextEntries, this.rng);
+    if (nextEntries.length > 1 && nextEntries[0]!.t === previousText) {
+      const swapIndex = nextEntries.findIndex((entry, index) => index > 0 && entry.t !== previousText);
+      if (swapIndex > 0) {
+        const first = nextEntries[0]!;
+        nextEntries[0] = nextEntries[swapIndex]!;
+        nextEntries[swapIndex] = first;
+      }
+    }
+    this.pool = nextEntries;
+    this.deckPos = 0;
   }
 
   private noteSeen(): void {
@@ -824,8 +878,7 @@ export class TvGame {
   private advanceQuestion(): void {
     this.deckPos += 1;
     if (this.deckPos >= this.pool.length) {
-      this.pool = this.buildPool();
-      this.deckPos = 0;
+      this.refillPool();
     }
     this.currentQuestion = this.pool[this.deckPos]!.q;
     this.noteSeen();
@@ -935,6 +988,10 @@ export class TvGame {
     this.readyRemainingMs = READY_COUNTDOWN_MS;
     this.remainingMs = this.roundSeconds * 1000;
     this.turnStats = { correct: 0, skip: 0, foul: 0 };
+    // 上一回合計時到嗰題未經判定、而且啱啱先喺畫面出現過；新回合要由題池下一題開始，
+    // 唔可以將同一題帶到下一回合開局（否則每回合開局都見到上一回合最後嗰題）。
+    this.advanceQuestion();
+    this.questionSerial += 1;
     this.phase = "ready";
     return "next";
   }
@@ -1768,7 +1825,7 @@ class TvAppController {
     this.selectedBankId = bank.id;
     this.startGame({
       ...filtered,
-      deckKey: tvDeckKey(bank.id, this.difficulty),
+      deckKey: tvDeckKey(bank.id),
     });
   }
 
