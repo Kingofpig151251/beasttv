@@ -41,6 +41,8 @@
   --green:#2EE06E; --green-mid:#1DB954; --green-press:#159A43; --green-lip:#0E6B2E;
   --red:#FF5C5C; --red-mid:#E63939; --red-press:#C82828; --red-lip:#8F1414;
   --amber:#FFC436; --amber-mid:#F29B13; --amber-lip:#A86200;
+  /* Setup 唯讀規則徽章：青藍時間／橙跳過（金＝--gold、紅＝--red） */
+  --rule-cyan:#2ED3FF; --rule-orange:#FF9F1A;
   /* UI Kit countdown ring: blue (normal) / orange (<=15s glow) / red (<=5s urgent) */
   --ring-blue:#3898FF; --ring-blue-rgb:56,152,255;
   --ring-orange:#FF8A1E; --ring-orange-rgb:255,138,30;

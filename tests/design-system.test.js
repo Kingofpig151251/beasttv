@@ -20,7 +20,7 @@ import { EN } from "../src/shared/i18n.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "..");
-const read = (file) => readFileSync(resolve(ROOT, file), "utf8");
+const read = (file) => readFileSync(resolve(ROOT, file), "utf8").replace(/\r\n?/g, "\n");
 
 const INDEX_HTML = read("index.html");
 const WEB_CSS_FILES = [
@@ -288,7 +288,7 @@ describe("index.html 主要按鍵圖示化", () => {
     const cases = {
       btnPlayAgain: "再玩一局",
       btnBackHome: "返回主頁",
-      btnNext: "下一步",
+      btnNext: "開始遊戲",
       exitConfirm: "退出",
     };
     for (const [id, expectedText] of Object.entries(cases)) {
@@ -428,48 +428,55 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
   });
 });
 
-describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
+describe("設定頁單步對齊綜藝棚藍圖（W141）", () => {
   const setupHtml = INDEX_HTML.slice(
     INDEX_HTML.indexOf('id="v-setup"'),
     INDEX_HTML.indexOf('id="v-play"'),
   );
   const setupCss = read("src/features/setup/setup.css");
   const responsiveCss = read("src/styles/responsive.css");
+  const app = read("src/main.ts");
 
-  test("頂部：藍色圓珠返回鍵＋兩個步驟膠囊（步驟 1 金光、步驟 2 玻璃）", () => {
+  test("頂部：藍色圓珠返回鍵＋中央金框單步標題＋右側「− 4隊 +」步進膠囊與玻璃齒輪", () => {
     assert.match(
       setupHtml,
       /<button class="icon-btn" id="btnStepBack"[^>]*aria-label="上一步"[^>]*title="上一步（Esc）"/,
     );
-    assert.ok(!/id="stepPills"[^>]*\bhidden\b/.test(setupHtml), "stepPills 不應再隱藏");
-    assert.match(setupHtml, /id="stepPills"[^>]*role="tablist" aria-label="設定步驟"/);
-    assert.match(
-      setupHtml,
-      /class="step-pill cur" data-go-step="0"[^>]*aria-selected="true">\s*<span class="step-pill-num">1<\/span>隊伍與陣容/,
-    );
-    assert.match(
-      setupHtml,
-      /class="step-pill" data-go-step="1"[^>]*aria-selected="false"[^>]*disabled>\s*<span class="step-pill-num">2<\/span>時間與規則/,
-    );
+    const top = setupHtml.slice(setupHtml.indexOf('<div class="setup-top">'), setupHtml.indexOf('<div class="stage"'));
+    assert.equal((top.match(/id="btnStepBack"/g) ?? []).length, 1);
+    assert.match(top, /<div class="setup-title-wrap">\s*<div class="setup-heading" id="setupHeading">隊伍與陣容<\/div>/);
+    assert.ok(!top.includes('data-go-step="1"'), "舊雙步第二格不應再出現");
+    assert.match(setupHtml, /id="stepPills"[^>]*role="tablist" aria-label="設定步驟"[^>]*hidden/);
+    assert.match(top, /<div class="team-stepper" role="group" aria-label="隊伍數量">/);
+    assert.match(top, /<button type="button" class="stepper-btn" id="teamMinus"[^>]*>−<\/button>/);
+    assert.match(top, /<span class="team-stepper-value" id="teamStepperValue"[^>]*>4隊<\/span>/);
+    assert.match(top, /<button type="button" class="stepper-btn" id="teamPlus"[^>]*>\+<\/button>/);
+    assert.match(top, /<input id="teamInput"[^>]*type="number"[^>]*min="2"[^>]*max="8"[^>]*hidden>/);
+    assert.match(top, /<button type="button" class="setup-gear" id="btnSetupSettings" aria-label="設定" title="設定">/);
+    assert.ok(top.includes('data-icon="settings"'), "齒輪設定鍵應使用標準 settings 圖示");
     assert.ok(setupCss.includes('background:url("/art/ui/btn-blue-orb.webp") center / contain no-repeat'));
     assert.ok(setupCss.includes("#btnStepBack .icon{display:none}"));
-    assert.ok(setupCss.includes('url("/art/ui/btn-gold.webp")'));
-    assert.ok(setupCss.includes(".step-pill:disabled{opacity:1; cursor:default}"));
+    assert.ok(setupCss.includes('background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat'));
+    assert.ok(setupCss.includes(".setup-gear:focus-visible{outline:3px solid var(--gold)"));
+    assert.ok(setupCss.includes(".team-stepper{display:inline-flex;"));
+    assert.ok(setupCss.includes("#teamMinus,\n  #teamPlus{width:clamp(42px, 5.8vh, 50px)"));
+    assert.ok(setupCss.includes(".setup-heading{position:relative; display:inline-flex;"));
+    assert.ok(setupCss.includes("background:linear-gradient(180deg, var(--gold-hi) 0%, var(--gold) 48%, var(--gold-mid) 100%)"));
   });
 
-  test("主面板：console-frame.webp、2／3／4／6／8 隊膠囊條與金色選中態", () => {
+  test("控制台：console-frame.webp、隱藏相容膠囊條、隊伍卡與四色唯讀規則徽章", () => {
     assert.match(setupHtml, /<div class="setup-console">/);
-    assert.match(setupHtml, /<div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量">/);
+    assert.match(setupHtml, /<div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量" hidden>/);
     const presets = [
       ...setupHtml.matchAll(
         /<button type="button" class="team-preset" data-teams="(\d+)" aria-pressed="(true|false)">(\d+隊)<\/button>/g,
       ),
     ];
     assert.deepEqual(presets.map((m) => m[1]), ["2", "3", "4", "6", "8"]);
-    assert.equal(presets.filter((m) => m[2] === "true").length, 1, "只可有一個預設選中");
+    assert.equal(presets.filter((m) => m[2] === "true").length, 1, "只可有一個隱藏預設選中");
     assert.equal(presets.find((m) => m[2] === "true")[1], "4");
     for (const id of [
-      "teamMinus", "teamInput", "teamPlus", "nameList",
+      "teamMinus", "teamInput", "teamPlus", "teamStepperValue", "btnSetupSettings", "nameList",
       "rulesBanner", "rulesSummaryText", "btnNext",
     ]) {
       assert.ok(setupHtml.includes(`id="${id}"`), `設定頁缺少既有 id #${id}`);
@@ -478,16 +485,48 @@ describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
     assert.ok(setupCss.includes('background:url("/art/ui/console-frame.webp") center / 100% 100% no-repeat'));
     assert.ok(setupCss.includes('.team-preset[aria-pressed="true"]{background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat'));
     assert.ok(setupCss.includes(".setup-counters{display:none}"));
+    assert.ok(setupCss.includes("min-height:clamp(380px, 59vh, 460px)"));
+    assert.ok(setupCss.includes("width:min(880px, 100%)"));
   });
 
-  test("隊伍卡：立體漸層、圓形動物徽章突出卡頂、可編輯粗體隊名與窄屏換行", () => {
+  test("規則徽章：青藍 90s／金 2回合/隊／橙 ×3／紅 −1，唯讀顯示且即時更新", () => {
+    for (const [rule, cls, text] of [
+      ["time", "rule-time", "90s"],
+      ["rounds", "rule-rounds", "2回合/隊"],
+      ["skips", "rule-skips", "×3"],
+      ["penalty", "rule-penalty", "−1"],
+    ]) {
+      assert.match(
+        setupHtml,
+        new RegExp(`<span class="rule-chip ${cls}" data-rule="${rule}"[^>]*>.*?<b data-rule-value>${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</b></span>`),
+        `缺少 ${rule} 徽章或預設文字不符`,
+      );
+    }
+    assert.ok(setupHtml.includes('id="rulesBanner" role="group" aria-label="遊戲規則摘要"'));
+    assert.ok(setupCss.includes(".rules-banner{position:absolute; z-index:3;"));
+    assert.ok(setupCss.includes("background-color:var(--rule-color)"));
+    assert.ok(setupCss.includes("mask:var(--rule-mask) center / contain no-repeat"));
+    assert.ok(setupCss.includes(".rule-time{--rule-color:var(--rule-cyan)"));
+    assert.ok(setupCss.includes(".rule-rounds{--rule-color:var(--gold)"));
+    assert.ok(setupCss.includes(".rule-skips{--rule-color:var(--rule-orange)"));
+    assert.ok(setupCss.includes(".rule-penalty{--rule-color:var(--red)"));
+    assert.ok(read("src/styles/tokens.css").includes("--rule-cyan:#2ED3FF; --rule-orange:#FF9F1A;"));
+    assert.ok(app.includes('$$("#rulesBanner .rule-chip").forEach'));
+    assert.ok(app.includes('chips[chip.dataset.rule as string]'));
+    assert.ok(app.includes('penaltyOn ? "−1" : "0"'));
+    assert.ok(app.includes('cfg.skipCap === 0 ? "∞" : `×${cfg.skipCap}`'));
+    assert.ok(app.includes('label: en ? "Rounds per team" : "每隊回合"'));
+  });
+
+  test("隊伍卡：立體漸層、圓形動物徽章突出卡頂、可編輯粗體隊名、chick 深啡字與窄屏換行", () => {
     assert.ok(setupCss.includes(".name-row{--avatar:clamp(88px, 14vh, 118px);"));
     assert.ok(setupCss.includes("min-height:calc(var(--avatar) + 86px)"));
     assert.ok(setupCss.includes("top:calc(var(--avatar) * -.42)"));
     assert.ok(setupCss.includes("font-family:var(--font-display); font-size:clamp(20px, 3.1vh, 27px); font-weight:900"));
-    assert.ok(setupCss.includes(".name-row[data-team=\"chick\"] input{color:var(--gold-ink)"));
-    assert.ok(setupCss.includes(".namegrid[data-count=\"2\"]"));
-    assert.ok(setupCss.includes(".namegrid[data-count=\"8\"]"));
+    assert.ok(setupCss.includes('.name-row[data-team="chick"] input{color:var(--gold-ink)'));
+    assert.ok(read("src/styles/tokens.css").includes("--gold-ink:#3A1F00"));
+    assert.ok(setupCss.includes('.namegrid[data-count="2"]'));
+    assert.ok(setupCss.includes('.namegrid[data-count="8"]'));
     assert.match(
       responsiveCss,
       /@media \(max-width:520px\) and \(min-height:421px\)\{[\s\S]*?\.namegrid,\.namegrid\[data-count\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
@@ -495,21 +534,34 @@ describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
     assert.match(responsiveCss, /@media \(max-width:360px\) and \(min-height:421px\)\{/);
   });
 
-  test("底部主按鈕：btn-gold.webp 質感，文字「下一步」", () => {
+  test("底部主鍵：btn-gold.webp 質感、文字「開始遊戲」、嚴禁方向箭嘴", () => {
     assert.match(
       setupHtml,
-      /<div class="setup-foot">\s*<button class="btn-primary" id="btnNext">下一步<\/button>/,
+      /<div class="setup-foot">\s*<button class="btn-primary" id="btnNext">開始遊戲<\/button>/,
     );
+    const button = BUTTONS.get("btnNext");
+    assert.equal(button.text, "開始遊戲");
+    assert.deepEqual(button.icons, []);
+    assert.ok(!/[▶►→➜➤]/.test(button.text), "開始遊戲主鍵不可含方向箭嘴");
+    assert.ok(!setupHtml.includes("btn-next-arrow"));
     assert.ok(setupCss.includes(".setup-foot .btn-primary{position:relative; min-width:270px; height:76px;"));
     assert.ok(read("src/styles/buttons.css").includes('background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat;'));
+    assert.ok(app.includes('next.textContent = ok ? T("開始遊戲") : T("重試載入");'));
   });
 
-  test("藍圖素材已在 sw.js 預快取且實體存在", () => {
+  test("齒輪設定鍵開啟 #adminDrawer，既有 DOM 契約與藍圖素材保留", () => {
+    assert.ok(app.includes('$("#btnSetupSettings").addEventListener("click", ()=> openAdminDrawer("rules"))'));
+    assert.ok(app.includes('$("#teamInput").onchange = e=> setTeams('));
+    assert.ok(app.includes('$("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1)'));
+    assert.ok(app.includes('$("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1)'));
+    assert.ok(app.includes("teamVal.textContent = isEn() ? `${cfg.teams} teams` : `${cfg.teams}隊`"));
+    assert.ok(app.includes('teamVal.dataset.count = String(cfg.teams)'));
     const sw = read("public/sw.js");
     for (const asset of [
       "/art/ui/btn-blue-orb.webp",
       "/art/ui/console-frame.webp",
       "/art/ui/btn-gold.webp",
+      "/art/ui/btn-orb-glass.webp",
     ]) {
       assert.ok(sw.includes(`"${asset}"`), `sw.js SHELL 缺少 ${asset}`);
       assert.ok(existsSync(resolve(ROOT, "public", asset.slice(1))), `素材不存在：${asset}`);
@@ -729,5 +781,111 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
     assert.ok(!app.includes("▶"));
     assert.ok(!app.includes("↺"));
     assert.ok(!app.includes('textContent = "English"'));
+  });
+});
+
+describe("全屏管理抽屜遊戲規則分頁對齊 07-admin-rules 藍圖（W140）", () => {
+  const adminHtml = INDEX_HTML.slice(
+    INDEX_HTML.lastIndexOf('<!-- ========== 全屏管理抽屜', INDEX_HTML.indexOf('id="adminDrawer"')),
+    INDEX_HTML.indexOf('id="gate"'),
+  );
+  const setupCss = read("src/features/setup/setup.css");
+  const mainTs = read("src/main.ts");
+
+  test("外框：藍金金屬框玻璃面板、標題、綠色 ✓ 已儲存膠囊與圓珠關閉鍵", () => {
+    assert.ok(adminHtml.includes('class="admin-drawer" id="adminDrawer"'));
+    assert.ok(adminHtml.includes('<div class="admin-panel">'));
+    assert.ok(adminHtml.includes('<h2 class="admin-title" id="adminTitle">設定</h2>'));
+    assert.match(adminHtml, /<span class="admin-state ok on" id="adminState" aria-live="polite">已儲存<\/span>/);
+    assert.ok(adminHtml.includes('id="adminClose"'));
+    assert.match(adminHtml, /id="adminClose"[\s\S]*?data-icon="close"/);
+    assert.ok(setupCss.includes("width:min(620px, 100%); height:min(720px, calc(100dvh - 28px))"));
+    assert.ok(setupCss.includes("border:2.5px solid var(--gold-edge)"));
+    assert.ok(setupCss.includes("0 0 0 5px rgba(var(--ring-blue-rgb),.58)"));
+    assert.ok(setupCss.includes(".admin-panel::before"));
+    assert.ok(setupCss.includes(".admin-panel::after"));
+    assert.ok(setupCss.includes(".admin-state.ok::before{content:\"✓\""));
+    assert.ok(mainTs.includes('if(!ADMIN_SAVING && !ADMIN_DIRTY) setAdminState(T("已儲存"), "ok");'));
+  });
+
+  test("三段分頁玻璃膠囊（選中金色發光）＋摘要膠囊即時更新", () => {
+    const tabs = [...adminHtml.matchAll(
+      /<button type="button" class="admin-tab[^"]*" data-admin-tab="([^"]+)"[^>]*aria-selected="(true|false)">([^<]+)<\/button>/g,
+    )].map((m) => [m[1], m[2], m[3]]);
+    assert.deepEqual(tabs, [
+      ["bank", "true", "題庫"],
+      ["rules", "false", "遊戲規則"],
+      ["brand", "false", "品牌與帳號"],
+    ]);
+    assert.ok(setupCss.includes(".admin-tab.cur{color:var(--gold-ink); padding-bottom:3px;"));
+    assert.ok(setupCss.includes("background:linear-gradient(180deg, var(--gold-cream) 0%, var(--gold-button) 34%, var(--gold-bright) 100%);"));
+    assert.ok(setupCss.includes(".admin-tab.cur::before,"));
+    assert.ok(adminHtml.includes('id="roundSum"'));
+    assert.ok(adminHtml.includes('id="rulesEstTime"'));
+    assert.ok(mainTs.includes('const sum = $("#roundSum");'));
+    assert.match(mainTs, /sum\.textContent = (?:en|isEn\(\))[\s\S]*?teams ×[\s\S]*?回合 = 共/);
+    assert.ok(setupCss.includes("#adminTabRules .round-sum-pill{min-height:30px;"));
+    assert.ok(setupCss.includes("#adminTabRules .rules-est-time{min-height:30px;"));
+  });
+
+  test("雙欄大卡片：藍色立體 −／+ 圓鈕、超大回合數、大字 90 秒與金色膠囊選項", () => {
+    for (const id of ["rpMinus", "rpPlus", "rpInput", "secInput"]) {
+      assert.ok(adminHtml.includes(`id="${id}"`), `index.html 缺少 #${id}`);
+    }
+    assert.deepEqual(
+      [...adminHtml.matchAll(/<button type="button" data-sec="(\d+)">/g)].map((m) => m[1]),
+      ["30", "60", "90", "120"],
+    );
+    assert.ok(setupCss.includes("#adminTabRules .rules-sheet-grid{grid-template-columns:1fr 1fr; gap:12px; align-items:stretch; margin-top:8px}"));
+    assert.ok(setupCss.includes("var(--blue-fill) 46%, var(--blue-fill-press) 100%"));
+    assert.ok(setupCss.includes("box-shadow:0 4px 0 var(--blue-lip), 0 6px 12px rgba(var(--shadow-deep-rgb),.40), inset 0 2px 0 rgba(var(--white-rgb),.45);"));
+    assert.ok(setupCss.includes("#adminTabRules #rpInput{width:1.4ch; font-size:clamp(40px, 5.8vh, 52px);"));
+    assert.ok(setupCss.includes("#adminTabRules .rules-sec-compact input{width:2.9ch; font-size:clamp(38px, 5.4vh, 48px);"));
+    assert.ok(setupCss.includes('#adminTabRules .chips button[aria-pressed="true"]{color:var(--gold-ink);'));
+  });
+
+  test("規則開關列表卡：可跳過／子項每回合可跳 − 3 +／跳過扣分／犯規扣分", () => {
+    for (const id of ["ruleSkip", "ruleSkipPen", "ruleFoulPen", "swSkip", "swSkipPen", "swFoulPen", "scMinus", "scVal", "scPlus"]) {
+      assert.ok(adminHtml.includes(`id="${id}"`), `index.html 缺少 #${id}`);
+    }
+    assert.ok(adminHtml.includes('id="ruleSkipCap"'));
+    assert.match(adminHtml, /<div class="rule sub" id="ruleSkipCap">/);
+    for (const id of ["swSkip", "swSkipPen", "swFoulPen"]) {
+      assert.match(adminHtml, new RegExp(`id="${id}" role="switch"`));
+    }
+    assert.ok(setupCss.includes("#adminTabRules .rules{display:flex; flex-direction:column;"));
+    assert.ok(setupCss.includes("#adminTabRules .rule.sub .rule-txt span{display:block;"));
+    assert.ok(setupCss.includes('#adminTabRules .switch[aria-checked="true"]{'));
+    assert.ok(setupCss.includes("0 0 12px rgba(46,224,110,.32)"));
+  });
+
+  test("底部可摺疊鍵盤快捷鍵：▸ 摘要列與展開內容完整", () => {
+    assert.ok(adminHtml.includes('<details class="key-details">'));
+    assert.ok(adminHtml.includes('<summary class="key-summary">鍵盤快捷鍵（選填）</summary>'));
+    assert.ok(adminHtml.includes('id="keyRows"'));
+    assert.ok(adminHtml.includes('id="keysReset"'));
+    assert.ok(setupCss.includes('#adminTabRules .key-summary::before{content:"▸";'));
+    assert.ok(setupCss.includes("#adminTabRules .key-details[open] .key-summary::before{transform:rotate(90deg)}"));
+    assert.ok(!setupCss.includes("#adminTabRules .key-details{width:100%; margin-top:0; padding:0; overflow:hidden;"));
+  });
+
+  test("既有管理抽屜 DOM id、規則事件與自動儲存保持完整", () => {
+    for (const id of [
+      "adminDrawer", "adminTitle", "adminState", "adminClose", "adminGate", "authForm",
+      "adminBody", "adminTabBank", "adminTabRules", "adminTabBrand", "roundSum", "rulesEstTime",
+      "rpMinus", "rpInput", "rpPlus", "secInput", "secChips", "swSkip", "scMinus", "scVal",
+      "scPlus", "swSkipPen", "swFoulPen", "keyRows", "keysReset", "adminText", "adminMeta",
+    ]) {
+      assert.ok(INDEX_HTML.includes(`id="${id}"`), `index.html 缺少 #${id}`);
+    }
+    for (const marker of [
+      'openAdminDrawer("bank")',
+      "closeAdminDrawer",
+      "switchAdminTab(tab)",
+      "scheduleAdminSave()",
+      'setAdminState(T("已儲存"), "ok")',
+    ]) {
+      assert.ok(mainTs.includes(marker), `src/main.ts 缺少 ${marker}`);
+    }
   });
 });

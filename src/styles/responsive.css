@@ -30,20 +30,25 @@
     .sstep-hint{font-size:12px; margin-top:2px}
     .chips{gap:6px}
     .chips button{min-height:32px; padding:0 12px; font-size:13px}
-    .setup-top{grid-template-columns:48px minmax(0,1fr) 48px; padding-block:2px}
-    #btnStepBack{width:48px; height:48px; min-width:48px; min-height:48px}
-    .step-pills{padding:4px}
-    .step-pill{min-height:40px; padding:0 16px; gap:6px; font-size:15px}
-    .step-pill-num{width:22px; height:22px; font-size:12px}
-    .setup-console{padding:16px 26px 18px; gap:8px}
-    .team-presets{padding:3px; gap:2px}
-    .team-preset{min-height:40px; padding:0 12px; font-size:14px}
+    .setup-top{grid-template-columns:44px minmax(0,1fr) auto; padding-block:2px; gap:8px}
+    #btnStepBack{width:44px; height:44px; min-width:44px; min-height:44px}
+    .setup-heading{min-height:44px; padding:6px 20px 10px; font-size:clamp(18px, 5vh, 24px); letter-spacing:.03em}
+    .setup-controls{gap:6px}
+    .team-stepper{height:46px; padding:4px 6px; gap:4px}
+    #teamMinus,#teamPlus{width:32px; height:32px; min-width:32px; min-height:32px; font-size:20px; border-width:2px}
+    .team-stepper-value{font-size:19px; min-width:40px}
+    .setup-gear{width:44px; height:44px}
+    .setup-gear .icon{width:20px; height:20px}
+    .setup-console{min-height:0; padding:16px 26px 46px; gap:8px}
     .namegrid{gap:14px 10px; padding-top:24px}
     .name-row{--avatar:48px; min-height:82px; padding:calc(var(--avatar) * .58) 6px 6px; gap:2px; border-radius:var(--r-panel)}
     .animal-edit{display:none}
     .name-row input{min-height:26px; padding:2px 4px; font-size:14px; border-width:1.5px}
+    .rules-banner{bottom:8px; gap:5px}
+    .rule-chip{min-height:24px; padding:3px 8px 3px 6px; gap:4px; font-size:11.5px}
+    .rule-ico{width:14px; height:14px}
     .setup-foot{padding:2px 0}
-    .setup-foot .btn-primary{height:58px; min-width:228px; padding:0 28px 4px; font-size:20px}
+    .setup-foot .btn-primary{height:54px; min-width:228px; padding:0 28px 4px; font-size:20px}
     .sstep{gap:6px}
     .rules{display:grid; grid-template-columns:1fr 1fr; gap:0 14px}
     .rule{padding:6px 2px; border-bottom:0}
@@ -180,49 +185,53 @@
     .res-trophy{height:clamp(54px, 9vh, 84px)}
   }
   @media (max-width:780px) and (min-height:421px){
-    .setup-console{padding:24px 22px 24px; gap:14px}
-    .step-pill{padding:0 16px; font-size:16px; min-height:44px; gap:7px}
-    .step-pill-num{width:24px; height:24px; font-size:13px}
+    .setup-console{padding:24px 22px 68px; min-height:clamp(330px, 54vh, 420px)}
   }
   @media (max-width:520px){
     .result-actions{gap:10px; margin-top:14px}
     .result-actions .btn-big{flex:1 1 42%; min-width:0; height:54px; padding:0 12px 4px; font-size:16px; border-radius:var(--r-tile)}
   }
   @media (max-width:520px) and (min-height:421px){
-    .setup-top{grid-template-columns:46px minmax(0,1fr) 46px; gap:6px; padding:4px 12px}
-    #btnStepBack{width:46px; height:46px; min-width:46px; min-height:46px}
-    .step-pills{padding:4px; gap:2px}
-    .step-pill{padding:0 10px; gap:5px; font-size:12.5px; min-height:40px}
-    .step-pill-num{width:20px; height:20px; font-size:11px}
-    .setup-console{padding:20px 14px 22px; gap:12px}
-    .team-presets{padding:4px; gap:1px}
-    .team-preset{min-height:44px; padding:0 10px; font-size:15px}
+    .setup-top{grid-template-columns:40px minmax(0,1fr) auto; gap:4px; padding:4px 10px}
+    #btnStepBack{width:40px; height:40px; min-width:40px; min-height:40px}
+    .setup-heading{min-height:40px; padding:4px 10px 8px; font-size:17px; letter-spacing:.02em; border-width:2px}
+    .setup-heading::before,.setup-heading::after{display:none}
+    .setup-controls{gap:4px}
+    .team-stepper{height:42px; padding:4px 5px; gap:3px}
+    #teamMinus,#teamPlus{width:28px; height:28px; min-width:28px; min-height:28px; font-size:18px; border-width:2px}
+    .team-stepper-value{font-size:17px; min-width:34px}
+    .setup-gear{width:40px; height:40px}
+    .setup-gear .icon{width:18px; height:18px}
+    .setup-console{padding:18px 14px 54px; gap:10px; min-height:0}
     .namegrid,.namegrid[data-count]{grid-template-columns:repeat(2,minmax(0,1fr)); gap:26px 12px; max-width:440px; padding-top:28px}
     .name-row{--avatar:72px; min-height:130px; padding:calc(var(--avatar) * .58) 8px 10px; gap:4px; border-radius:var(--r-dialog)}
     .name-row input{min-height:34px; font-size:17px; padding:3px 6px}
     .animal-edit{width:22px; height:22px; padding:5px}
+    .rules-banner{bottom:10px; gap:5px; max-width:calc(100% - 12px)}
+    .rule-chip{min-height:26px; padding:3px 8px 3px 6px; gap:4px; font-size:12px}
+    .rule-ico{width:15px; height:15px}
     .setup-foot{padding:6px 0 4px}
     .setup-foot .btn-primary{min-width:228px; height:60px; padding:0 28px 4px; font-size:21px}
   }
   @media (max-width:360px) and (min-height:421px){
-    .setup-top{grid-template-columns:42px minmax(0,1fr) 42px; gap:4px; padding-inline:10px}
-    #btnStepBack{width:42px; height:42px; min-width:42px; min-height:42px}
-    .step-pills{padding:3px; gap:1px}
-    .step-pill{padding:0 6px; gap:3px; font-size:11px; min-height:36px}
-    .step-pill-num{width:17px; height:17px; font-size:9.5px}
-    .setup-console{padding:14px 10px 16px; gap:8px}
-    .team-presets{padding:3px; gap:1px}
-    .team-preset{min-height:44px; padding:0 7px; font-size:13.5px}
+    .setup-top{grid-template-columns:36px minmax(0,1fr) auto; gap:3px; padding-inline:8px}
+    #btnStepBack{width:36px; height:36px; min-width:36px; min-height:36px}
+    .setup-heading{min-height:36px; padding:3px 8px 7px; font-size:15px}
+    .team-stepper{height:38px; padding:3px 4px; gap:2px}
+    #teamMinus,#teamPlus{width:25px; height:25px; min-width:25px; min-height:25px; font-size:16px}
+    .team-stepper-value{font-size:15px; min-width:28px}
+    .setup-gear{width:36px; height:36px}
+    .setup-gear .icon{width:16px; height:16px}
+    .setup-console{padding:14px 10px 50px; gap:8px}
     .namegrid,.namegrid[data-count]{gap:18px 8px; padding-top:22px}
     .name-row{--avatar:60px; min-height:112px; padding:calc(var(--avatar) * .58) 5px 8px; border-radius:var(--r-panel)}
     .name-row input{min-height:28px; font-size:15px; padding:2px 4px}
+    .rule-chip{font-size:11px; padding:2px 6px 2px 5px}
     .setup-foot{padding:4px 0 2px}
     .setup-foot .btn-primary{height:56px}
   }
   @media (min-width:521px) and (min-height:421px) and (max-height:560px){
-    .setup-console{padding:20px 26px 20px; gap:10px}
-    .step-pill{min-height:42px; padding:0 16px; font-size:15px}
-    .team-preset{min-height:40px; padding:0 16px; font-size:16px}
+    .setup-console{padding:20px 26px 60px; gap:10px; min-height:0}
     .namegrid{padding-top:30px; gap:16px 14px}
     .name-row{--avatar:74px; min-height:132px; padding:calc(var(--avatar) * .6) 8px 10px; gap:4px}
     .name-row input{min-height:32px; font-size:16px}

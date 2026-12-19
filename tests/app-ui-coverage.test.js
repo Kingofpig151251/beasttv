@@ -638,6 +638,28 @@ function buildDocument() {
   views["v-result"].appendChild(acts);
   doc.unique.set("#v-result .result-actions", acts);
 
+  // 設定頁控制台底邊四色規則徽章
+  const rulesBanner = doc.createElement("div");
+  rulesBanner.id = "rulesBanner";
+  rulesBanner.className = "rules-banner readonly";
+  views["v-setup"].appendChild(rulesBanner);
+  doc.unique.set("#rulesBanner", rulesBanner);
+  for (const [rule, cls, text] of [
+    ["time", "rule-time", "90s"],
+    ["rounds", "rule-rounds", "2回合/隊"],
+    ["skips", "rule-skips", "×3"],
+    ["penalty", "rule-penalty", "−1"],
+  ]) {
+    const chip = doc.createElement("span");
+    chip.className = `rule-chip ${cls}`;
+    chip.dataset.rule = rule;
+    const value = doc.createElement("b");
+    value.dataset.ruleValue = "";
+    value.textContent = text;
+    chip.appendChild(value);
+    rulesBanner.appendChild(chip);
+  }
+
   return { doc, views, pText, card, steps, dots, dotItems, chips, judges, teStats, skipRow, animalSheet, animalGrid, animalCancel };
 }
 
@@ -1086,7 +1108,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     app3.dispatchWindow("focus");
     await flushAsync(); await flushAsync();
     assert.equal(app3.bigtv.lines.length, DEFAULT_LINES.length);
-    assert.equal(app3.query("#btnNext").textContent, "下一步");
+    assert.equal(app3.query("#btnNext").textContent, "開始遊戲");
     assert.equal(consoleLogs.length, 0);
   });
 
@@ -1139,12 +1161,14 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     const langBtn = doc.getElementById("btnLang");
     const langLabel = langBtn.querySelector(".btn-label");
     assert.equal(langLabel.textContent, "EN");
+    assert.equal(query("#teamStepperValue").textContent, "4隊");
     assert.equal(queryAll(".team-preset")[2].textContent, "4隊");
     assert.equal(queryAll(".team-preset")[2].getAttribute("aria-label"), "4 隊");
     assert.equal(queryAll(".team-preset")[2].getAttribute("aria-pressed"), "true");
     langBtn.click();
     assert.equal(doc.documentElement.lang, "en");
     assert.equal(langLabel.textContent, "中");
+    assert.equal(query("#teamStepperValue").textContent, "4 teams");
     assert.equal(queryAll(".team-preset")[2].textContent, "4 teams");
     assert.equal(queryAll(".team-preset")[2].getAttribute("aria-label"), "4 teams");
     assert.equal(queryAll(".team-preset")[2].getAttribute("aria-pressed"), "true");
@@ -1152,6 +1176,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     langBtn.click();
     assert.equal(doc.documentElement.lang, "zh-Hant-HK");
     assert.equal(langLabel.textContent, "EN");
+    assert.equal(query("#teamStepperValue").textContent, "4隊");
     assert.equal(queryAll(".team-preset")[2].textContent, "4隊");
 
     // 進入設定頁（btnEnter.onclick = startSetup）
@@ -1168,7 +1193,9 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(steps[1].hasAttribute("inert"), true);
     assert.equal(dotItems[0].classList.contains("cur"), true);
     assert.equal(query("#stepProgress").textContent, "第 1 步，共 1 步");
-    assert.equal(query("#btnNext").textContent, "下一步");
+    assert.equal(query("#btnNext").textContent, "開始遊戲");
+    assert.equal(query("#teamStepperValue").textContent, "4隊");
+    assert.equal(query("#teamStepperValue").dataset.count, "4");
 
     // 規則改由後台控，前台單步直接回主頁
     query("#btnStepBack").click();
@@ -1224,8 +1251,10 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(bigtv.cfg.teams, 5);
     assert.equal(queryAll("#nameList input").length, 5);
     assert.equal(query("#teamInput").value, "5");
+    assert.equal(query("#teamStepperValue").textContent, "5隊");
     query("#teamMinus").click();
     assert.equal(bigtv.cfg.teams, 4);
+    assert.equal(query("#teamStepperValue").textContent, "4隊");
     query("#teamInput").onchange({ target: { value: "8" } });
     query("#teamInput").onchange({ target: { value: "1" } });
     assert.equal(bigtv.cfg.teams, 2);
@@ -1239,6 +1268,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     presets[3].click();
     assert.equal(bigtv.cfg.teams, 6);
     assert.equal(query("#teamInput").value, "6");
+    assert.equal(query("#teamStepperValue").textContent, "6隊");
     assert.equal(presets[3].getAttribute("aria-pressed"), "true");
     assert.equal(presets[0].getAttribute("aria-pressed"), "false");
     assert.equal(queryAll("#nameList input").length, 6);
@@ -1277,6 +1307,85 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     inputs[0].onchange();
     assert.equal(bigtv.cfg.custom[0], false);
     assert.equal(inputs[0].value, "青蛙隊");
+  });
+
+  test("設定頁單步藍圖：隊伍步進器、齒輪設定鍵與四色規則徽章即時更新", async () => {
+    const app = await createApp({
+      cfg: { ...DEFAULT_CFG, teams: 4, sec: 90, roundsPer: 2, allowSkip: true, skipPenalty: false, foulPenalty: true, skipCap: 3 },
+      lines: DEFAULT_LINES,
+    });
+    const { query, queryAll, bigtv, clock, doc } = app;
+    const chipTexts = () => queryAll("#rulesBanner .rule-chip").map((chip) => chip.querySelector("b").textContent);
+    const chipByRule = (rule) => queryAll("#rulesBanner .rule-chip").find((chip) => chip.dataset.rule === rule);
+    assert.equal(queryAll("#rulesBanner .rule-chip").length, 4);
+    assert.deepEqual(chipTexts(), ["90s", "2回合/隊", "×3", "−1"]);
+    assert.equal(chipByRule("time").classList.contains("rule-time"), true);
+    assert.equal(chipByRule("rounds").classList.contains("rule-rounds"), true);
+    assert.equal(chipByRule("skips").classList.contains("rule-skips"), true);
+    assert.equal(chipByRule("penalty").classList.contains("rule-penalty"), true);
+    assert.equal(query("#teamStepperValue").textContent, "4隊");
+
+    // 步進膠囊：2–8 隊上下限、按鈕 disabled、同步 nameList 與可見隊數
+    query("#teamInput").onchange({ target: { value: "8" } });
+    assert.equal(bigtv.cfg.teams, 8);
+    assert.equal(query("#teamStepperValue").textContent, "8隊");
+    assert.equal(query("#teamPlus").disabled, true);
+    assert.equal(query("#teamMinus").disabled, false);
+    query("#teamPlus").click();
+    assert.equal(bigtv.cfg.teams, 8);
+    query("#teamInput").onchange({ target: { value: "2" } });
+    assert.equal(bigtv.cfg.teams, 2);
+    assert.equal(query("#teamStepperValue").textContent, "2隊");
+    assert.equal(query("#teamMinus").disabled, true);
+    query("#teamMinus").click();
+    assert.equal(bigtv.cfg.teams, 2);
+    query("#teamPlus").click();
+    assert.equal(bigtv.cfg.teams, 3);
+    assert.equal(query("#teamStepperValue").textContent, "3隊");
+    assert.equal(queryAll("#nameList input").length, 3);
+
+    // 齒輪設定鍵 → 開啟 #adminDrawer 的遊戲規則分頁
+    query("#btnEnter").click();
+    clock.advance(300);
+    assert.equal(doc.body.dataset.view, "setup");
+    query("#btnSetupSettings").click();
+    assert.equal(query("#adminDrawer").classList.contains("on"), true);
+    assert.equal(query("#adminTabRules").hidden, false);
+    query("#adminClose").click();
+    assert.equal(query("#adminDrawer").classList.contains("on"), false);
+    assert.equal(doc.getElementById("v-setup").hasAttribute("inert"), false);
+
+    // 規則徽章即時更新：時間、每隊回合、跳過次數、扣分
+    queryAll("#secChips button").find((b) => b.dataset.sec === "30").click();
+    assert.equal(chipTexts()[0], "30s");
+    query("#rpPlus").click();
+    assert.equal(chipTexts()[1], "3回合/隊");
+    query("#scPlus").click();
+    assert.equal(chipTexts()[2], "×4");
+    query("#swFoulPen").click();
+    assert.equal(chipTexts()[3], "0");
+    assert.equal(chipByRule("penalty").classList.contains("off"), true);
+    query("#swSkipPen").click();
+    assert.equal(chipTexts()[3], "−1");
+    assert.equal(chipByRule("penalty").classList.contains("off"), false);
+    query("#swSkip").click();
+    assert.equal(chipTexts()[2], "×0");
+    assert.equal(chipByRule("skips").classList.contains("off"), true);
+    // 多次加 skipCap 到 10 再循環，徽章顯示 ∞
+    query("#swSkip").click();
+    for (let i = 0; i < 7; i += 1) query("#scPlus").click();
+    assert.equal(bigtv.cfg.skipCap, 0);
+    assert.equal(chipTexts()[2], "∞");
+    assert.equal(chipByRule("skips").classList.contains("off"), false);
+    query("#swFoulPen").click();
+    assert.equal(chipTexts()[3], "−1");
+    // 英文模式同步更新隊數與徽章文案
+    query("#btnLang").click();
+    assert.equal(query("#teamStepperValue").textContent, "3 teams");
+    assert.deepEqual(chipTexts(), ["30s", "3 rounds/team", "∞", "−1"]);
+    assert.ok(chipByRule("time").getAttribute("title").includes("Time per round"));
+    query("#btnLang").click();
+    assert.equal(query("#teamStepperValue").textContent, "3隊");
   });
 
   test("動物選擇面板、焦點陷阱、選動物與關閉方式", async () => {
@@ -1678,7 +1787,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     query("#btnEnter").click();
     clock.advance(300);
     assert.equal(app.run("SETUP.i"), 0);
-    assert.equal(query("#btnNext").textContent, "下一步");
+    assert.equal(query("#btnNext").textContent, "開始遊戲");
     query("#btnNext").click(); // launchGame
     assert.equal(app.run("SETUP.busy"), true);
     assert.equal(doc.body.classList.contains("is-launch"), true);
@@ -2604,5 +2713,75 @@ describe("app.ts UI 覆蓋：設計系統圖示按鈕", () => {
     assert.equal(btn.getAttribute("title"), "Copy link");
     langBtn.click();
     assert.equal(doc.documentElement.lang, "zh-Hant-HK");
+  });
+});
+
+describe("app.ts UI 覆蓋：全屏管理抽屜遊戲規則分頁（W140）", () => {
+  test("已儲存膠囊、儲存中／成功狀態、雙欄規則摘要與時間即時更新", async () => {
+    const app = await createApp({
+      cfg: { ...DEFAULT_CFG, teams: 4, roundsPer: 2, sec: 90, allowSkip: true, skipPenalty: false, foulPenalty: true, skipCap: 3 },
+      token: "tok-admin",
+      account: { user: { username: "admin" }, bank: { slug: "admin-bank", name: "Admin Bank" } },
+      lines: DEFAULT_LINES,
+    });
+    const { query, queryAll, clock, fetchCalls, storage } = app;
+    assert.equal(query("#roundSum").textContent, "4 隊 × 2 回合 = 共 8 回合");
+    assert.equal(query("#rulesEstTime").textContent, "約 12 分鐘");
+
+    // 開啟管理抽屜（頂部預設綠色「已儲存」膠囊）並切到遊戲規則分頁
+    query("#btnEditHome").click();
+    assert.equal(query("#adminDrawer").classList.contains("on"), true);
+    assert.equal(query("#adminState").textContent, "已儲存");
+    assert.equal(query("#adminState").classList.contains("ok"), true);
+    app.run('switchAdminTab("rules")');
+    assert.equal(query("#adminTabRules").hidden, false);
+    assert.equal(query("#adminTabBank").hidden, true);
+    assert.equal(query("#adminState").textContent, "已儲存");
+    assert.equal(query("#adminState").classList.contains("ok"), true);
+
+    // 每隊回合 +：摘要即時更新，並顯示儲存中
+    query("#rpPlus").click();
+    assert.equal(query("#rpInput").value, "3");
+    assert.equal(query("#roundSum").textContent, "4 隊 × 3 回合 = 共 12 回合");
+    assert.equal(query("#rulesEstTime").textContent, "約 18 分鐘");
+    assert.equal(query("#adminState").textContent, "儲存中…");
+    assert.equal(query("#adminState").classList.contains("busy"), true);
+    assert.equal(query("#adminState").classList.contains("on"), true);
+
+    // 800ms debounce 後 PUT 成功 → 返回綠色已儲存
+    clock.advance(800);
+    await flushAsync(); await flushAsync(); await flushAsync();
+    assert.equal(query("#adminState").textContent, "已儲存");
+    assert.equal(query("#adminState").classList.contains("ok"), true);
+    assert.equal(query("#adminState").classList.contains("busy"), false);
+    const put = fetchCalls.find((c) => c.url.includes("/api/text") && c.init?.method === "PUT");
+    assert.ok(put, "應以 PUT 儲存題庫與規則");
+    const savedRules = JSON.parse(put.init.body).rules;
+    assert.equal(savedRules.roundsPer, 3);
+    assert.equal(savedRules.sec, 90);
+    assert.equal(storage.getItem("beaststage.cfg.v3").includes('"roundsPer":3'), true);
+
+    // 每回合時間 120 秒：大字、膠囊選中與預估分鐘更新
+    query("#secInput").onchange({ target: { value: "120" } });
+    assert.equal(query("#secInput").value, "120");
+    assert.equal(query("#rulesEstTime").textContent, "約 24 分鐘");
+    assert.equal(queryAll("#secChips button").find((b) => b.dataset.sec === "120").getAttribute("aria-pressed"), "true");
+    assert.equal(queryAll("#secChips button").find((b) => b.dataset.sec === "90").getAttribute("aria-pressed"), "false");
+    clock.advance(800);
+    await flushAsync(); await flushAsync();
+    assert.equal(query("#adminState").textContent, "已儲存");
+
+    // 關閉「可以跳過」：子項與扣分開關變灰並停用，再開回復
+    query("#swSkip").click();
+    assert.equal(query("#ruleSkipCap").classList.contains("off"), true);
+    assert.equal(query("#ruleSkipPen").classList.contains("off"), true);
+    assert.equal(query("#swSkipPen").disabled, true);
+    assert.equal(query("#scMinus").disabled, true);
+    assert.equal(query("#scPlus").disabled, true);
+    assert.equal(query("#adminState").classList.contains("busy"), true);
+    query("#swSkip").click();
+    assert.equal(query("#ruleSkipCap").classList.contains("off"), false);
+    assert.equal(query("#swSkipPen").disabled, false);
+    assert.equal(query("#scVal").textContent, "3");
   });
 });

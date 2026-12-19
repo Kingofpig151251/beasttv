@@ -67,50 +67,54 @@
       <button class="icon-btn" id="btnStepBack" aria-label="上一步" title="上一步（Esc）">
         <svg class="icon icon-back" data-icon="back" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
-      <div class="setup-heading" id="setupHeading">隊伍與陣容</div>
-      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟">
+      <div class="setup-title-wrap">
+        <div class="setup-heading" id="setupHeading">隊伍與陣容</div>
+      </div>
+      <div class="setup-controls">
+        <div class="team-stepper" role="group" aria-label="隊伍數量">
+          <button type="button" class="stepper-btn" id="teamMinus" aria-label="減少一隊" title="減少一隊">−</button>
+          <input id="teamInput" class="team-count-input" type="number" inputmode="numeric" min="2" max="8" step="1" value="4" aria-label="隊伍數量" hidden>
+          <span class="team-stepper-value" id="teamStepperValue" aria-live="polite">4隊</span>
+          <button type="button" class="stepper-btn" id="teamPlus" aria-label="增加一隊" title="增加一隊">+</button>
+        </div>
+        <button type="button" class="setup-gear" id="btnSetupSettings" aria-label="設定" title="設定">
+          <svg class="icon icon-settings" data-icon="settings" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <!-- 舊步驟控制保留為隱藏 DOM 契約（Vite／腳本相容）；視覺已統一為單步標題 -->
+      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟" hidden>
         <button type="button" class="step-pill cur" data-go-step="0" role="tab" aria-selected="true"><span class="step-pill-num">1</span>隊伍與陣容</button>
-        <button type="button" class="step-pill" data-go-step="1" role="tab" aria-selected="false" aria-disabled="true" disabled><span class="step-pill-num">2</span>時間與規則</button>
       </div>
       <div class="dots" id="stepDots" aria-hidden="true" hidden><i></i><i></i></div>
-      <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></span>
-      <span aria-hidden="true"></span>
+      <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">第 1 步，共 1 步</span>
     </div>
 
     <div class="stage" id="stepStage">
       <section class="sstep" data-step="0">
         <h2 class="sstep-title">隊伍與陣容</h2>
         <div class="setup-console">
-          <span class="console-spark tr" aria-hidden="true">✦</span>
-          <span class="console-spark bl" aria-hidden="true">✦</span>
-          <span class="console-spark br" aria-hidden="true">✦</span>
-        <div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量">
-          <button type="button" class="team-preset" data-teams="2" aria-pressed="false">2隊</button>
-          <button type="button" class="team-preset" data-teams="3" aria-pressed="false">3隊</button>
-          <button type="button" class="team-preset" data-teams="4" aria-pressed="true">4隊</button>
-          <button type="button" class="team-preset" data-teams="6" aria-pressed="false">6隊</button>
-          <button type="button" class="team-preset" data-teams="8" aria-pressed="false">8隊</button>
-        </div>
-        <div class="setup-counters" hidden>
-          <div class="counter-card">
-            <span class="counter-lbl">隊伍數</span>
-            <div class="bignum">
-              <button class="round-btn" id="teamMinus" aria-label="減少一隊">−</button>
-              <input id="teamInput" type="number" inputmode="numeric" min="2" max="8" step="1" value="2" aria-label="隊伍數量">
-              <button class="round-btn" id="teamPlus" aria-label="增加一隊">+</button>
-            </div>
+          <div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量" hidden>
+            <button type="button" class="team-preset" data-teams="2" aria-pressed="false">2隊</button>
+            <button type="button" class="team-preset" data-teams="3" aria-pressed="false">3隊</button>
+            <button type="button" class="team-preset" data-teams="4" aria-pressed="true">4隊</button>
+            <button type="button" class="team-preset" data-teams="6" aria-pressed="false">6隊</button>
+            <button type="button" class="team-preset" data-teams="8" aria-pressed="false">8隊</button>
           </div>
-        </div>
-        <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
-        <div class="rules-banner readonly" id="rulesBanner">
-          <span class="rules-banner-txt" id="rulesSummaryText">共 8 回合（約 12 分鐘）· 90 秒 · 可跳 3 次 · 犯規 −1</span>
-        </div>
+          <div class="setup-counters" hidden></div>
+          <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
+          <div class="rules-banner readonly" id="rulesBanner" role="group" aria-label="遊戲規則摘要">
+            <span class="rules-banner-txt" id="rulesSummaryText">共 8 回合（約 12 分鐘）· 90 秒 · 可跳 3 次 · 犯規 −1</span>
+            <span class="rule-chip rule-time" data-rule="time" title="每回合時間"><span class="rule-ico" aria-hidden="true"></span><b data-rule-value>90s</b></span>
+            <span class="rule-chip rule-rounds" data-rule="rounds" title="每隊回合"><span class="rule-ico" aria-hidden="true"></span><b data-rule-value>2回合/隊</b></span>
+            <span class="rule-chip rule-skips" data-rule="skips" title="每回合可跳過次數"><span class="rule-ico" aria-hidden="true"></span><b data-rule-value>×3</b></span>
+            <span class="rule-chip rule-penalty" data-rule="penalty" title="犯規扣分"><span class="rule-ico" aria-hidden="true"></span><b data-rule-value>−1</b></span>
+          </div>
         </div>
       </section>
     </div>
 
     <div class="setup-foot">
-      <button class="btn-primary" id="btnNext">下一步</button>
+      <button class="btn-primary" id="btnNext">開始遊戲</button>
     </div>
   </section>
 
@@ -229,7 +233,7 @@
     <header class="admin-top">
       <div class="admin-top-left">
         <h2 class="admin-title" id="adminTitle">設定</h2>
-        <span class="admin-state" id="adminState" aria-live="polite"></span>
+        <span class="admin-state ok on" id="adminState" aria-live="polite">已儲存</span>
       </div>
       <button type="button" class="rules-close" id="adminClose" aria-label="關閉" title="關閉"><svg class="icon icon-close" data-icon="close" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.4 6.4 17.6 17.6"/><path d="M17.6 6.4 6.4 17.6"/></svg></button>
     </header>

@@ -336,21 +336,62 @@ function applyRules(raw: unknown): void {
 function renderRulesSummary(): void {
   const totalTurns = cfg.teams * cfg.roundsPer;
   const estMin = Math.max(1, Math.round((totalTurns * cfg.sec) / 60));
-  const txt = $("#rulesSummaryText");
-  if(txt){
-    const parts = isEn()
-      ? [`${totalTurns} turns (~${estMin} min)`, `${cfg.sec}s`,
-         cfg.allowSkip ? (cfg.skipCap === 0 ? "∞ skips" : `${cfg.skipCap} skips`) : "no skip",
-         ...(cfg.allowSkip && cfg.skipPenalty ? ["skip −1"] : []),
-         ...(cfg.foulPenalty ? ["foul −1"] : [])]
-      : [`共 ${totalTurns} 回合（約 ${estMin} 分鐘）`, `${cfg.sec} 秒`,
-         cfg.allowSkip ? (cfg.skipCap === 0 ? "無限跳過" : `可跳 ${cfg.skipCap} 次`) : "不可跳過",
-         ...(cfg.allowSkip && cfg.skipPenalty ? ["跳過 −1"] : []),
-         ...(cfg.foulPenalty ? ["犯規 −1"] : [])];
-    txt.textContent = parts.join(" · ");
+  const en = isEn();
+  const sum = $("#roundSum");
+  if(sum){
+    sum.textContent = en
+      ? `${cfg.teams} teams × ${cfg.roundsPer} rounds = ${totalTurns} turns`
+      : `${cfg.teams} 隊 × ${cfg.roundsPer} 回合 = 共 ${totalTurns} 回合`;
   }
+  const parts = en
+    ? [`${totalTurns} turns (~${estMin} min)`, `${cfg.sec}s`,
+       cfg.allowSkip ? (cfg.skipCap === 0 ? "∞ skips" : `${cfg.skipCap} skips`) : "no skip",
+       ...(cfg.allowSkip && cfg.skipPenalty ? ["skip −1"] : []),
+       ...(cfg.foulPenalty ? ["foul −1"] : [])]
+    : [`共 ${totalTurns} 回合（約 ${estMin} 分鐘）`, `${cfg.sec} 秒`,
+       cfg.allowSkip ? (cfg.skipCap === 0 ? "無限跳過" : `可跳 ${cfg.skipCap} 次`) : "不可跳過",
+       ...(cfg.allowSkip && cfg.skipPenalty ? ["跳過 −1"] : []),
+       ...(cfg.foulPenalty ? ["犯規 −1"] : [])];
+  const txt = $("#rulesSummaryText");
+  if(txt) txt.textContent = parts.join(" · ");
   const est = $("#rulesEstTime");
-  if(est) est.textContent = isEn() ? `~${estMin} min` : `約 ${estMin} 分鐘`;
+  if(est) est.textContent = en ? `~${estMin} min` : `約 ${estMin} 分鐘`;
+
+  /* 控制台底邊四顆實心彩色圖示唯讀徽章：即時跟隨規則 */
+  const penaltyOn = cfg.foulPenalty || cfg.skipPenalty;
+  const penaltyDetail = [
+    cfg.foulPenalty ? (en ? "Foul −1" : "犯規 −1") : "",
+    cfg.skipPenalty ? (en ? "Skip −1" : "跳過 −1") : "",
+  ].filter(Boolean).join(" · ");
+  const chips: Record<string, { text: string; label: string; off?: boolean }> = {
+    time: { text: `${cfg.sec}s`, label: en ? "Time per round" : "每回合時間" },
+    rounds: {
+      text: en ? `${cfg.roundsPer} rounds/team` : `${cfg.roundsPer}回合/隊`,
+      label: en ? "Rounds per team" : "每隊回合",
+    },
+    skips: {
+      text: !cfg.allowSkip ? "×0" : (cfg.skipCap === 0 ? "∞" : `×${cfg.skipCap}`),
+      label: en ? "Skips per round" : "每回合可跳過次數",
+      off: !cfg.allowSkip,
+    },
+    penalty: {
+      text: penaltyOn ? "−1" : "0",
+      label: penaltyDetail || (en ? "No point penalty" : "不扣分"),
+      off: !penaltyOn,
+    },
+  };
+  $$("#rulesBanner .rule-chip").forEach(chip => {
+    const data = chips[chip.dataset.rule as string];
+    if(!data) return;
+    const value = chip.querySelector<HTMLElement>("[data-rule-value]") ?? chip.querySelector<HTMLElement>("b");
+    if(value) value.textContent = data.text;
+    chip.classList.toggle("off", !!data.off);
+    const text = en ? `${data.label}: ${data.text}` : `${data.label}：${data.text}`;
+    chip.setAttribute("title", text);
+    chip.setAttribute("aria-label", text);
+  });
+  const banner = $("#rulesBanner");
+  if(banner) banner.setAttribute("aria-label", parts.join(" · "));
 }
 
 async function pullText(): Promise<void> {
@@ -481,6 +522,11 @@ function renderSetup(){
   $("#teamInput").value = String(cfg.teams);
   $("#teamMinus").disabled = cfg.teams <= 2;
   $("#teamPlus").disabled  = cfg.teams >= 8;
+  const teamVal = $("#teamStepperValue");
+  if(teamVal){
+    teamVal.textContent = isEn() ? `${cfg.teams} teams` : `${cfg.teams}隊`;
+    teamVal.dataset.count = String(cfg.teams);
+  }
   syncTeamPresets();
   const rp = $("#rpInput");
   if(rp){
@@ -702,6 +748,7 @@ function syncAdminAuthUI(): void {
     syncAdminFieldsFromState(false);
     renderAdminShare();
     switchAdminTab(ADMIN_TAB);
+    if(!ADMIN_SAVING && !ADMIN_DIRTY) setAdminState(T("已儲存"), "ok");
   }else{
     gate.hidden = false;
     body.hidden = true;
@@ -812,11 +859,7 @@ function syncNext(){
   const ok = lines.length > 0;
   const next = $("#btnNext");
   next.disabled = false;                       // 題目未載入時唔可以靜靜封死（派對現場會卡住、又冇提示）
-  if(ok){
-    next.textContent = SETUP.i < LAST_STEP ? T("繼續") : T("下一步");
-  } else {
-    next.textContent = T("重試載入");
-  }
+  next.textContent = ok ? T("開始遊戲") : T("重試載入");
 }
 
 function goStep(i: number, dir: number): void {
@@ -839,7 +882,7 @@ function goStep(i: number, dir: number): void {
     p.classList.toggle("cur", cur);
     p.setAttribute("aria-selected", String(cur));
   });
-  $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("下一步");
+  $("#btnNext").textContent = T("開始遊戲");
   syncNext();
 
 }
@@ -1625,8 +1668,10 @@ function setTeams(n: number): void {
   cfg.teams = Math.max(2, Math.min(8, Math.round(+n || 2)));
   ensureUniqueAnimals();
   saveCfg(); renderHome();
-  const el = $("#teamInput");
-  el.classList.remove("pop"); forceReflow(el); el.classList.add("pop");
+  const el = $("#teamStepperValue");
+  if(el){
+    el.classList.remove("pop"); forceReflow(el); el.classList.add("pop");
+  }
 }
 $("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
@@ -1665,6 +1710,9 @@ if($("#btnEditHome")){
       openAdminDrawer("bank");
     }
   });
+}
+if($("#btnSetupSettings")){
+  $("#btnSetupSettings").addEventListener("click", ()=> openAdminDrawer("rules"));
 }
 if($("#adminClose")) $("#adminClose").onclick = closeAdminDrawer;
 if($("#adminDrawer")) $("#adminDrawer").onclick = e=>{
@@ -1945,7 +1993,9 @@ document.addEventListener("keydown", e=>{
   if(e.repeat) return;
   if($("#adminDrawer")?.classList.contains("on")) return;
   if(!$("#v-setup").classList.contains("active")) return;
-  if((e.target as HTMLElement).tagName === "INPUT" && e.key !== "Enter") return;
+  const targetTag = (e.target as HTMLElement).tagName;
+  if(targetTag === "BUTTON" || targetTag === "A") return;        // 按鈕自身 Enter 行為保留（例如步進／返回／齒輪）
+  if(targetTag === "INPUT" && e.key !== "Enter") return;
   if(e.key === "Enter"){
     e.preventDefault();
     if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1);
