@@ -9,28 +9,33 @@
   .landing{position:relative; z-index:1; flex:1; min-height:calc(100dvh - 28px);
     display:grid; grid-template-rows:1fr auto; justify-items:center; align-items:center; text-align:center}
 
-  /* 右上角磨砂圓膠囊工具列（語言／題庫設定） */
-  .home-tools{position:absolute; top:4px; right:4px; z-index:4;
+  /* 右上角玻璃圓珠工具鍵（btn-orb-glass.webp 作底，SVG 圖示疊上） */
+  .home-tools{position:absolute; top:6px; right:8px; z-index:4;
     display:flex; align-items:center; gap:10px}
-  .home-tools .landing-link{margin:0; min-width:auto; min-height:44px; padding:0 18px; gap:6px;
-    border-radius:var(--pill);
-    background:rgba(var(--white-rgb),.14); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
-    border:2px solid rgba(var(--white-rgb),.36);
-    box-shadow:0 4px 0 rgba(var(--shadow-deep-rgb),.36), inset 0 1px 0 rgba(var(--white-rgb),.40);
-    color:var(--white); font-size:15px; font-weight:800; line-height:1; text-decoration:none;
-    display:inline-flex; align-items:center; justify-content:center; white-space:nowrap;
-    transition:transform .14s var(--ease), box-shadow .14s var(--ease), background-color .18s var(--ease)}
-  .home-tools .landing-link:hover{background:rgba(var(--white-rgb),.22)}
-  .home-tools .landing-link:active{transform:translateY(3px); box-shadow:0 1px 0 rgba(var(--shadow-deep-rgb),.36)}
+  .home-tools .landing-link{position:relative; margin:0; width:56px; height:56px; min-width:56px; min-height:56px; padding:0;
+    border:0; border-radius:50%;
+    background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat;
+    box-shadow:none; color:var(--bg-deep);
+    font-size:11px; font-weight:900; line-height:1; letter-spacing:.02em; text-decoration:none;
+    display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    white-space:nowrap; cursor:pointer; touch-action:manipulation;
+    filter:drop-shadow(0 5px 10px rgba(var(--shadow-rgb),.42));
+    transition:transform .14s var(--ease), filter .16s var(--ease)}
+  .home-tools .landing-link .icon{width:22px; height:22px; stroke-width:2.5; filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.65))}
+  .home-tools .landing-link .btn-label{font:inherit; line-height:1; letter-spacing:.02em}
+  .home-tools .landing-link:hover{transform:translateY(-1px);
+    filter:brightness(1.04) drop-shadow(0 7px 14px rgba(var(--shadow-rgb),.48))}
+  .home-tools .landing-link:active{transform:translateY(2px) scale(.97);
+    filter:brightness(.96) drop-shadow(0 2px 5px rgba(var(--shadow-rgb),.36))}
+  .home-tools .landing-link:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
   .lang-toggle{font:inherit; cursor:pointer; touch-action:manipulation}
-  .lang-toggle .icon{width:17px; height:17px; stroke-width:2.4}
 
   /* 中央主舞台：發光貓耳招牌 ＋ 四大餐飲店長列陣 ＋ 金色立體開始掣 */
   .landing-main{position:relative; z-index:2; width:min(1040px, 100%);
     display:flex; flex-direction:column; align-items:center; justify-content:center;
     padding:clamp(8px, 1.5vh, 18px) 0 0}
 
-  .brand-marquee{display:block; width:clamp(260px, 42vw, 480px); max-height:28vh; height:auto; object-fit:contain;
+  .brand-marquee{display:block; width:clamp(280px, 44vw, 500px); max-width:92vw; max-height:32vh; height:auto; object-fit:contain;
     filter:drop-shadow(0 14px 28px rgba(var(--shadow-rgb),.55)) drop-shadow(0 0 26px rgba(255,210,76,.32));
     animation:rise .58s .04s var(--ease) both}
 
@@ -102,7 +107,7 @@
     border-radius:var(--r-lg); padding:14px 16px; width:min(560px, calc(100% - 40px))}
 
   @media (max-width:640px){
-    .home-tools{position:static; justify-content:center; margin-bottom:4px}
+    .home-tools{position:static; justify-content:center; margin-bottom:6px}
     .brand-marquee{width:min(300px, 78vw)}
     .landing-beasts{grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; width:min(320px, 88vw)}
     .beast{width:clamp(96px, 32vw, 138px)}

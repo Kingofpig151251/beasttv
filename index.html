@@ -26,14 +26,17 @@
   <section class="view active" id="v-home">
     <div class="landing">
       <div class="home-tools">
-        <button type="button" class="landing-link lang-toggle" id="btnLang" aria-label="切換語言" title="切換語言">
+        <button type="button" class="landing-link orb-btn lang-toggle" id="btnLang" aria-label="切換語言" title="切換語言">
           <svg class="icon icon-globe" data-icon="globe" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18z"/></svg>
           <span class="btn-label">EN</span>
         </button>
-        <a class="landing-link" id="btnEditHome" href="/edit">設定</a>
+        <a class="landing-link orb-btn" id="btnEditHome" href="/edit" aria-label="設定" title="設定">
+          <svg class="icon icon-settings" data-icon="settings" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h9"/><path d="M17 7h3"/><circle cx="15" cy="7" r="2"/><path d="M4 17h3"/><path d="M11 17h9"/><circle cx="7" cy="17" r="2"/></svg>
+          <span class="btn-label">設定</span>
+        </a>
       </div>
       <div class="landing-main">
-        <img class="brand-marquee" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
+        <img class="brand-marquee" src="/art/ui/logo-beasttv.webp" alt="百獸台" width="1024" height="584" decoding="async">
         <h1 class="landing-title">百獸台</h1>
         <div class="landing-beasts" aria-hidden="true">
           <span class="beast" style="--d:3.6s;--i:.00s"><span class="sway"><img src="/art/team/frog-idle.webp" alt=""></span></span>
@@ -177,7 +180,7 @@
   <section class="view" id="v-result">
     <img class="res-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
     <div class="res-head">
-      <img class="res-trophy" src="/art/ui/trophy.webp" alt="" decoding="async">
+      <img class="res-crown" src="/art/ui/trophy-crown.webp" alt="冠軍誕生" width="1024" height="585" decoding="async">
       <h1>最終排名</h1>
       <p class="kv" id="rSub"></p>
     </div>

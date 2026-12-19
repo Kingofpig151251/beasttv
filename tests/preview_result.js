@@ -49,7 +49,7 @@ function buildPage(style) {
       <style>${style}</style>
     </head><body data-view="result"><div class="wrap">
       <section class="view active" id="v-result">
-        <div class="res-head"><h1>最終排名</h1>
+        <div class="res-head"><img class="res-crown" src="/art/ui/trophy-crown.webp" alt="冠軍誕生" width="1024" height="585"><h1>最終排名</h1>
           <p class="kv" id="rSub" style="margin:8px 0 0">全場答對 30 題 · 總分 50</p>
         </div>
         <div class="rank" id="rankList">${rows}</div>

@@ -16,19 +16,19 @@
   .play-logo{display:block; height:clamp(54px, 8.8vh, 84px); width:auto; object-fit:contain; flex:0 0 auto;
     filter:drop-shadow(0 6px 14px rgba(var(--shadow-rgb),.52))}
 
-  /* 左上藍底光澤立體圓形返回／退出鍵（返回模式直用實圖 btn-blue-orb.webp） */
+  /* 左上玻璃圓珠圖示鍵（btn-orb-glass.webp 作底，SVG 以深藍 currentColor 疊在上面） */
   .icon-btn{width:56px; height:56px; padding:0; display:grid; place-items:center; border-radius:50%;
-    background:linear-gradient(180deg, #5BB6FF 0%, #2478EB 65%, #1659C4 100%);
-    border:3px solid rgba(var(--white-rgb),.90);
-    box-shadow:0 5px 0 var(--blue-lip), 0 10px 20px rgba(var(--shadow-rgb),.44), inset 0 2px 0 rgba(var(--white-rgb),.55);
-    color:var(--white)}
-  .icon-btn svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round}
-  .icon-btn:active{transform:translateY(3px); box-shadow:0 2px 0 var(--blue-lip)}
-  .icon-btn.report{width:44px; height:44px;
-    background:rgba(var(--white-rgb),.14); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-    border:2px solid rgba(var(--white-rgb),.32);
-    box-shadow:0 4px 0 rgba(var(--shadow-rgb),.36); color:rgba(var(--white-rgb),.86)}
-  .icon-btn.report svg{width:20px; height:20px; stroke-width:2.2}
+    background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat;
+    border:0; box-shadow:none; color:var(--bg-deep);
+    filter:drop-shadow(0 5px 10px rgba(var(--shadow-rgb),.42));
+    transition:transform .12s var(--ease), filter .16s var(--ease)}
+  .icon-btn svg{width:24px; height:24px; fill:none; stroke:currentColor; stroke-width:2.8; stroke-linecap:round; stroke-linejoin:round;
+    filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.62))}
+  .icon-btn:active{transform:translateY(2px) scale(.96);
+    filter:brightness(.96) drop-shadow(0 2px 5px rgba(var(--shadow-rgb),.36))}
+  .icon-btn:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
+  .icon-btn.report{width:44px; height:44px}
+  .icon-btn.report svg{width:20px; height:20px; stroke-width:2.4}
   .quit-float{position:fixed; z-index:90; top:calc(18px + env(safe-area-inset-top));
     inset-inline-start:24px; inset-inline-end:auto}
   .icon-btn .i-back{display:none}
@@ -219,18 +219,20 @@
   .flash-hud .key:active{transform:translateY(4px) scale(.97);
     filter:brightness(.95) drop-shadow(0 4px 10px rgba(var(--shadow-rgb),.40))}
 
-  .undo-btn{display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; padding:0; white-space:nowrap;
-    min-width:44px;
-    border-radius:var(--pill); border:2px solid rgba(var(--white-rgb),.32); font:inherit; font-size:13.5px; font-weight:800;
-    color:var(--ink); background:rgba(var(--white-rgb),.14); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-    box-shadow:0 3px 0 rgba(var(--shadow-rgb),.36); touch-action:manipulation;
-    transition:background-color .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), box-shadow .12s var(--ease)}
-  .undo-btn .icon{width:21px; height:21px; stroke-width:2.6}
-  .undo-btn.off{background:rgba(var(--white-rgb),.06); color:var(--ink-3); cursor:default;
-    border-color:rgba(var(--white-rgb),.14); box-shadow:none}
-  .undo-btn:not(.off):active{background:var(--glass-2); transform:translateY(2px); box-shadow:0 1px 0 rgba(var(--shadow-rgb),.36)}
-  .undo-btn.fresh{background:rgba(255,210,76,.22); color:var(--gold);
-    border-color:rgba(255,210,76,.65); box-shadow:0 3px 0 rgba(var(--shadow-rgb),.36)}
+  .undo-btn{display:inline-flex; align-items:center; justify-content:center; width:48px; height:48px; padding:0; white-space:nowrap;
+    min-width:48px; border:0; border-radius:50%; font:inherit; color:var(--bg-deep);
+    background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat;
+    box-shadow:none; touch-action:manipulation;
+    filter:drop-shadow(0 4px 8px rgba(var(--shadow-rgb),.38));
+    transition:transform .12s var(--ease), filter .16s var(--ease), opacity .16s var(--ease)}
+  .undo-btn .icon{width:21px; height:21px; stroke-width:2.6; filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.62))}
+  .undo-btn.off{color:var(--bg-deep); cursor:default; opacity:.38;
+    filter:grayscale(.55) drop-shadow(0 3px 6px rgba(var(--shadow-rgb),.28))}
+  .undo-btn:not(.off):active{transform:translateY(2px) scale(.96);
+    filter:brightness(.96) drop-shadow(0 2px 5px rgba(var(--shadow-rgb),.34))}
+  .undo-btn.fresh{color:var(--gold-ink);
+    filter:drop-shadow(0 0 12px rgba(255,210,76,.92)) drop-shadow(0 4px 8px rgba(var(--shadow-rgb),.34))}
+  .undo-btn:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
 
   /* 判定鍵實圖貼圖（無方向箭嘴） */
   .flash-hud .key-foul{

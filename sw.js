@@ -4,7 +4,7 @@
    - 圖片、音效：cache-first（檔名不變、內容少變）
    - /api/*：唔攔，永遠直上網絡（題庫唯一真相源在雲端）
 */
-const CACHE = "beast-v38";
+const CACHE = "beast-v39";
 const SHELL = [
   "/", "/edit", "/credits",
   "/styles.css", "/app.ts",
@@ -15,7 +15,8 @@ const SHELL = [
   "/css/07-result.css", "/css/08-responsive.css",
   "/manifest.json",
   "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/favicon.ico",
-  "/art/ui/studio-bg.webp", "/art/ui/logo-marquee.webp", "/art/ui/trophy.webp",
+  "/art/ui/studio-bg.webp", "/art/ui/logo-beasttv.webp", "/art/ui/trophy-crown.webp",
+  "/art/ui/btn-orb-glass.webp", "/art/ui/logo-marquee.webp", "/art/ui/trophy.webp",
   "/art/ui/podium-1st.webp", "/art/ui/podium-2nd.webp", "/art/ui/podium-3rd.webp",
   "/art/ui/btn-gold.webp", "/art/ui/btn-red.webp", "/art/ui/btn-amber.webp",
   "/art/ui/btn-green.webp", "/art/ui/btn-glass.webp", "/art/ui/btn-blue-orb.webp",

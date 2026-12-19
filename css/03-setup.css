@@ -2,7 +2,7 @@
   #v-setup{display:none}
   #v-setup.active{display:flex; flex-direction:column; min-height:calc(100dvh - 44px)}
 
-  /* 頂欄：立體藍圓返回掣（實圖 btn-blue-orb.webp） + 雙步膠囊進度條 */
+  /* 頂欄：玻璃圓珠返回掣（btn-orb-glass.webp + SVG） + 雙步膠囊進度條 */
   .setup-top{display:grid; grid-template-columns:60px 1fr 60px; align-items:center; gap:12px;
     margin-inline:calc(50% - 50vw);
     padding:4px max(22px, env(safe-area-inset-right)) 4px max(22px, env(safe-area-inset-left))}
@@ -341,11 +341,15 @@
   .admin-state.busy{background:rgba(var(--white-rgb),.14); color:#E2EEFF}
   .admin-state.ok{background:rgba(52,199,89,.24); color:#9EF7B5; border:1px solid rgba(52,199,89,.45)}
   .admin-state.bad{background:rgba(239,68,68,.24); color:var(--red-soft); border:1px solid rgba(239,68,68,.45)}
-  .rules-close{width:36px; height:36px; min-height:0; padding:0; border-radius:50%;
-    border:1.5px solid rgba(var(--white-rgb),.32); background:rgba(var(--white-rgb),.12);
-    color:var(--white); font-size:17px; font-weight:800; display:grid; place-items:center; cursor:pointer}
-  .rules-close .icon{width:18px; height:18px}
-  .rules-close:active{background:rgba(var(--white-rgb),.24); transform:scale(.95)}
+  .rules-close{width:44px; height:44px; min-height:44px; padding:0; border:0; border-radius:50%;
+    background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat;
+    box-shadow:none; color:var(--bg-deep); font-size:17px; font-weight:800; display:grid; place-items:center; cursor:pointer;
+    filter:drop-shadow(0 4px 8px rgba(var(--shadow-rgb),.36));
+    transition:transform .12s var(--ease), filter .16s var(--ease)}
+  .rules-close .icon{width:19px; height:19px; stroke-width:2.7; filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.6))}
+  .rules-close:active{transform:translateY(2px) scale(.96);
+    filter:brightness(.96) drop-shadow(0 2px 5px rgba(var(--shadow-rgb),.32))}
+  .rules-close:focus-visible{outline:3px solid var(--gold); outline-offset:3px}
 
   /* 抽屜內登入／註冊閘 */
   .admin-gate{flex:1; min-height:0; display:grid; place-items:center; padding:16px 0; overflow-y:auto}

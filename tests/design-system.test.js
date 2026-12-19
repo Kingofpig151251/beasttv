@@ -10,7 +10,7 @@
  */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Parser } from "htmlparser2";
@@ -167,7 +167,7 @@ describe("design tokens", () => {
 describe("src/icons.ts 圖示系統", () => {
   const REQUIRED = [
     "pause", "play", "undo", "exit", "back", "close", "flag", "globe",
-    "home", "replay", "link", "reset", "check", "skip", "foul", "crown",
+    "home", "settings", "replay", "link", "reset", "check", "skip", "foul", "crown",
   ];
 
   test("提供全部指定圖示，ICON_NAMES 與 ICON_PATHS 一致", () => {
@@ -280,6 +280,81 @@ describe("index.html 主要按鍵圖示化", () => {
       assert.ok(attrs.includes('viewBox="0 0 24 24"'));
     }
     assert.ok(count >= 16, `index.html 只找到 ${count} 個圖示，低於預期`);
+  });
+});
+
+describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
+  const homeHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-home"'),
+    INDEX_HTML.indexOf('id="v-setup"'),
+  );
+  const resultHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-result"'),
+    INDEX_HTML.indexOf('id="exitSheet"'),
+  );
+
+  test("首頁主視覺使用 logo-beasttv.webp、alt=百獸台、自適應尺寸屬性", () => {
+    assert.match(
+      homeHtml,
+      /<img class="brand-marquee" src="\/art\/ui\/logo-beasttv\.webp" alt="百獸台" width="1024" height="584"/,
+    );
+    assert.ok(!homeHtml.includes("logo-marquee.webp"));
+    const css = read("css/02-home.css");
+    assert.match(css, /\.brand-marquee\{display:block; width:clamp\(280px, 44vw, 500px\); max-width:92vw;/);
+    assert.ok(css.includes("@media (max-width:640px)"));
+  });
+
+  test("結算頁頒獎台上方使用 trophy-crown.webp，保留語意 h1", () => {
+    assert.match(
+      resultHtml,
+      /<div class="res-head">\s*<img class="res-crown" src="\/art\/ui\/trophy-crown\.webp" alt="冠軍誕生" width="1024" height="585"/,
+    );
+    assert.ok(!resultHtml.includes("/art/ui/trophy.webp"));
+    assert.ok(resultHtml.includes("<h1>最終排名</h1>"));
+  });
+
+  test("btn-orb-glass.webp 用於首頁右上角與主要圓形圖示按鈕，並有 focus-visible", () => {
+    assert.match(INDEX_HTML, /class="landing-link orb-btn lang-toggle" id="btnLang"/);
+    assert.match(
+      INDEX_HTML,
+      /<a class="landing-link orb-btn" id="btnEditHome" href="\/edit" aria-label="設定" title="設定">/,
+    );
+    assert.match(INDEX_HTML, /data-icon="settings"/);
+    const home = read("css/02-home.css");
+    assert.ok(home.includes('url("/art/ui/btn-orb-glass.webp")'));
+    assert.ok(home.includes(".home-tools .landing-link:focus-visible"));
+    const play = read("css/05-play.css");
+    assert.ok(play.includes('url("/art/ui/btn-orb-glass.webp")'));
+    assert.ok(play.includes(".icon-btn:focus-visible"));
+    assert.ok(play.includes(".undo-btn:focus-visible"));
+    const setup = read("css/03-setup.css");
+    assert.ok(setup.includes('url("/art/ui/btn-orb-glass.webp")'));
+    assert.ok(setup.includes(".rules-close:focus-visible"));
+  });
+
+  test("trophy-crown 跟隨五幕 reveal data-rv-act 淡入／蓄勢／彈出，並支援 reduced-motion", () => {
+    const css = read("css/07-result.css");
+    for (const act of [1, 2, 3, 4, 5]) {
+      assert.ok(css.includes(`.rv-ritual[data-rv-act="${act}"] .res-crown`), `缺少第 ${act} 幕招牌樣式`);
+    }
+    assert.ok(css.includes("@keyframes rvCrownPop"));
+    assert.ok(css.includes("@keyframes rvCrownHush"));
+    assert.ok(css.includes("@keyframes rvCrownFloat"));
+    assert.ok(css.includes(".rv-ritual.rv-reduced .res-crown"));
+    assert.ok(css.includes(".rv-ritual .res-head, .rv-ritual .res-crown"));
+    assert.ok(css.includes("@media (min-width: 720px) and (min-height: 540px) and (max-height: 1060px)"));
+  });
+
+  test("sw.js SHELL 預快取三張新素材且實體檔案存在", () => {
+    const sw = read("sw.js");
+    for (const asset of [
+      "/art/ui/logo-beasttv.webp",
+      "/art/ui/trophy-crown.webp",
+      "/art/ui/btn-orb-glass.webp",
+    ]) {
+      assert.ok(sw.includes(`"${asset}"`), `sw.js SHELL 缺少 ${asset}`);
+      assert.ok(existsSync(resolve(ROOT, asset.slice(1))), `素材不存在：${asset}`);
+    }
   });
 });
 

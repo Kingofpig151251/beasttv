@@ -83,7 +83,8 @@
     .flash-hud{grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
     .flash-hud .key{width:100%; min-width:0; font-size:17px; gap:4px; height:62px; padding:0 8px 5px; border-radius:var(--r-tile)}
     .top-right{gap:8px}
-    .undo-btn{width:44px; min-width:44px; padding:0; font-size:12px; gap:0}
+    .undo-btn{width:44px; height:44px; min-width:44px; padding:0; font-size:12px; gap:0}
+    .undo-btn .icon{width:19px; height:19px}
     .flash-hud.bad-foul .key-foul::after,
     .flash-hud.bad-pass .key-pass::after{min-width:22px; padding:1px 5px; font-size:12px}
   }
@@ -100,9 +101,10 @@
     html[lang="en"] .landing-sub{font-size:clamp(13px, 3.4vh, 16px)}
     .landing-sub{margin-top:6px; font-size:14px; padding:4px 14px}
     .landing-go{margin-top:8px; height:56px; width:236px; max-width:100%; font-size:20px; padding:0 20px 4px}
-    .landing-link{min-width:132px; justify-content:center; margin-top:10px; min-height:40px; padding:0 20px; font-size:15px}
-    .home-tools{margin-top:12px; gap:8px}
-    .home-tools .landing-link{width:120px; min-width:120px; min-height:40px; font-size:15px; margin-top:0; padding:0}
+    .landing-link{min-width:48px; min-height:48px; margin-top:0; padding:0; font-size:11px}
+    .home-tools{margin-top:8px; gap:8px}
+    .home-tools .landing-link{width:48px; height:48px; min-width:48px; min-height:48px; font-size:11px; margin-top:0; padding:0}
+    .home-tools .landing-link .icon{width:19px; height:19px}
     .landing-foot{padding-bottom:0}
   }
   /* 手機橫向／矮視窗：設定頁壓縮 */
