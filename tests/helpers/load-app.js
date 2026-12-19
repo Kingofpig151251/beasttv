@@ -31,7 +31,7 @@ import { State, GameStateMachine, StateError } from "../../src/state.ts";
 import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "../../src/i18n.ts";
 import {
   loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm,
-  SFX_CORE, SFX_REST, isBgmWanted,
+  SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference,
 } from "../../src/sfx.ts";
 import {
   KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf,
@@ -44,6 +44,7 @@ import { diagPush, getDiag, getDiagLog } from "../../src/diag.ts";
 import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport } from "../../src/api.ts";
 import { createGame, drawQuestion, currentTeam } from "../../src/game.ts";
 import { icon, ICON_NAMES, ICON_PATHS, hasIcon } from "../../src/icons.ts";
+import { renderRing } from "../../src/ui/ring.ts";
 import { startReveal, REVEAL_TIMINGS } from "../../src/reveal.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -69,7 +70,7 @@ const IMPORT_BINDINGS = Object.freeze({
   "./src/format.ts": { esc, fmtScore, statLine },
   "./src/state.ts": { State, GameStateMachine, StateError },
   "./src/dom.ts": { $: null, $$: null }, // 佔位，實際由 SANDBOX_DEFS 產生
-  "./src/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted },
+  "./src/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference },
   "./src/i18n.ts": { getLang, setLang: setI18nLang, isEn, T, translateTree },
   "./src/keys.ts": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
   "./src/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport },
@@ -78,6 +79,7 @@ const IMPORT_BINDINGS = Object.freeze({
   "./src/api.ts": { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport },
   "./src/game.ts": { createGame, drawQuestion, currentTeam },
   "./src/icons.ts": { icon, ICON_NAMES, ICON_PATHS, hasIcon },
+  "./src/ui/ring.ts": { renderRing },
   "./src/reveal.ts": { startReveal, REVEAL_TIMINGS },
 });
 

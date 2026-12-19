@@ -41,6 +41,10 @@
   --green:#2EE06E; --green-mid:#1DB954; --green-press:#159A43; --green-lip:#0E6B2E;
   --red:#FF5C5C; --red-mid:#E63939; --red-press:#C82828; --red-lip:#8F1414;
   --amber:#FFC436; --amber-mid:#F29B13; --amber-lip:#A86200;
+  /* UI Kit countdown ring: blue (normal) / orange (<=15s glow) / red (<=5s urgent) */
+  --ring-blue:#3898FF; --ring-blue-rgb:56,152,255;
+  --ring-orange:#FF8A1E; --ring-orange-rgb:255,138,30;
+  --ring-red:#FF4545; --ring-red-rgb:255,69,69;
   --neutral-lip:rgba(5,12,34,.45);
   --on-accent:#FFFFFF;
   --toast-bg:rgba(9,19,52,.94);

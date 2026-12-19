@@ -931,7 +931,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(queryAll("#secChips button").length, 4);
     assert.equal(query("#secChips button").getAttribute("aria-pressed"), "false");
     assert.equal(queryAll("#nameList input").length, 4);
-    assert.equal(query("#btnEnter").textContent, "開始");
+    assert.equal(query("#btnEnter").textContent, "開始遊戲");
     assert.equal(query("#btnEditHome").getAttribute("href"), "/edit");
     assert.equal(query("#myBank").hidden, true);
     assert.equal(query(".key-foul").getAttribute("title"), "犯規 (←)");
@@ -971,7 +971,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     // 公開連結 /b/<slug> 直接抓該題庫，不查 /api/me
     assert.equal(fetchCalls.some((c) => c.url === "/api/me"), false);
     assert.ok(fetchCalls.some((c) => c.url.includes("/api/text?b=demo-bank")));
-    assert.equal(query("#btnEnter").textContent, "開始");
+    assert.equal(query("#btnEnter").textContent, "開始遊戲");
     clock.advance(1400); // brand-pending 的 timeout
     assert.equal(doc.documentElement.classList.contains("brand-pending"), false);
 
@@ -1024,7 +1024,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
       account: { user: { username: "bob" }, bank: { slug: "bob-bank" } },
       lines: DEFAULT_LINES,
     });
-    assert.equal(app2.query("#btnEnter").textContent, "開始");
+    assert.equal(app2.query("#btnEnter").textContent, "開始遊戲");
     assert.equal(app2.query("#myBank").hidden, false);
     assert.equal(app2.query("#btnEditHome").hidden, false);
   });
@@ -1037,7 +1037,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     });
     const { query, storage, bigtv, consoleLogs } = app;
     assert.equal(storage.getItem("beasttv.token"), null);
-    assert.equal(query("#btnEnter").textContent, "開始");
+    assert.equal(query("#btnEnter").textContent, "開始遊戲");
     assert.equal(query("#qHint").textContent, "題目尚未連線，正在重試…");
     assert.equal(query("#btnNext").textContent, "重試載入");
     assert.equal(query("#qCount").innerHTML, "");
@@ -1425,15 +1425,22 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(pText.style.whiteSpace, "normal");
     assert.ok(Number.parseFloat(pText.style.fontSize) > 0);
 
-    // 計時器：剩 10 秒會 tick，renderTimer 更新時鐘與 ring class
+    // 計時器：剩 10 秒會 tick；12s 開局已屬 <=15s 橘環，<=5s 轉紅環
     clock.advance(2100);
     assert.equal(G().tickAt, 10);
     assert.equal(query("#pClock").textContent, "10");
     assert.equal(query("#btnPause").classList.contains("warn"), true);
     assert.equal(query("#btnPause").classList.contains("dead"), false);
+    assert.equal(query("#btnPause").classList.contains("ring-orange"), true);
+    assert.equal(query("#btnPause").classList.contains("ring-red"), false);
+    assert.equal(query("#btnPause").getAttribute("data-ring-state"), "orange");
+    assert.match(query("#ringProg").style.strokeDashoffset, /^\d+\.\d$/);
     clock.advance(7000);
     assert.equal(query("#btnPause").classList.contains("dead"), true);
     assert.equal(query("#btnPause").classList.contains("warn"), false);
+    assert.equal(query("#btnPause").classList.contains("ring-red"), true);
+    assert.equal(query("#btnPause").classList.contains("ring-orange"), false);
+    assert.equal(query("#btnPause").getAttribute("data-ring-state"), "red");
 
     // resize / ResizeObserver 觸發 fitWord
     pText.style.fontSize = "";
@@ -1448,8 +1455,10 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
 
     // 開始判定：ArrowRight → act("ok")；連續按兩次（第二次被 locked 擋住）
     const scoreBefore = G().teams[0].score;
+    const okBtn = queryAll("[data-judge]").find((b) => b.dataset.judge === "ok");
     dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
+    assert.equal(okBtn.classList.contains("pressed"), true, "判定鍵按下時應加 pressed class");
     assert.equal(G().teams[0].ok, 1);
     assert.equal(G().teams[0].score, scoreBefore + 1);
     assert.equal(G().judged, 1);
@@ -1461,6 +1470,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     const firstCur = G().cur;
     clock.advance(190);
     assert.equal(G().locked, false);
+    assert.equal(okBtn.classList.contains("pressed"), false);
     assert.notEqual(G().cur, firstCur);
 
     // 判定掣：skip（扣分）與 foul
@@ -1904,6 +1914,53 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
   });
 });
 
+describe("app.ts UI 覆蓋：主頁音效開關與多人同樂膠囊（W137）", () => {
+  test("第 3 顆圓珠鍵切換音量／靜音 icon、aria-pressed、持久化與跨分頁同步", async () => {
+    const app = await createApp({ seed: { "beasttv.tv.sound": "0" } });
+    const { query, storage } = app;
+    assert.equal(query(".landing-sub").textContent, "多人同樂 ›");
+    const sound = query("#btnSound");
+    assert.equal(sound.getAttribute("aria-pressed"), "false");
+    assert.equal(sound.getAttribute("aria-label"), "開啟音效");
+    assert.equal(sound.getAttribute("title"), "開啟音效");
+    assert.ok(sound.innerHTML.includes('data-icon="mute"'));
+
+    // 開啟音效：寫入 "1"、切回音量 icon
+    sound.click();
+    assert.equal(storage.getItem("beasttv.tv.sound"), "1");
+    assert.equal(sound.getAttribute("aria-pressed"), "true");
+    assert.equal(sound.getAttribute("aria-label"), "關閉音效");
+    assert.equal(sound.getAttribute("title"), "關閉音效");
+    assert.ok(sound.innerHTML.includes('data-icon="volume"'));
+
+    // 關閉音效：寫入 "0"、切回靜音 icon
+    sound.click();
+    assert.equal(storage.getItem("beasttv.tv.sound"), "0");
+    assert.equal(sound.getAttribute("aria-pressed"), "false");
+    assert.equal(sound.getAttribute("aria-label"), "開啟音效");
+    assert.ok(sound.innerHTML.includes('data-icon="mute"'));
+
+    // 語言切換：按鈕提示與預設同名膠囊同步英文
+    query("#btnLang").click();
+    assert.equal(sound.getAttribute("aria-label"), "Turn sound on");
+    assert.equal(query(".landing-sub").textContent, "Play together ›");
+
+    // 其他分頁（例如 TV 設定頁）改動同一鍵：storage 事件即時同步
+    storage.setItem("beasttv.tv.sound", "1");
+    app.dispatchWindow("storage", { key: "beasttv.tv.sound" });
+    assert.equal(sound.getAttribute("aria-pressed"), "true");
+    assert.equal(sound.getAttribute("aria-label"), "Turn sound off");
+    assert.ok(sound.innerHTML.includes('data-icon="volume"'));
+    app.dispatchWindow("storage", { key: "beasttv.other" });
+    assert.equal(sound.getAttribute("aria-label"), "Turn sound off");
+
+    // 還原中文，避免影響後續測試的模組語言狀態
+    query("#btnLang").click();
+    assert.equal(sound.getAttribute("aria-label"), "關閉音效");
+    assert.equal(query(".landing-sub").textContent, "多人同樂 ›");
+  });
+});
+
 describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
   test("退出與暫停：backToSetup、Esc 暫停/繼續、askExit 面板與倒數暫停", async () => {
     const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2, sec: 30, roundsPer: 2 } });
@@ -2074,13 +2131,8 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     calls = fetchCalls.filter((c) => c.url === "/api/report");
     assert.equal(calls.length, 3);
     assert.equal(JSON.parse(storage.getItem("beasttv.reports")).length, 3);
-
-    // 回報掣 onclick
-    query("#btnReport").click();
-    await flushAsync(); await flushAsync();
-    calls = fetchCalls.filter((c) => c.url === "/api/report");
-    assert.equal(calls.length, 4);
-    assert.equal(JSON.parse(calls.at(-1).init.body).kind, "blank-question");
+    // 遊戲中「回報問題」按鈕已移除；API 仍可由程式的 reportProblem() 呼叫
+    assert.equal(app.run("typeof reportProblem"), "function");
   });
 
   test("計時器到期自動 endTurn，REDUCE 模式跳過揭榜動畫", async () => {
@@ -2156,6 +2208,58 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     assert.equal(root.classList.contains("rv-ritual"), false);
     assert.equal(query("#v-result .rv-summary"), null);
     assert.equal(query("#v-result .result-actions").classList.contains("on"), false);
+  });
+
+  test("倒數環 UI Kit 三段狀態：60s 藍 → <=15s 橘外圍光暈 → <=5s 紅，暫停保留色階", async () => {
+    const app = await createApp({
+      cfg: { ...DEFAULT_CFG, teams: 2, sec: 60, roundsPer: 1 },
+      lines: DEFAULT_LINES,
+    });
+    const { query, bigtv, clock } = app;
+    const ring = query("#btnPause");
+    const prog = query("#ringProg");
+    bigtv.startGame();
+    query("#btnReady").click();
+    clock.advance(4000);
+    assert.equal(bigtv.G.phase, "running");
+    assert.equal(ring.classList.contains("ring-blue"), true);
+    assert.equal(ring.classList.contains("warn"), false);
+    assert.equal(ring.classList.contains("dead"), false);
+    assert.equal(ring.getAttribute("data-ring-state"), "blue");
+    assert.equal(ring.getAttribute("data-ring-paused"), "false");
+    assert.equal(query("#pClock").textContent, "60");
+    assert.equal(prog.style.strokeDashoffset, "0.0");
+
+    clock.advance(45_000); // 剩 15 秒
+    assert.equal(ring.classList.contains("ring-blue"), false);
+    assert.equal(ring.classList.contains("ring-orange"), true);
+    assert.equal(ring.classList.contains("warn"), true);
+    assert.equal(ring.classList.contains("dead"), false);
+    assert.equal(ring.getAttribute("data-ring-state"), "orange");
+    assert.equal(query("#pClock").textContent, "15");
+    assert.equal(prog.style.strokeDashoffset, (2 * Math.PI * 16 * 0.75).toFixed(1));
+
+    clock.advance(10_000); // 剩 5 秒
+    assert.equal(ring.classList.contains("ring-orange"), false);
+    assert.equal(ring.classList.contains("ring-red"), true);
+    assert.equal(ring.classList.contains("dead"), true);
+    assert.equal(ring.classList.contains("warn"), false);
+    assert.equal(ring.getAttribute("data-ring-state"), "red");
+    assert.equal(query("#pClock").textContent, "5");
+
+    // 暫停：保留紅色資料狀態但加 paused，時鐘變播放圖示
+    query("#btnPause").click();
+    assert.equal(bigtv.G.paused, true);
+    assert.equal(ring.classList.contains("paused"), true);
+    assert.equal(ring.getAttribute("data-ring-paused"), "true");
+    assert.equal(ring.getAttribute("data-ring-state"), "red");
+    assert.ok(query("#pClock").innerHTML.includes("icon-play"));
+
+    query("#btnPause").click();
+    assert.equal(bigtv.G.paused, false);
+    assert.equal(ring.classList.contains("paused"), false);
+    assert.equal(ring.getAttribute("data-ring-paused"), "false");
+    assert.match(query("#pClock").textContent, /^\d+$/);
   });
 
   test("結果頁：ArrowRight／Enter／點擊快轉，重複鍵、其他鍵與按鈕點擊忽略", async () => {
@@ -2240,9 +2344,10 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     assert.equal(keyApp.query("#v-result .confetti-canvas"), null);
   });
 
-  test("結果頁三種離開路徑（再玩一局／調整隊伍／返回主頁）都會 destroy 清理", async () => {
+  test("結果頁兩種離開路徑（再玩一局／返回主頁）都會 destroy 清理，且不再有調整隊伍", async () => {
     const makeResult = async () => {
       const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+      assert.equal(app.doc.unique.has("#btnAdjustTeams"), false);
       app.bigtv.startGame();
       app.run("G.teams[0].score = 6; G.teams[0].ok = 6; G.teams[1].score = 1; G.teams[1].ok = 1; G.sm.force(State.INTERSTITIAL);");
       app.bigtv.endGame();
@@ -2263,16 +2368,6 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     assert.equal(again.query("#v-result .rv-curtain"), null);
     assert.equal(again.query("#rankList .rv-crown"), null);
     assert.equal(again.query("#v-result .result-actions").classList.contains("on"), false);
-
-    // 調整隊伍
-    const adjust = await makeResult();
-    adjust.query("#btnAdjustTeams").click();
-    assert.equal(adjust.doc.body.dataset.view, "setup");
-    assert.equal(adjust.query("#v-result").classList.contains("rv-ritual"), false);
-    assert.equal(adjust.query("#v-result .confetti-canvas"), null);
-    assert.equal(adjust.query("#v-result .rv-summary"), null);
-    assert.equal(adjust.query("#v-result .rv-curtain"), null);
-    assert.equal(adjust.query("#rankList .rv-crown"), null);
 
     // 返回主頁
     const home = await makeResult();

@@ -286,15 +286,16 @@ async function reportPage(page) {
   await startGame(page);
   await page.locator('[data-judge="ok"]').click();
   await page.waitForTimeout(300);
-  check("回報：按鍵存在", await page.locator("#btnReport").count() === 1);
+  check("回報：遊戲中按鍵已移除", await page.locator("#btnReport").count() === 0);
+  check("左上：只留一顆控制鍵", await page.locator("#v-play .top-left button").count() === 1);
   const count = await evaluate(page, "window.__bigtv.diag.length");
   check("回報：有診斷紀錄", count >= 1, count);
   const diagnostic = await evaluate(page, "window.__bigtv.diag[window.__bigtv.diag.length-1]");
   check("回報：紀錄有字級與尺寸", Boolean(diagnostic) && "fs" in diagnostic && "cw" in diagnostic, diagnostic);
-  await page.locator("#btnReport").click();
-  check("回報：按落去有回應", await poll(page, "document.getElementById('toast').classList.contains('on')", 4_000));
-  check("回報：有存本機備份", (await evaluate(page, "(localStorage.getItem('beasttv.reports')||'[]').length")) > 2);
-  check("回報：唔會寫題庫", await evaluate(page, "String(window.__bigtv.lines.length)") !== null);
+  await evaluate(page, "window.__bigtv.reportProblem('blank-question')");
+  check("回報 API：按落去有回應", await poll(page, "document.getElementById('toast').classList.contains('on')", 4_000));
+  check("回報 API：有存本機備份", (await evaluate(page, "(localStorage.getItem('beasttv.reports')||'[]').length")) > 2);
+  check("回報 API：唔會寫題庫", await evaluate(page, "String(window.__bigtv.lines.length)") !== null);
 }
 
 async function englishMode(page) {

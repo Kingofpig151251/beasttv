@@ -39,6 +39,58 @@ export const SFX_REST = Object.freeze([
   "countdown", "whistle", "settle", "champion", "drums", "snare", "foul", "heart",
 ] as const);
 
+/** 音效開關偏好：與 TV 版共用同一個本機鍵，兩邊切換即時同步 */
+export const SOUND_KEY = "beasttv.tv.sound";
+
+function soundStorage(): Storage | null {
+  try {
+    return typeof localStorage !== "undefined" ? localStorage : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+function readSoundPreference(): boolean {
+  try {
+    const s = soundStorage();
+    return !s || s.getItem(SOUND_KEY) !== "0";
+  } catch (_) {
+    return true;
+  }
+}
+
+let SOUND_ON = readSoundPreference();
+
+/** 現時是否開啟音效（預設開；本機鍵為 "0" 時關） */
+export function isSoundOn(): boolean {
+  return SOUND_ON;
+}
+
+/** 設定音效開關並寫入本機偏好；關閉時即刻停鼓聲與 BGM。 */
+export function setSoundOn(on: boolean): boolean {
+  SOUND_ON = !!on;
+  try {
+    soundStorage()?.setItem(SOUND_KEY, SOUND_ON ? "1" : "0");
+  } catch (_) {
+    /* 隱私模式／配額失敗：記憶體狀態仍有效 */
+  }
+  if (!SOUND_ON) {
+    stopDrumRoll();
+    stopBgm();
+  }
+  return SOUND_ON;
+}
+
+/** 重新讀取本機偏好（啟動或跨分頁 storage 事件時同步） */
+export function refreshSoundPreference(): boolean {
+  SOUND_ON = readSoundPreference();
+  if (!SOUND_ON) {
+    stopDrumRoll();
+    stopBgm();
+  }
+  return SOUND_ON;
+}
+
 /** 已解碼的音訊 buffer */
 const SFX: Record<string, AudioBuffer | undefined> = {};
 
@@ -113,6 +165,7 @@ export async function loadSfx(keys: readonly string[] | null | undefined): Promi
  * @returns {boolean} 是否真的播放了（buffer 未就緒時回 false）
  */
 export function sfx(name: string, vol = 0.85, rate = 1, delay = 0): boolean {
+  if (!SOUND_ON) return false;
   const c = audioCtx(), buf = SFX[name];
   if (!c || !buf) return false;
   const src = c.createBufferSource(), g = c.createGain();
@@ -125,6 +178,7 @@ export function sfx(name: string, vol = 0.85, rate = 1, delay = 0): boolean {
 }
 
 export function drumRoll(duration: number, from = 0.86, to = 1.3, vol = 0.5): void {
+  if (!SOUND_ON) return;
   const c = audioCtx(), buf = SFX.drums;
   if (!c || !buf) return;
   stopDrumRoll();
@@ -154,14 +208,14 @@ export function stopDrumRoll(): void {
  */
 export function bgm(name: string, vol = 0.42): void {
   stopBgm();
-  if (!SFX[name]) return;
+  if (!SOUND_ON || !SFX[name]) return;
   BGM_WANT = { name, vol };
   startBgm();
 }
 
 /** 開始（或續接）BGM。ended 時自動重新接上，確保無縫。 */
 export function startBgm(): void {
-  if (!BGM_WANT) return;
+  if (!SOUND_ON || !BGM_WANT) return;
   const c = audioCtx(), buf = SFX[BGM_WANT.name];
   if (!c || !buf) return;
   const src = c.createBufferSource(), g = c.createGain();
@@ -213,7 +267,7 @@ export function isBgmWanted(): boolean {
  * 接線後改由模組自己負責，避免私有狀態外洩。
  */
 export function resumeBgmIfNeeded(): void {
-  if (!BGM_WANT) return;
+  if (!SOUND_ON || !BGM_WANT) return;
   audioCtx();
   if (!BGM) startBgm();
 }
@@ -227,7 +281,8 @@ if (typeof document !== "undefined" && typeof document.addEventListener === "fun
 }
 
 export default {
-  SFX_SRC, SFX_CORE, SFX_REST,
+  SFX_SRC, SFX_CORE, SFX_REST, SOUND_KEY,
   audioCtx, loadSfx, sfx, drumRoll, stopDrumRoll, bgm, startBgm, stopBgm,
   isSfxLoading, hasSfx, isBgmPlaying, isBgmWanted, resumeBgmIfNeeded,
+  isSoundOn, setSoundOn, refreshSoundPreference,
 };

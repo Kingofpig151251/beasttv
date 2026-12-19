@@ -400,3 +400,52 @@ describe("BGM", () => {
     }
   });
 });
+
+describe("音效開關（SOUND_KEY）", () => {
+  test("關閉時寫入 beasttv.tv.sound=0、靜音 sfx 並停 BGM；refresh 讀回跨分頁偏好", async () => {
+    const desc = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+    const store = new Map();
+    const fakeLs = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+    };
+    Object.defineProperty(globalThis, "localStorage", { value: fakeLs, configurable: true, writable: true });
+    try {
+      globalThis.window = { AudioContext: makeFakeAudio().FakeCtx };
+      await mod.loadSfx(["tap", "champion"]);
+      assert.equal(mod.SOUND_KEY, "beasttv.tv.sound");
+      assert.equal(mod.isSoundOn(), true, "預設應開啟音效");
+
+      mod.setSoundOn(true);
+      assert.equal(store.get("beasttv.tv.sound"), "1");
+      assert.equal(mod.sfx("tap"), true);
+
+      mod.bgm("champion");
+      assert.equal(mod.isBgmPlaying(), true);
+      mod.drumRoll(2);
+      mod.setSoundOn(false);
+      assert.equal(mod.isSoundOn(), false);
+      assert.equal(store.get("beasttv.tv.sound"), "0");
+      assert.equal(mod.isBgmPlaying(), false, "關閉音效必須順手停 BGM");
+      assert.equal(mod.sfx("tap"), false, "關閉音效後 sfx 不出聲");
+      mod.bgm("champion");
+      assert.equal(mod.isBgmPlaying(), false, "關閉音效時 bgm 不啟動");
+      assert.doesNotThrow(() => mod.drumRoll(2));
+
+      // 其他分頁把偏好改回開啟 → refresh 重新讀取
+      store.set("beasttv.tv.sound", "1");
+      assert.equal(mod.refreshSoundPreference(), true);
+      assert.equal(mod.isSoundOn(), true);
+      assert.equal(mod.sfx("tap"), true);
+
+      // 其他分頁關閉 → refresh 即刻靜音
+      store.set("beasttv.tv.sound", "0");
+      assert.equal(mod.refreshSoundPreference(), false);
+      assert.equal(mod.isSoundOn(), false);
+    } finally {
+      mod.setSoundOn(true);
+      if (desc) Object.defineProperty(globalThis, "localStorage", desc);
+      else { try { delete globalThis.localStorage; } catch (_) { /* ignore */ } }
+    }
+  });
+});

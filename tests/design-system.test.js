@@ -167,7 +167,7 @@ describe("design tokens", () => {
 describe("src/icons.ts 圖示系統", () => {
   const REQUIRED = [
     "pause", "play", "undo", "exit", "back", "close", "flag", "globe",
-    "home", "settings", "replay", "link", "reset", "check", "skip", "foul", "crown",
+    "volume", "mute", "home", "settings", "replay", "link", "reset", "check", "skip", "foul", "crown",
   ];
 
   test("提供全部指定圖示，ICON_NAMES 與 ICON_PATHS 一致", () => {
@@ -212,8 +212,7 @@ describe("index.html 主要按鍵圖示化", () => {
     btnQuitFloat: ["close"],
     btnStepBack: ["back"],
     adminClose: ["close"],
-    btnReport: ["flag"],
-    btnBackHome: ["home"],
+    btnSound: ["volume"],
     adminCopyShare: ["link"],
     keysReset: ["reset"],
     "key-foul": ["foul"],
@@ -240,7 +239,7 @@ describe("index.html 主要按鍵圖示化", () => {
 
   test("圖示＋短字按鍵：圖示與精簡文字符合規格", () => {
     const cases = {
-      btnPlayAgain: { icons: ["replay"], text: "再玩" },
+      btnEnter: { icons: ["play"], text: "開始遊戲" },
       btnLang: { icons: ["globe"], text: "EN" },
     };
     for (const [id, expected] of Object.entries(cases)) {
@@ -248,12 +247,12 @@ describe("index.html 主要按鍵圖示化", () => {
       assert.ok(button, `index.html 找不到按鈕 #${id}`);
       assert.deepEqual(button.icons, expected.icons, `#${id} 圖示不符`);
       assert.equal(button.text, expected.text, `#${id} 精簡文字不符`);
-      if (id !== "btnPlayAgain") {
+      if (id !== "btnEnter") {
         assert.ok(button.attribs["aria-label"]?.trim(), `#${id} 缺少 aria-label`);
       }
     }
     assert.ok(BUTTONS.get("btnLang").attribs.title?.trim(), "#btnLang 缺少 title");
-    assert.doesNotMatch(BUTTONS.get("btnPlayAgain").text, /\p{Extended_Pictographic}/u);
+    assert.doesNotMatch(BUTTONS.get("btnEnter").text, /\p{Extended_Pictographic}/u);
   });
 
   test("判定鍵改為純圖示＋右上角 data-badge 角標，保留完整 aria-label／title 與快捷鍵提示", () => {
@@ -285,8 +284,13 @@ describe("index.html 主要按鍵圖示化", () => {
     assert.ok(!INDEX_HTML.includes('<span class="btn-label">正確</span>'));
   });
 
-  test("保留文字按鍵：btnEnter／btnNext／exitConfirm 不含圖示", () => {
-    const cases = { btnEnter: "開始", btnNext: "下一步", exitConfirm: "退出" };
+  test("保留文字按鍵：btnPlayAgain／btnBackHome／btnNext／exitConfirm 不含圖示", () => {
+    const cases = {
+      btnPlayAgain: "再玩一局",
+      btnBackHome: "返回主頁",
+      btnNext: "下一步",
+      exitConfirm: "退出",
+    };
     for (const [id, expectedText] of Object.entries(cases)) {
       const button = BUTTONS.get(id);
       assert.ok(button, `index.html 找不到按鈕 #${id}`);
@@ -513,6 +517,174 @@ describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
   });
 });
 
+describe("主頁與結算頁對齊綜藝棚藍圖（W137）", () => {
+  const homeHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-home"'),
+    INDEX_HTML.indexOf('id="v-setup"'),
+  );
+  const resultHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-result"'),
+    INDEX_HTML.indexOf('id="exitSheet"'),
+  );
+  const homeCss = read("css/02-home.css");
+  const resultCss = read("css/07-result.css");
+  const app = read("app.ts");
+  const sfx = read("src/sfx.ts");
+
+  test("首頁：金色「開始遊戲 ▶」主按鈕（btn-gold、上光、下唇陰影、呼吸動畫）", () => {
+    const button = BUTTONS.get("btnEnter");
+    assert.equal(button.text, "開始遊戲");
+    assert.deepEqual(button.icons, ["play"]);
+    assert.match(
+      homeHtml,
+      /<button class="btn-primary landing-go has-icon" id="btnEnter"><span class="btn-label">開始遊戲<\/span><svg[^>]*data-icon="play"/,
+    );
+    assert.ok(homeCss.includes("box-shadow:inset 0 3px 0 rgba(var(--white-rgb),.5), 0 7px 0 var(--gold-deep),"));
+    assert.ok(homeCss.includes(".landing-go::before"));
+    assert.ok(homeCss.includes("@keyframes landingBreathe"));
+    assert.ok(homeCss.includes("landingBreathe 2.8s ease-in-out 1s infinite"));
+    assert.ok(read("css/04-buttons.css").includes('url("/art/ui/btn-gold.webp")'));
+    assert.ok(app.includes('setButtonLabel(b, empty ? T("先設定題目") : T("開始遊戲"))'));
+    assert.ok(app.includes('b.querySelector(".icon"); if(play) play.toggleAttribute("hidden", empty)'));
+  });
+
+  test("首頁：右上角第 3 顆音效圓珠鍵（orb-btn、音量／靜音 icon、同步持久狀態）", () => {
+    assert.match(
+      homeHtml,
+      /<button type="button" class="landing-link orb-btn sound-toggle" id="btnSound" aria-label="關閉音效" title="關閉音效" aria-pressed="true">\s*<svg[^>]*data-icon="volume"/,
+    );
+    assert.match(homeHtml, /id="btnSound"[\s\S]*?id="btnLang"[\s\S]*?id="btnEditHome"/);
+    const soundBlock = homeHtml.slice(homeHtml.indexOf('id="btnSound"'), homeHtml.indexOf('id="btnLang"'));
+    assert.ok(!soundBlock.includes("btn-label"), "音效鍵應為純圖示");
+    assert.ok(homeCss.includes(".home-tools .landing-link.sound-toggle{gap:0}"));
+    assert.ok(homeCss.includes(".home-tools .landing-link.sound-toggle .icon{width:24px; height:24px}"));
+    assert.ok(app.includes('icon(on ? "volume" : "mute")'));
+    assert.ok(app.includes("refreshSoundPreference()"));
+    assert.ok(app.includes('e.key !== "beasttv.tv.sound"'));
+    assert.ok(sfx.includes('export const SOUND_KEY = "beasttv.tv.sound"'));
+    assert.ok(sfx.includes("if (!SOUND_ON) return false;"));
+    assert.ok(sfx.includes("if (!SOUND_ON || !BGM_WANT) return;"));
+    assert.ok(sfx.includes("export function setSoundOn(on: boolean): boolean"));
+  });
+
+  test("首頁：底部「多人同樂 ›」玻璃小膠囊", () => {
+    assert.match(homeHtml, /<p class="landing-sub tagline">多人同樂 ›<\/p>/);
+    assert.ok(homeCss.includes(".landing-sub{display:inline-flex;"));
+    assert.ok(homeCss.includes("backdrop-filter:blur(10px)"));
+    assert.ok(!homeCss.includes(".landing-sub{display:none}"));
+    assert.ok(app.includes('p.textContent = s || T("多人同樂 ›")'));
+    assert.ok(app.includes('p.classList.toggle("tagline", !s)'));
+  });
+
+  test("結算頁：移除調整隊伍，只留金色「再玩一局」與玻璃藍「返回主頁」", () => {
+    assert.ok(!INDEX_HTML.includes("btnAdjustTeams"));
+    assert.ok(!app.includes("btnAdjustTeams"));
+    assert.ok(!read("src/dom.ts").includes("BTN_ADJUST_TEAMS"));
+    const actions = [...resultHtml.matchAll(/<button[^>]*id="([^"]+)"[^>]*>([^<]*)<\/button>/g)]
+      .map((m) => [m[1], m[2]]);
+    assert.deepEqual(actions, [["btnPlayAgain", "再玩一局"], ["btnBackHome", "返回主頁"]]);
+    assert.ok(!resultHtml.includes("has-icon"), "結果頁主按鈕應為乾淨文字按鈕");
+    assert.ok(!resultHtml.includes('data-icon="home"'));
+    assert.ok(resultCss.includes(".result-actions .btn-big{flex:0 1 250px; min-width:190px; height:72px;"));
+    assert.ok(resultCss.includes("font-size:23px; font-weight:900; letter-spacing:.05em}"));
+    assert.ok(!read("css/04-buttons.css").includes("#btnBackHome{flex:0 0 68px"));
+    assert.ok(!read("css/08-responsive.css").includes("#btnBackHome{flex:0 0 54px"));
+    assert.ok(read("css/07-result.css").includes('.result-actions .btn-glass{'));
+  });
+
+  test("結算頁：2–1–3 金銀銅圓柱頒獎台、動物站台慶祝、緞帶分數牌與第 4 名後台下小列表", () => {
+    for (const file of ["podium-1st.webp", "podium-2nd.webp", "podium-3rd.webp"]) {
+      assert.ok(resultCss.includes(`url("/art/ui/${file}") center bottom / contain no-repeat`), `缺少 ${file}`);
+      assert.ok(existsSync(resolve(ROOT, "art/ui", file)), `素材不存在：${file}`);
+    }
+    assert.match(resultCss, /\.rank\.podium\{display:grid; grid-template-columns:1fr 1\.15fr 1fr;/);
+    assert.ok(resultCss.includes('.rank.podium .rk[data-pos="2"]{grid-column:1; grid-row:1}'));
+    assert.ok(resultCss.includes('.rank.podium .rk[data-pos="1"]{grid-column:2; grid-row:1}'));
+    assert.ok(resultCss.includes('.rank.podium .rk[data-pos="3"]{grid-column:3; grid-row:1}'));
+    assert.ok(resultCss.includes(".rank.podium .rk[data-pos=\"1\"] .rk-mascot,"));
+    assert.ok(resultCss.includes('.rank.podium .rk[data-pos="4"],'));
+    assert.ok(resultCss.includes("grid-column:1 / -1; width:100%; padding:8px 16px;"));
+    assert.ok(app.includes('<div class="rk-mascot" aria-hidden="true">${idx < 3 ? spriteImg(t.id, idx === 0 ? "correct" : "idle") : ""}</div>'));
+    assert.ok(app.includes('RES = startReveal($("#v-result"), ranked, {'));
+  });
+});
+
+describe("遊戲主舞台對齊 03-play 藍圖", () => {
+  const playHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-play"'),
+    INDEX_HTML.indexOf('id="v-result"'),
+  );
+  const playCss = read("css/05-play.css");
+  const ringCss = read("src/ui/ring.ts");
+
+  test("移除回報問題按鈕，左上只留一顆藍底圓形返回控制", () => {
+    assert.ok(!INDEX_HTML.includes('id="btnReport"'), "#btnReport 應已移除");
+    assert.ok(!playHtml.includes('data-icon="flag"'), "遊戲畫面不應再嵌入 flag 圖示");
+    assert.ok(!read("app.ts").includes("btnReport"), "app.ts 不應再查詢或綁定 #btnReport");
+    assert.ok(!read("src/dom.ts").includes('BTN_REPORT'), "dom.ts 不應再宣告已移除的按鈕");
+    const topLeft = playHtml.match(/<div class="top-left">([\s\S]*?)<\/div>/)?.[1] ?? "";
+    assert.equal((topLeft.match(/<button\b/g) ?? []).length, 1, "top-left 只可有一顆控制鍵");
+    assert.match(topLeft, /id="btnExit"/);
+    assert.ok(playCss.includes('url("/art/ui/btn-blue-orb.webp") center / contain no-repeat'));
+    assert.ok(playCss.includes("#btnExit,\n  #btnQuitFloat{background:url(\"/art/ui/btn-blue-orb.webp\")"));
+    assert.ok(playCss.includes(".icon-btn .icon{display:none}"));
+    assert.ok(!playCss.includes(".icon-btn.report"));
+  });
+
+  test("共用倒數環放大並具備 60s 藍、<=15s 橘、<=5s 紅（脈動＋微震動）三段樣式", () => {
+    assert.ok(ringCss.includes("export function renderRing"));
+    assert.ok(ringCss.includes("export function ringState"));
+    assert.ok(ringCss.includes("RING_WARN_SECONDS = 15"));
+    assert.ok(ringCss.includes("RING_URGENT_SECONDS = 5"));
+    assert.match(playCss, /\.ring\{--ring-color:var\(--ring-blue\); --ring-rgb:var\(--ring-blue-rgb\);/);
+    assert.ok(playCss.includes("width:clamp(112px, 15vh, 140px); height:clamp(112px, 15vh, 140px);"));
+    assert.ok(playCss.includes('.ring[data-ring-state="orange"]'));
+    assert.ok(playCss.includes('.ring[data-ring-state="red"]'));
+    assert.ok(playCss.includes(".ring::before{content:\"\"; position:absolute; inset:-13%;"));
+    assert.ok(playCss.includes("background:radial-gradient(circle, rgba(var(--ring-orange-rgb),.62) 0%"));
+    assert.ok(playCss.includes("background:radial-gradient(circle, rgba(var(--ring-red-rgb),.68) 0%"));
+    assert.ok(playCss.includes("@keyframes ringUrgent"));
+    assert.ok(playCss.includes("translate3d(1.4px,0,0)"), "紅環應包含微震動位移");
+    assert.ok(playCss.includes("@keyframes ringHalo"));
+    assert.ok(playCss.includes(".ring.ring-red:not(.paused)"));
+    const tokens = read("css/tokens.css");
+    assert.ok(tokens.includes("--ring-blue:") && tokens.includes("--ring-orange:") && tokens.includes("--ring-red:"));
+  });
+
+  test("題目卡白底金框、四角微星裝飾與右下角探出吉祥物", () => {
+    for (const corner of ["tl", "tr", "bl", "br"]) {
+      assert.ok(playHtml.includes(`class="stage-star stage-star-${corner}"`), `缺少 ${corner} 角微星`);
+    }
+    assert.ok(playCss.includes("background:linear-gradient(180deg, var(--white) 0%, #FFFBF0 100%)"));
+    assert.ok(playCss.includes("border:5px solid var(--gold)"));
+    assert.ok(playCss.includes("inset 0 0 0 4px var(--white)"));
+    assert.ok(playCss.includes("inset 0 0 0 7px rgba(var(--gold-rgb),.55)"));
+    assert.ok(playCss.includes(".stage-star{position:absolute;"));
+    assert.ok(playCss.includes(".stage-star-tl{top:10px; left:14px;"));
+    assert.ok(playCss.includes(".stage-star-tr{top:8px; right:14px;"));
+    assert.ok(playCss.includes(".stage-star-bl{bottom:8px; left:15px;"));
+    assert.ok(playCss.includes(".stage-star-br{bottom:10px; right:16px;"));
+    assert.ok(playCss.includes(".stage-mascot{position:absolute; right:clamp(-34px, -2.4vw, -14px); bottom:clamp(-36px, -3.4vh, -20px);"));
+    assert.ok(playCss.includes("width:clamp(112px, 22vh, 208px); height:clamp(112px, 22vh, 208px);"));
+    assert.ok(playCss.includes("z-index:4"), "吉祥物應疊在題卡上探出");
+  });
+
+  test("三顆糖果判定鍵具半透明玻璃底座與明顯 Pressed 下沉回饋，保留角標", () => {
+    assert.ok(playCss.includes(".flash-hud .key::before{content:\"\"; position:absolute; z-index:-1;"));
+    assert.ok(playCss.includes("background:linear-gradient(180deg, rgba(var(--white-rgb),.30) 0%"));
+    assert.ok(playCss.includes("backdrop-filter:blur(8px)"));
+    assert.ok(playCss.includes(".flash-hud .key:active,\n  .flash-hud .key.pressed{transform:translateY(7px) scale(.955);"));
+    assert.ok(playCss.includes("filter:brightness(.90) saturate(1.06)"));
+    assert.ok(playCss.includes(".flash-hud .key.pressed::before"));
+    assert.ok(playCss.includes(".flash-hud .key::after{content:attr(data-badge); position:absolute; top:9px; right:12px;"));
+    assert.ok(playCss.includes(".flash-hud:not(.bad-foul) .key-foul::after"));
+    assert.ok(playCss.includes('.flash-hud .key[data-badge=""]::after'));
+    assert.ok(read("app.ts").includes('judgeBtn.classList.add("pressed")'));
+    assert.ok(read("app.ts").includes('from "./src/ui/ring.ts"'));
+    assert.ok(read("app.ts").includes("renderRing(ring, {"));
+  });
+});
+
 describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
   test("i18n 保留／補齊圖示按鍵會用到的翻譯", () => {
     const expected = {
@@ -520,6 +692,9 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
       再玩一局: "Play again",
       下一步: "Next",
       切換語言: "Switch language",
+      關閉音效: "Turn sound off",
+      開啟音效: "Turn sound on",
+      "多人同樂 ›": "Play together ›",
       返回主頁: "Back to home",
       關閉: "Close",
       還原預設: "Reset to default",
@@ -549,6 +724,8 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
     assert.ok(!app.includes('setButtonLabel(b, skipText)'), "跳過鍵不應再把次數寫成中央文字");
     assert.ok(app.includes("function syncTeamPresets"), "隊伍數 preset 應同步 aria-pressed 與雙語文字");
     assert.ok(app.includes('$$(".team-preset").forEach'), "隊伍數 preset 應綁定點擊事件");
+    assert.ok(app.includes('b.innerHTML = icon(on ? "volume" : "mute")'), "音效鍵應以 icon() 切換音量／靜音");
+    assert.ok(app.includes("function paintSoundButton"), "音效鍵狀態由 paintSoundButton 同步");
     assert.ok(!app.includes("▶"));
     assert.ok(!app.includes("↺"));
     assert.ok(!app.includes('textContent = "English"'));

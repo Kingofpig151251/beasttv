@@ -12,13 +12,14 @@ import {
 } from "./src/game.ts";
 import { $ as queryElement, $$ as queryElements } from "./src/dom.ts";
 import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./src/i18n.ts";
-import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted } from "./src/sfx.ts";
+import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted, isSoundOn, setSoundOn, refreshSoundPreference } from "./src/sfx.ts";
 import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf, type KeyAction, type KeyBindings } from "./src/keys.ts";
 import { readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.ts";
 import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
 import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./src/api.ts";
 import { icon } from "./src/icons.ts";
+import { renderRing } from "./src/ui/ring.ts";
 import { startReveal, REVEAL_TIMINGS, type RevealController } from "./src/reveal.ts";
 
 type AppElement = HTMLElement & {
@@ -69,12 +70,22 @@ function setButtonLabel(el: Element | null, text: string): void {
 function paintLangButton(): void {
   setButtonLabel($("#btnLang"), isEn() ? "中" : "EN");
 }
+function paintSoundButton(): void {
+  const b = $("#btnSound"); if(!b) return;
+  const on = isSoundOn();
+  const label = T(on ? "關閉音效" : "開啟音效");
+  b.setAttribute("aria-pressed", String(on));
+  b.setAttribute("aria-label", label);
+  b.setAttribute("title", label);
+  b.innerHTML = icon(on ? "volume" : "mute");
+}
 
 /* 語言狀態與字典由 ./src/i18n.ts 提供；此處只保留切語言時的畫面編排。 */
 function setLang(next: Language): void {
   const cur = setI18nLang(next);              // 更新模組內的語言狀態並持久化
   document.documentElement.lang = cur === "en" ? "en" : "zh-Hant-HK";
   paintLangButton();
+  paintSoundButton();
   applyBrand(BRAND_RAW.t, BRAND_RAW.s, false);   // 品牌名按語言重譯
   translateTree(document.body);
   applyKeys();                                // 鍵位提示同樣係即時組字
@@ -93,6 +104,23 @@ if(btnLang) btnLang.addEventListener("click", ()=>{
   const b = $("#btnLang");
   b.__tapAt = 0;                                  // 語言鍵唔受 260ms 防連按影響
   setLang(getLang() === "en" ? "zh" : "en");
+});
+const btnSound = document.getElementById("btnSound");
+if(btnSound) btnSound.addEventListener("click", ()=>{
+  const b = $("#btnSound");
+  b.__tapAt = 0;
+  const next = !isSoundOn();
+  setSoundOn(next);
+  paintSoundButton();
+  if(next){
+    sfx("tap", 0.6);
+    if(document.body.dataset.view === "result" && !isBgmWanted()) bgm("champion", 0.42);
+  }
+});
+window.addEventListener("storage", (e: StorageEvent)=>{
+  if(e.key !== "beasttv.tv.sound") return;
+  refreshSoundPreference();
+  paintSoundButton();
 });
 
 
@@ -267,7 +295,8 @@ function applyBrand(title: unknown, sub: unknown, save: boolean): void {
   const t = rawT || T(BRAND_DEF.title);
   const s = rawS || (BRAND_DEF.sub ? T(BRAND_DEF.sub) : "");
   h.textContent = t;
-  p.textContent = s;
+  p.textContent = s || T("多人同樂 ›");
+  p.classList.toggle("tagline", !s);
   /* 拉丁字比中文窄：英文用較寬的長度門檻，避免「Beast TV」被降兩級字階 */
   const n = t.length;
   let lengthClass = "";
@@ -415,8 +444,9 @@ function renderHome(){
 function paintEnter(){
   const b = $("#btnEnter"); if(!b) return;
   const empty = REMOTE.ok && lines.length === 0 && !!ME;   // 只有自己帳號嘅空白題庫才帶去設定
-  b.textContent = empty ? T("先設定題目") : T("開始");
+  setButtonLabel(b, empty ? T("先設定題目") : T("開始遊戲"));
   b.dataset.mode = empty ? "setup-bank" : "";
+  const play = b.querySelector(".icon"); if(play) play.toggleAttribute("hidden", empty);
   const set = $("#btnEditHome"); if(set) set.hidden = empty;   // 空白題庫時，主鍵已經帶去設定，唔好兩個鍵指同一件事
 }
 $("#btnEnter").addEventListener("click", (e)=>{
@@ -1104,18 +1134,19 @@ function startTimer(){
   game.timerId = id;
 }
 
-const RING_LEN = 2 * Math.PI * 16;   // r=16（與邊框之間留出空隙）
 function renderTimer(){
   const G = currentGame();
   const el=$("#pClock"), ring=$("#btnPause"), prog=$("#ringProg");
   if(!ring) return;
   if(G.paused) el.innerHTML = icon("play");
   else el.textContent = String(Math.ceil(G.remaining));
-  const pct = Math.max(0, Math.min(1, G.remaining / G.sec));
-  prog.style.strokeDashoffset = (RING_LEN * (1 - pct)).toFixed(1);
-  ring.classList.toggle("warn", G.remaining <= 10 && G.remaining > 3);
-  ring.classList.toggle("dead", G.remaining <= 3);
-  ring.classList.toggle("paused", !!G.paused);
+  renderRing(ring, {
+    remaining: G.remaining,
+    total: G.sec,
+    paused: !!G.paused,
+    progressEl: prog,
+    clockEl: null,                    // 文字／暫停圖示由上面既有流程處理
+  });
 }
 
 // 題目字自動撐滿字卡：優先單行（避免詞語被切開），字體過小時才容許斷行
@@ -1295,6 +1326,11 @@ function undoJudge(){
 function judge(kind: string): void {
   const game = currentGame();
   if(kind === "skip" && (!game.allowSkip || (game.skipCap !== 0 && game.skipLeft <= 0))) return;
+  const judgeBtn = $(`[data-judge="${kind}"]`);
+  if(judgeBtn){
+    judgeBtn.classList.add("pressed");
+    setTimeout(()=>judgeBtn.classList.remove("pressed"), 150);
+  }
   const t = curTeam();
   /* 快照：俾「↑ 撤回」原樣還原（隊分、次數、剩餘跳過、該題） */
   const token = (game.qToken || 0) + 1;
@@ -1439,7 +1475,6 @@ function settleAdjust(kind: "ok" | "skip" | "foul", d: number): void {
 }
 
 $("#btnUndo").onclick = ()=>{ if(!undoJudge()) toast(T("沒有可撤回的判定"), 1200); };
-$("#btnReport").onclick = ()=> reportProblem("blank-question");
 
 $("#teStats").addEventListener("click", e=>{
   const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-d]");
@@ -1889,18 +1924,6 @@ if(playAgainBtn){
     launchGame();
   };
 }
-const adjustTeamsBtn = $("#btnAdjustTeams");
-if(adjustTeamsBtn){
-  adjustTeamsBtn.onclick = ()=>{
-    clearReveal();
-    stopBgm();
-    wakeOff();
-    if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }
-    renderSetup();
-    goStep(0, -1);
-    showView("v-setup");
-  };
-}
 $("#btnBackHome").onclick = ()=>{
   stopBgm(); clearReveal(); wakeOff();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }   // 清乾淨舊局，唔留 phase:'done' 殘留
@@ -2134,7 +2157,9 @@ async function boot(){
 
 document.body.dataset.view = "home";
 document.documentElement.lang = isEn() ? "en" : "zh-Hant-HK";
+refreshSoundPreference();                          // 與 TV 版共用本機音效偏好
 paintLangButton();
+paintSoundButton();
 renderHome();
 async function initializeApp(): Promise<void> {
   try {

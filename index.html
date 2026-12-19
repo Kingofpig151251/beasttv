@@ -26,6 +26,9 @@
   <section class="view active" id="v-home">
     <div class="landing">
       <div class="home-tools">
+        <button type="button" class="landing-link orb-btn sound-toggle" id="btnSound" aria-label="關閉音效" title="關閉音效" aria-pressed="true">
+          <svg class="icon icon-volume" data-icon="volume" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.2h3.6L12 5.4v13.2L7.6 14.8H4z"/><path d="M15.2 9.4a3.8 3.8 0 0 1 0 5.2"/><path d="M18 6.7a7.8 7.8 0 0 1 0 10.6"/></svg>
+        </button>
         <button type="button" class="landing-link orb-btn lang-toggle" id="btnLang" aria-label="切換語言" title="切換語言">
           <svg class="icon icon-globe" data-icon="globe" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a13.5 13.5 0 0 1 0 18 13.5 13.5 0 0 1 0-18z"/></svg>
           <span class="btn-label">EN</span>
@@ -43,8 +46,8 @@
           <span class="beast" style="--d:3.7s;--i:.24s"><span class="sway"><img src="/art/team/penguin-idle.webp" alt=""></span></span>
           <span class="beast" style="--d:4.1s;--i:.36s"><span class="sway"><img src="/art/team/chick-idle.webp" alt=""></span></span>
         </div>
-        <button class="btn-primary landing-go" id="btnEnter">開始</button>
-        <p class="landing-sub"></p>
+        <button class="btn-primary landing-go has-icon" id="btnEnter"><span class="btn-label">開始遊戲</span><svg class="icon icon-play" data-icon="play" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8.5 5.2 18.8 12 8.5 18.8z"/></svg></button>
+        <p class="landing-sub tagline">多人同樂 ›</p>
       </div>
       <div class="landing-foot">
         <span class="landing-credit">© 2026 <a class="credit-link" id="linkAuthor" href="https://king.kingleung.synology.me/" target="_blank" rel="noopener">Leung Tung Lam</a> ·
@@ -123,9 +126,6 @@
           <svg class="icon icon-close i-close" data-icon="close" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6.4 6.4 17.6 17.6"/><path d="M17.6 6.4 6.4 17.6"/></svg>
           <svg class="icon icon-back i-back" data-icon="back" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5 7.5 12l7 7"/></svg>
         </button>
-        <button class="icon-btn report" id="btnReport" aria-label="回報問題" title="回報問題（空白題目等）">
-          <svg class="icon icon-flag" data-icon="flag" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5.5 21V4"/><path d="M5.5 5h12l-2.4 4.2L17.5 13h-12"/></svg>
-        </button>
       </div>
       <div class="top-center">
         <img class="play-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
@@ -148,6 +148,10 @@
     </div>
 
     <main class="card question" id="stage">
+      <i class="stage-star stage-star-tl" aria-hidden="true"></i>
+      <i class="stage-star stage-star-tr" aria-hidden="true"></i>
+      <i class="stage-star stage-star-bl" aria-hidden="true"></i>
+      <i class="stage-star stage-star-br" aria-hidden="true"></i>
       <div class="card-word" id="pText"></div>
       <div class="stage-mascot" id="stageMascot" aria-hidden="true"></div>
     </main>
@@ -192,9 +196,8 @@
     </div>
     <div class="rank" id="rankList"></div>
     <div class="result-actions">
-      <button class="btn-primary btn-big has-icon" id="btnPlayAgain"><svg class="icon icon-replay" data-icon="replay" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></svg><span class="btn-label">再玩</span></button>
-      <button class="btn-big btn-glass" id="btnAdjustTeams">調整隊伍</button>
-      <button class="btn-big btn-glass" id="btnBackHome" aria-label="返回主頁" title="返回主頁"><svg class="icon icon-home" data-icon="home" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 11.5 12 4l8.5 7.5"/><path d="M5.8 10.2V20h12.4v-9.8"/><path d="M9.8 20v-5.2h4.4V20"/></svg></button>
+      <button class="btn-primary btn-big" id="btnPlayAgain" aria-label="再玩一局" title="再玩一局">再玩一局</button>
+      <button class="btn-big btn-glass" id="btnBackHome" aria-label="返回主頁" title="返回主頁">返回主頁</button>
     </div>
   </section>
 

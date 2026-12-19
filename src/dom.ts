@@ -46,6 +46,7 @@ export const ID = Object.freeze({
   BTN_ENTER: "btnEnter",
   BTN_EDIT_HOME: "btnEditHome",
   BTN_LANG: "btnLang",
+  BTN_SOUND: "btnSound",
   MY_BANK: "myBank",
 
   // 倒數
@@ -93,11 +94,9 @@ export const ID = Object.freeze({
   TE_MARK: "teMark",
   TE_SCORE: "teScore",
   TE_STATS: "teStats",
-  BTN_REPORT: "btnReport",
 
   // 最終排名
   RANK_LIST: "rankList",
-  BTN_ADJUST_TEAMS: "btnAdjustTeams",
 
   // 動物選擇視窗
   ANIMAL_SHEET: "animalSheet",

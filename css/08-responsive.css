@@ -68,7 +68,7 @@
     #v-result .result-actions{gap:8px}
     #v-result .result-actions .btn-big{height:56px; min-height:52px; padding:0 16px 4px; font-size:17px}
     .res-head{margin-bottom:4px}
-    .stage-mascot{width:64px; height:64px; right:6px; bottom:-8px}
+    .stage-mascot{width:84px; height:84px; right:-6px; bottom:-12px}
   }
 
   /* 英文排版 */
@@ -83,11 +83,11 @@
     .turn-chip{height:44px; padding:0 14px 0 8px}
     .turn-mark{font-size:24px}
     .turn-name{font-size:15px}
-    .ring{width:64px; height:64px}
-    .clock{font-size:20px}
+    .ring{width:88px; height:88px}
+    .clock{font-size:28px}
     .flash-hud{grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
-    .flash-hud .key{width:100%; min-width:0; height:62px; padding:0 0 4px; border-radius:var(--r-tile)}
-    .flash-hud .key .icon{width:46px; height:46px}
+    .flash-hud .key{width:100%; min-width:0; height:78px; padding:0 0 6px; border-radius:var(--r-tile)}
+    .flash-hud .key .icon{width:48px; height:48px}
     .flash-hud .key::after{top:5px; right:6px; min-width:21px; height:17px; padding:0 5px; font-size:11px}
     .top-right{gap:8px}
     .undo-btn{width:44px; height:44px; min-width:44px; padding:0; font-size:12px; gap:0}
@@ -122,6 +122,28 @@
     .setup-foot{padding:4px 0 4px; gap:6px}
     .setup-foot .btn-primary{height:58px; min-width:228px; padding:0 28px 4px; font-size:20px}
   }
+  /* 手機直屏：不適配直屏版面，改以純 CSS 全屏遮罩提示橫放（橫屏／桌機不受影響） */
+  @media (orientation: portrait) and (max-width: 900px){
+    body::before{
+      content:"↻\A 請將手機橫放遊玩\A Please rotate your device";
+      white-space:pre-line;
+      position:fixed; inset:0; z-index:9999;
+      display:flex; align-items:center; justify-content:center;
+      padding:24px; padding-top:calc(24px + env(safe-area-inset-top)); padding-bottom:calc(24px + env(safe-area-inset-bottom));
+      text-align:center;
+      font-family:var(--font-display);
+      font-size:clamp(18px, 5.2vw, 26px); font-weight:900; line-height:1.8; letter-spacing:.02em;
+      color:var(--cream-ink);
+      background:
+        radial-gradient(circle at 50% 38%, var(--spot), transparent 62%),
+        linear-gradient(160deg, var(--bg-mid) 0%, var(--bg) 46%, var(--bg-deep) 100%);
+    }
+    body::after{
+      content:""; position:fixed; inset:14px; z-index:10000; pointer-events:none;
+      border:2px dashed rgba(var(--gold-rgb), .5); border-radius:28px;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce){
     *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important;
       transition-duration:.001ms !important}
@@ -163,11 +185,8 @@
     .step-pill-num{width:24px; height:24px; font-size:13px}
   }
   @media (max-width:520px){
-    .result-actions{gap:8px; margin-top:14px}
+    .result-actions{gap:10px; margin-top:14px}
     .result-actions .btn-big{flex:1 1 42%; min-width:0; height:54px; padding:0 12px 4px; font-size:16px; border-radius:var(--r-tile)}
-    .result-actions .btn-primary{flex:1 1 100%}
-    #btnBackHome{flex:0 0 54px; width:54px; min-width:54px; padding:0}
-    #btnBackHome .icon{width:24px; height:24px}
   }
   @media (max-width:520px) and (min-height:421px){
     .setup-top{grid-template-columns:46px minmax(0,1fr) 46px; gap:6px; padding:4px 12px}
