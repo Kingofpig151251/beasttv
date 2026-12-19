@@ -1297,7 +1297,7 @@ function renderGameHtml(g: TvGame): string {
           <span><kbd>Back</kbd> 暫停</span>
         </div>
       </div>
-      <div class="score-track sr-only" aria-hidden="true">
+      <div class="score-track" hidden aria-hidden="true">
         <b id="tv-score-a">${g.teams[0].score}</b>
         <b id="tv-score-b">${g.teams[1].score}</b>
       </div>
