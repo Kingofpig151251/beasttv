@@ -60,11 +60,12 @@
       <button class="icon-btn" id="btnStepBack" aria-label="上一步" title="上一步（Esc）">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
-      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟">
+      <div class="setup-heading" id="setupHeading">隊伍與陣容</div>
+      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟" hidden>
         <button type="button" class="step-pill cur" data-go-step="0" role="tab" aria-selected="true"><span class="step-pill-num">1</span>隊伍與陣容</button>
         <button type="button" class="step-pill" data-go-step="1" role="tab" aria-selected="false"><span class="step-pill-num">2</span>時間與規則</button>
       </div>
-      <div class="dots" id="stepDots" aria-hidden="true"><i></i><i></i></div>
+      <div class="dots" id="stepDots" aria-hidden="true" hidden><i></i><i></i></div>
       <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></span>
       <span aria-hidden="true"></span>
     </div>
@@ -85,7 +86,7 @@
               <button class="round-btn" id="teamPlus" aria-label="增加一隊">+</button>
             </div>
           </div>
-          <div class="counter-card">
+          <div class="counter-card" id="rpCard" hidden>
             <span class="counter-lbl">每隊回合</span>
             <div class="bignum">
               <button class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
@@ -95,11 +96,15 @@
           </div>
         </div>
         <div class="sstep-hint round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</div>
+        <div class="rules-banner" id="rulesBanner">
+          <span class="rules-banner-txt" id="rulesSummaryText">90 秒 · 可跳 3 次 · 犯規 −1 分</span>
+          <a class="rules-edit-link" id="rulesEditLink" href="/edit">後台改規則</a>
+        </div>
         <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
         </div>
       </section>
 
-      <section class="sstep" data-step="1">
+      <section class="sstep" data-step="1" hidden>
         <h2 class="sstep-title">時間與規則</h2>
         <div class="setup-console">
           <span class="console-spark tr" aria-hidden="true">✦</span>

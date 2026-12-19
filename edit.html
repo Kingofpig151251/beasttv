@@ -31,7 +31,8 @@
     --font:-apple-system,BlinkMacSystemFont,system-ui,"PingFang HK","Noto Sans HK",sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{height:100%; margin:0; overflow-x:clip}
+  html{min-height:100%; margin:0}
+  body{min-height:100dvh; margin:0; overflow-x:clip; overflow-y:auto}
   body{background:linear-gradient(180deg, rgba(6,16,48,.52) 0%, rgba(7,16,46,.76) 100%), url("/art/ui/studio-bg.webp") center/cover fixed no-repeat, #081236;
     color:var(--ink); font-family:var(--font); font-size:17px; line-height:1.5;
     -webkit-font-smoothing:antialiased; display:flex; flex-direction:column;
@@ -80,9 +81,63 @@
   .field input::placeholder{color:var(--ink-3); font-weight:400}
   .field:focus-within{box-shadow:inset 0 0 0 2px rgba(255,210,76,.72)}
   @media (max-width:520px){ .brand{grid-template-columns:1fr} }
+  /* ---------- 遊戲規則卡（後台統一控制） ---------- */
+  .rules-card{flex:none; display:flex; flex-direction:column; gap:12px;
+    background:linear-gradient(180deg, rgba(36,74,162,.62) 0%, rgba(12,30,84,.82) 100%);
+    backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+    border-radius:var(--r-xl); padding:14px 18px 16px;
+    border:1.5px solid rgba(255,214,92,.48);
+    box-shadow:0 12px 28px rgba(4,10,30,.38), inset 0 1px 0 rgba(255,255,255,.22)}
+  .rules-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+  .rules-title{font-size:13.5px; font-weight:700; color:#FFE58F; letter-spacing:.03em}
+  .rules-summary{font-size:12.5px; color:var(--ink-2); font-variant-numeric:tabular-nums}
+  .rules-top{display:grid; grid-template-columns:1.35fr 1fr; gap:12px}
+  .rule-box{display:flex; flex-direction:column; gap:8px; padding:10px 14px; border-radius:var(--r-lg);
+    background:rgba(8,22,64,.48); border:1px solid rgba(255,255,255,.14)}
+  .rule-box-lbl{font-size:12.5px; color:var(--ink-2); font-weight:600}
+  .sec-row{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .sec-input-wrap{display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:var(--r-md);
+    background:var(--fill); border:1px solid rgba(255,255,255,.18)}
+  .sec-input-wrap input{width:3.6ch; border:0; outline:0; background:transparent; color:#FFE066;
+    font:inherit; font-size:18px; font-weight:800; text-align:center; font-variant-numeric:tabular-nums;
+    -moz-appearance:textfield}
+  .sec-input-wrap input::-webkit-outer-spin-button,.sec-input-wrap input::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
+  .sec-input-wrap span{font-size:13px; color:var(--ink-2); font-weight:700}
+  .chips{display:flex; gap:6px; flex-wrap:wrap}
+  .chip{border:1.5px solid rgba(255,255,255,.22); background:rgba(255,255,255,.08); color:var(--ink);
+    border-radius:var(--pill); padding:4px 11px; font:inherit; font-size:13px; font-weight:700;
+    cursor:pointer; touch-action:manipulation; transition:background .15s, border-color .15s, color .15s}
+  .chip.on{background:linear-gradient(180deg, #FFD24C 0%, #F59E0B 100%); color:var(--blue-ink); border-color:#FFF2B2}
+  .stepper{display:inline-flex; align-items:center; gap:10px}
+  .step-btn{width:34px; height:34px; border-radius:50%; border:1.5px solid rgba(255,255,255,.28);
+    background:rgba(255,255,255,.12); color:var(--ink); font:inherit; font-size:18px; font-weight:800;
+    display:grid; place-items:center; cursor:pointer; touch-action:manipulation; padding:0; line-height:1}
+  .step-btn:active{background:var(--fill-2); transform:scale(.95)}
+  .step-btn:disabled{opacity:.35; cursor:not-allowed}
+  .step-val{min-width:2.2ch; text-align:center; font-size:18px; font-weight:800; color:#FFE066; font-variant-numeric:tabular-nums}
+  .rules-list{display:grid; grid-template-columns:1fr 1fr; gap:8px 14px}
+  .rule-row{display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px; border-radius:var(--r-md); background:rgba(8,22,64,.42);
+    border:1px solid rgba(255,255,255,.12); transition:opacity .18s}
+  .rule-row.off{opacity:.45}
+  .rule-row-txt{display:flex; flex-direction:column; gap:1px; min-width:0}
+  .rule-row-txt b{font-size:14.5px; font-weight:700; color:var(--ink)}
+  .rule-row-txt span{font-size:12px; color:var(--ink-3)}
+  .sw{position:relative; width:46px; height:26px; border-radius:var(--pill); border:0; padding:0; flex:none;
+    background:rgba(255,255,255,.22); cursor:pointer; touch-action:manipulation; transition:background .18s}
+  .sw i{position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+    background:#FFFFFF; box-shadow:0 2px 5px rgba(0,0,0,.35); transition:transform .18s var(--ease)}
+  .sw[aria-checked="true"]{background:#4ADE80}
+  .sw[aria-checked="true"] i{transform:translateX(20px)}
+  .sw:disabled{opacity:.45; cursor:not-allowed}
+  .cap-ctrl{display:flex; align-items:center; gap:6px; flex:none}
+  @media (max-width:600px){
+    .rules-top,.rules-list{grid-template-columns:1fr}
+  }
+
 
   /* ---------- 編輯卡 ---------- */
-  .sheet{flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden;
+  .sheet{flex:1; min-height:clamp(240px, 38vh, 420px); display:flex; flex-direction:column; overflow:hidden;
     background:linear-gradient(180deg, rgba(36,74,162,.62) 0%, rgba(12,30,84,.82) 100%);
     backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
     border-radius:var(--r-xl); border:2px solid rgba(255,214,92,.58);
@@ -187,10 +242,66 @@
     </label>
     <label class="field">
       <span>副標題</span>
-      <input id="brandSub" type="text" maxlength="36" placeholder="派對猜詞主持台"
+      <input id="brandSub" type="text" maxlength="36" placeholder="選填，留空則不顯示"
         autocomplete="off" spellcheck="false">
     </label>
   </div>
+
+
+  <section class="rules-card" aria-label="遊戲規則">
+    <div class="rules-head">
+      <span class="rules-title">遊戲規則</span>
+      <span class="rules-summary" id="rulesSummary"></span>
+    </div>
+    <div class="rules-top">
+      <div class="rule-box">
+        <span class="rule-box-lbl">每回合時間</span>
+        <div class="sec-row">
+          <div class="sec-input-wrap">
+            <input id="ruleSec" type="number" inputmode="numeric" min="5" max="600" step="5" value="90" aria-label="每回合秒數">
+            <span>秒</span>
+          </div>
+          <div class="chips" id="ruleSecChips">
+            <button type="button" class="chip" data-sec="30">30</button>
+            <button type="button" class="chip" data-sec="60">60</button>
+            <button type="button" class="chip" data-sec="90">90</button>
+            <button type="button" class="chip" data-sec="120">120</button>
+          </div>
+        </div>
+      </div>
+      <div class="rule-box">
+        <span class="rule-box-lbl">每隊回合數</span>
+        <div class="stepper">
+          <button type="button" class="step-btn" id="ruleRpMinus" aria-label="減少回合">−</button>
+          <b class="step-val" id="ruleRpVal">2</b>
+          <button type="button" class="step-btn" id="ruleRpPlus" aria-label="增加回合">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="rules-list">
+      <div class="rule-row">
+        <div class="rule-row-txt"><b>可以跳過</b><span>主持可按「跳過」換下一題</span></div>
+        <button type="button" class="sw" id="ruleAllowSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+      </div>
+      <div class="rule-row" id="ruleSkipCapRow">
+        <div class="rule-row-txt"><b>每回合可跳</b><span>設為無限則不限次數</span></div>
+        <div class="cap-ctrl">
+          <button type="button" class="step-btn" id="ruleScMinus" aria-label="減少可跳次數">−</button>
+          <b class="step-val" id="ruleScVal">3</b>
+          <button type="button" class="step-btn" id="ruleScPlus" aria-label="增加可跳次數">+</button>
+          <button type="button" class="chip" id="ruleScInf">無限</button>
+        </div>
+      </div>
+      <div class="rule-row" id="ruleSkipPenRow">
+        <div class="rule-row-txt"><b>跳過扣 1 分</b><span>每跳過一題扣一分</span></div>
+        <button type="button" class="sw" id="ruleSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
+      </div>
+      <div class="rule-row">
+        <div class="rule-row-txt"><b>犯規扣 1 分</b><span>每犯規一次扣一分</span></div>
+        <button type="button" class="sw" id="ruleFoulPen" role="switch" aria-checked="true" aria-label="犯規扣分"><i></i></button>
+      </div>
+    </div>
+  </section>
 
   <div class="sheet">
     <div class="sheet-head">
@@ -244,7 +355,20 @@ const EN = {
   "邀請碼": "Invite code",
   "請填邀請碼": "Enter the invite code",
   "正在載入…": "Loading…",
-  "已更新": "Updated"
+  "已更新": "Updated",
+  "遊戲規則": "Game rules",
+  "每回合時間": "Time per turn",
+  "秒": "s",
+  "每隊回合數": "Rounds per team",
+  "可以跳過": "Allow skip",
+  "主持可按「跳過」換下一題": "Host can skip to the next word",
+  "每回合可跳": "Skips per turn",
+  "設為無限則不限次數": "Choose Unlimited for no cap",
+  "無限": "∞",
+  "跳過扣 1 分": "Skip −1 pt",
+  "每跳過一題扣一分": "Deduct 1 point per skip",
+  "犯規扣 1 分": "Foul −1 pt",
+  "每犯規一次扣一分": "Deduct 1 point per foul"
 };
 const T = (zh)=> LANG === "en" ? (EN[zh] || zh) : zh;
 function translateTree(root){
@@ -355,7 +479,52 @@ $("#authForm").addEventListener("submit", async (e)=>{
   }
 });
 
-const sig = () => [$("#text").value, $("#brandTitle").value.trim(), $("#brandSub").value.trim()].join("\u0000");
+let RULES = { sec: 90, roundsPer: 2, allowSkip: true, skipCap: 3, skipPenalty: false, foulPenalty: true };
+function normRules(raw){
+  const o = (raw && typeof raw === "object") ? raw : {};
+  const secNum = Number(o.sec);
+  const sec = Number.isFinite(secNum) && secNum > 0 ? Math.max(5, Math.min(600, Math.round(secNum))) : 90;
+  const rpNum = Number(o.roundsPer);
+  const roundsPer = Number.isFinite(rpNum) && rpNum > 0 ? Math.max(1, Math.min(5, Math.round(rpNum))) : 2;
+  const allowSkip = o.allowSkip !== false;
+  const rawCap = o.skipCap;
+  const capNum = Number(rawCap);
+  const skipCap = (rawCap === 0 || rawCap === "0") ? 0 : (Number.isFinite(capNum) && capNum > 0 ? Math.max(1, Math.min(10, Math.round(capNum))) : 3);
+  const skipPenalty = allowSkip ? !!o.skipPenalty : false;
+  const foulPenalty = o.foulPenalty === undefined ? true : !!o.foulPenalty;
+  return { sec, roundsPer, allowSkip, skipCap, skipPenalty, foulPenalty };
+}
+function paintRules(){
+  const secEl = $("#ruleSec");
+  if(secEl && document.activeElement !== secEl) secEl.value = String(RULES.sec);
+  document.querySelectorAll("#ruleSecChips .chip").forEach(b => b.classList.toggle("on", Number(b.dataset.sec) === RULES.sec));
+  $("#ruleRpVal").textContent = String(RULES.roundsPer);
+  $("#ruleRpMinus").disabled = RULES.roundsPer <= 1;
+  $("#ruleRpPlus").disabled = RULES.roundsPer >= 5;
+  $("#ruleAllowSkip").setAttribute("aria-checked", String(RULES.allowSkip));
+  $("#ruleSkipPen").setAttribute("aria-checked", String(RULES.skipPenalty));
+  $("#ruleFoulPen").setAttribute("aria-checked", String(RULES.foulPenalty));
+  $("#ruleSkipPenRow").classList.toggle("off", !RULES.allowSkip);
+  $("#ruleSkipPen").disabled = !RULES.allowSkip;
+  $("#ruleSkipCapRow").classList.toggle("off", !RULES.allowSkip);
+  $("#ruleScVal").textContent = RULES.skipCap === 0 ? "∞" : String(RULES.skipCap);
+  $("#ruleScMinus").disabled = !RULES.allowSkip || (RULES.skipCap > 0 && RULES.skipCap <= 1);
+  $("#ruleScPlus").disabled = !RULES.allowSkip || RULES.skipCap === 0 || RULES.skipCap >= 10;
+  $("#ruleScInf").disabled = !RULES.allowSkip;
+  $("#ruleScInf").classList.toggle("on", RULES.skipCap === 0);
+  const parts = LANG === "en"
+    ? [`${RULES.sec}s`, `${RULES.roundsPer} rd/team`,
+       RULES.allowSkip ? (RULES.skipCap === 0 ? "∞ skips" : `${RULES.skipCap} skips`) : "no skip",
+       ...(RULES.allowSkip && RULES.skipPenalty ? ["skip −1"] : []),
+       ...(RULES.foulPenalty ? ["foul −1"] : [])]
+    : [`${RULES.sec} 秒`, `每隊 ${RULES.roundsPer} 回合`,
+       RULES.allowSkip ? (RULES.skipCap === 0 ? "無限跳過" : `可跳 ${RULES.skipCap} 次`) : "不可跳過",
+       ...(RULES.allowSkip && RULES.skipPenalty ? ["跳過 −1"] : []),
+       ...(RULES.foulPenalty ? ["犯規 −1"] : [])];
+  $("#rulesSummary").textContent = parts.join(" · ");
+}
+const rulesSig = () => JSON.stringify(RULES);
+const sig = () => [$("#text").value, $("#brandTitle").value.trim(), $("#brandSub").value.trim(), rulesSig()].join("\u0000");
 
 let stateTimer = null;
 function setState(kind, text, autoHide){
@@ -383,6 +552,8 @@ async function load(){
     $("#text").value = d.text || "";
     $("#brandTitle").value = d.title || "";
     $("#brandSub").value = d.subtitle || "";
+    RULES = normRules(d.rules);
+    paintRules();
     lastSaved = sig();
     paintMeta();
     setState("", "");                       // 連上就唔顯示任何狀態
@@ -401,7 +572,8 @@ async function save(){
       body: JSON.stringify({
         text: $("#text").value,
         title: $("#brandTitle").value.trim(),
-        subtitle: $("#brandSub").value.trim()
+        subtitle: $("#brandSub").value.trim(),
+        rules: RULES
       })
     });
     if(r.status === 401){ localStorage.removeItem("beasttv.token"); showGate(T("登入已失效，請重新登入")); throw new Error("401"); }
@@ -421,6 +593,46 @@ function scheduleSave(){
 $("#text").oninput = () => { paintMeta(); scheduleSave(); };
 $("#brandTitle").oninput = scheduleSave;
 $("#brandSub").oninput = scheduleSave;
+$("#ruleSec").oninput = () => {
+  const v = Math.round(Number($("#ruleSec").value));
+  if(Number.isFinite(v) && v >= 5 && v <= 600){ RULES.sec = v; paintRules(); scheduleSave(); }
+};
+$("#ruleSec").onblur = () => {
+  RULES.sec = Math.max(5, Math.min(600, Math.round(Number($("#ruleSec").value) || 90)));
+  $("#ruleSec").value = String(RULES.sec); paintRules(); scheduleSave();
+};
+document.querySelectorAll("#ruleSecChips .chip").forEach(b => {
+  b.onclick = () => { RULES.sec = Number(b.dataset.sec); $("#ruleSec").value = String(RULES.sec); paintRules(); scheduleSave(); };
+});
+$("#ruleRpMinus").onclick = () => { if(RULES.roundsPer > 1){ RULES.roundsPer--; paintRules(); scheduleSave(); } };
+$("#ruleRpPlus").onclick = () => { if(RULES.roundsPer < 5){ RULES.roundsPer++; paintRules(); scheduleSave(); } };
+$("#ruleAllowSkip").onclick = () => {
+  RULES.allowSkip = !RULES.allowSkip;
+  if(!RULES.allowSkip) RULES.skipPenalty = false;
+  paintRules(); scheduleSave();
+};
+$("#ruleScMinus").onclick = () => {
+  if(!RULES.allowSkip) return;
+  if(RULES.skipCap === 0) RULES.skipCap = 10;
+  else if(RULES.skipCap > 1) RULES.skipCap--;
+  paintRules(); scheduleSave();
+};
+$("#ruleScPlus").onclick = () => {
+  if(!RULES.allowSkip || RULES.skipCap === 0) return;
+  if(RULES.skipCap < 10) RULES.skipCap++;
+  paintRules(); scheduleSave();
+};
+$("#ruleScInf").onclick = () => {
+  if(!RULES.allowSkip) return;
+  RULES.skipCap = RULES.skipCap === 0 ? 3 : 0;
+  paintRules(); scheduleSave();
+};
+$("#ruleSkipPen").onclick = () => {
+  if(!RULES.allowSkip) return;
+  RULES.skipPenalty = !RULES.skipPenalty; paintRules(); scheduleSave();
+};
+$("#ruleFoulPen").onclick = () => { RULES.foulPenalty = !RULES.foulPenalty; paintRules(); scheduleSave(); };
+paintRules();
 /* 唔用原生 beforeunload 對話框：介面已有 800ms 自動儲存（並有「已儲存」提示），
    離頁最多損失最後一次輸入。原生 confirm 視窗一律唔要。 */
 
@@ -431,11 +643,15 @@ async function poll(){
     const r = await fetch(apiUrl("/api/text"), { cache: "no-store" });
     if(!r.ok) throw new Error("bad");
     const d = await r.json();
+    const nextRules = normRules(d.rules);
     if((d.text || "") === $("#text").value && (d.title || "") === $("#brandTitle").value
-       && (d.subtitle || "") === $("#brandSub").value){ setState("", ""); return; }
+       && (d.subtitle || "") === $("#brandSub").value
+       && JSON.stringify(nextRules) === rulesSig()){ setState("", ""); return; }
     $("#text").value = d.text || "";
     $("#brandTitle").value = d.title || "";
     $("#brandSub").value = d.subtitle || "";
+    RULES = nextRules;
+    paintRules();
     lastSaved = sig();
     paintMeta();
     setState("ok", "已更新", true);
