@@ -301,23 +301,29 @@ function applyRules(raw: unknown): void {
 }
 
 function renderRulesSummary(): void {
+  const totalTurns = cfg.teams * cfg.roundsPer;
+  const estMin = Math.max(1, Math.round((totalTurns * cfg.sec) / 60));
   const txt = $("#rulesSummaryText");
   if(txt){
     const parts = isEn()
-      ? [`${cfg.sec}s`,
+      ? [`${totalTurns} turns (~${estMin} min)`, `${cfg.sec}s`,
          cfg.allowSkip ? (cfg.skipCap === 0 ? "∞ skips" : `${cfg.skipCap} skips`) : "no skip",
          ...(cfg.allowSkip && cfg.skipPenalty ? ["skip −1"] : []),
          ...(cfg.foulPenalty ? ["foul −1"] : [])]
-      : [`${cfg.sec} 秒`,
+      : [`共 ${totalTurns} 回合（約 ${estMin} 分鐘）`, `${cfg.sec} 秒`,
          cfg.allowSkip ? (cfg.skipCap === 0 ? "無限跳過" : `可跳 ${cfg.skipCap} 次`) : "不可跳過",
-         ...(cfg.allowSkip && cfg.skipPenalty ? ["跳過 −1 分"] : []),
-         ...(cfg.foulPenalty ? ["犯規 −1 分"] : [])];
+         ...(cfg.allowSkip && cfg.skipPenalty ? ["跳過 −1"] : []),
+         ...(cfg.foulPenalty ? ["犯規 −1"] : [])];
     txt.textContent = parts.join(" · ");
   }
+  const est = $("#rulesEstTime");
+  if(est) est.textContent = isEn() ? `~${estMin} min` : `約 ${estMin} 分鐘`;
+  const pill = $("#rulesEditPill");
+  if(pill) pill.textContent = T("微調");
   const link = $("#rulesEditLink");
   if(link){
     link.setAttribute("href", BANK === "default" ? "/edit" : "/edit?b=" + encodeURIComponent(BANK));
-    link.textContent = isEn() ? "Edit rules" : "後台改規則";
+    link.textContent = T("修改永久預設與題庫 →");
   }
 }
 
@@ -541,6 +547,22 @@ function openAnimals(i: number): void {
   if(first) setTimeout(()=>first.focus({preventScroll:true}), 40);   // F-05：初始焦點
 }
 function closeAnimals(): void { const sheet = $("#animalSheet"); sheet.classList.remove("on"); inertBackground(false); clearTrap(); }
+function openRulesSheet(): void {
+  const sheet = $("#rulesSheet"); if(!sheet) return;
+  renderSetup();
+  syncRules();
+  sheet.classList.add("on");
+  inertBackground(true);
+  setTrap(sheet);
+  const done = $("#rulesDone");
+  if(done) setTimeout(()=>done.focus({preventScroll:true}), 40);
+}
+function closeRulesSheet(): void {
+  const sheet = $("#rulesSheet"); if(!sheet) return;
+  sheet.classList.remove("on");
+  inertBackground(false);
+  clearTrap();
+}
 function animalOwner(id: string, except: number): number {
   for(let i=0;i<cfg.teams;i++) if(i !== except && cfg.animals[i] === id) return i;
   return -1;
@@ -1470,7 +1492,7 @@ $("#rpPlus").onclick   = ()=> setRounds(cfg.roundsPer + 1);
 
 function setSkipCap(n: number): void {
   cfg.skipCap = (Number(n) === 0) ? 0 : Math.max(1, Math.min(10, Math.round(+n || 3)));
-  saveCfg(); syncRules();
+  saveCfg(); syncRules(); renderRulesSummary();
 }
 $("#scMinus").onclick = ()=> setSkipCap(cfg.skipCap === 0 ? 10 : cfg.skipCap - 1);
 $("#scPlus").onclick  = ()=> setSkipCap(cfg.skipCap >= 10 ? 0 : cfg.skipCap + 1);   // 10 之後 = 無限
@@ -1483,6 +1505,10 @@ $$("#secChips button").forEach(b=>b.onclick = ()=>{
 
 $("#animalCancel").onclick = closeAnimals;
 $("#animalSheet").onclick = e=>{ if((e.target as HTMLElement).id === "animalSheet") closeAnimals(); };
+if($("#rulesBanner")) $("#rulesBanner").onclick = openRulesSheet;
+if($("#rulesClose")) $("#rulesClose").onclick = closeRulesSheet;
+if($("#rulesDone")) $("#rulesDone").onclick = closeRulesSheet;
+if($("#rulesSheet")) $("#rulesSheet").onclick = e=>{ if((e.target as HTMLElement).id === "rulesSheet") closeRulesSheet(); };
 $("#launch").onclick = ()=>{ if(SETUP.busy) skipLaunch(); };
 $("#btnEnter").onclick = startSetup;
 $("#btnStepBack").onclick = ()=>{
@@ -1518,13 +1544,13 @@ function syncRules(){
 $("#swSkip").onclick = ()=>{
   cfg.allowSkip = !cfg.allowSkip;
   if(!cfg.allowSkip) cfg.skipPenalty = false;
-  saveCfg(); syncRules();
+  saveCfg(); syncRules(); renderRulesSummary();
 };
 $("#swSkipPen").onclick = ()=>{
   if(!cfg.allowSkip){ return; }
-  cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules();
+  cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules(); renderRulesSummary();
 };
-$("#swFoulPen").onclick = ()=>{ cfg.foulPenalty = !cfg.foulPenalty; saveCfg(); syncRules(); };
+$("#swFoulPen").onclick = ()=>{ cfg.foulPenalty = !cfg.foulPenalty; saveCfg(); syncRules(); renderRulesSummary(); };
 
 syncRules();
 function isPristine(){
@@ -1637,6 +1663,18 @@ if(playAgainBtn){
     launchGame();
   };
 }
+const adjustTeamsBtn = $("#btnAdjustTeams");
+if(adjustTeamsBtn){
+  adjustTeamsBtn.onclick = ()=>{
+    clearReveal();
+    stopBgm();
+    wakeOff();
+    if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }
+    renderSetup();
+    goStep(0, -1);
+    showView("v-setup");
+  };
+}
 $("#btnBackHome").onclick = ()=>{
   stopBgm(); clearReveal(); wakeOff();
   if(G){ clearInterval(G.timerId ?? undefined); G.timerToken++; G = null; }   // 清乾淨舊局，唔留 phase:'done' 殘留
@@ -1664,9 +1702,12 @@ document.addEventListener("keydown", e=>{
   if((e.target as HTMLElement).tagName === "INPUT" && e.key !== "Enter") return;
   if(e.key === "Enter"){
     e.preventDefault();
-    if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1); else launchGame();
+    if($("#rulesSheet")?.classList.contains("on")){ closeRulesSheet(); }
+    else if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1);
+    else launchGame();
   }else if(e.key === "Escape"){
-    if($("#animalSheet").classList.contains("on")){ closeAnimals(); }   // F-05：Esc 只關面板，不跳步
+    if($("#rulesSheet")?.classList.contains("on")){ closeRulesSheet(); }
+    else if($("#animalSheet").classList.contains("on")){ closeAnimals(); }   // F-05：Esc 只關面板，不跳步
     else { e.preventDefault(); $("#btnStepBack").click(); }
   }
 });
