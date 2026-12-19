@@ -236,7 +236,7 @@ function toast(msg: string, ms=1800): void {
 }
 /* 吐司唔攔截觸控：以前 pointer-events:auto 會蓋住正中嘅「跳過」鍵 */
 /* ================= 品牌（可由 /edit 自訂） ================= */
-const BRAND_DEF = { title: "百獸台", sub: "派對猜詞主持台" };   // 預設品牌（按語言翻譯）
+const BRAND_DEF = { title: "百獸台", sub: "" };                  // 預設品牌（按語言翻譯，預設唔顯示副標）
 let BRAND_RAW = { t: "", s: "" };                                // 伺服器／自訂品牌，空＝用預設
 
 /* 開頁即用上次的品牌（冇快取就暫時收埋標題，避免先閃「百獸台」再變） */
@@ -261,7 +261,7 @@ function applyBrand(title: unknown, sub: unknown, save: boolean): void {
   const rawS = brandText(sub, BRAND_RAW.s);
   BRAND_RAW = { t: rawT, s: rawS };
   const t = rawT || T(BRAND_DEF.title);
-  const s = rawS || T(BRAND_DEF.sub);
+  const s = rawS || (BRAND_DEF.sub ? T(BRAND_DEF.sub) : "");
   h.textContent = t;
   p.textContent = s;
   /* 拉丁字比中文窄：英文用較寬的長度門檻，避免「Beast TV」被降兩級字階 */
@@ -277,11 +277,56 @@ function applyBrand(title: unknown, sub: unknown, save: boolean): void {
 }
 
 /* ================= 後端 ================= */
+function applyRules(raw: unknown): void {
+  if(!raw || typeof raw !== "object") return;
+  const o = raw as Record<string, unknown>;
+  const secNum = Number(o.sec);
+  if(Number.isFinite(secNum) && secNum > 0) cfg.sec = Math.max(5, Math.min(600, Math.round(secNum)));
+  const rpNum = Number(o.roundsPer);
+  if(Number.isFinite(rpNum) && rpNum > 0) cfg.roundsPer = Math.max(1, Math.min(5, Math.round(rpNum)));
+  if(o.allowSkip !== undefined) cfg.allowSkip = o.allowSkip !== false;
+  if(o.skipCap !== undefined){
+    const rawCap = o.skipCap;
+    const capNum = Number(rawCap);
+    cfg.skipCap = (rawCap === 0 || rawCap === "0")
+      ? 0
+      : Math.max(1, Math.min(10, Math.round(capNum || 3)));
+  }
+  if(o.skipPenalty !== undefined) cfg.skipPenalty = cfg.allowSkip ? Boolean(o.skipPenalty) : false;
+  else if(!cfg.allowSkip) cfg.skipPenalty = false;
+  if(o.foulPenalty !== undefined) cfg.foulPenalty = Boolean(o.foulPenalty);
+  saveCfg();
+  syncRules();
+  renderSetup();
+}
+
+function renderRulesSummary(): void {
+  const txt = $("#rulesSummaryText");
+  if(txt){
+    const parts = isEn()
+      ? [`${cfg.sec}s`,
+         cfg.allowSkip ? (cfg.skipCap === 0 ? "∞ skips" : `${cfg.skipCap} skips`) : "no skip",
+         ...(cfg.allowSkip && cfg.skipPenalty ? ["skip −1"] : []),
+         ...(cfg.foulPenalty ? ["foul −1"] : [])]
+      : [`${cfg.sec} 秒`,
+         cfg.allowSkip ? (cfg.skipCap === 0 ? "無限跳過" : `可跳 ${cfg.skipCap} 次`) : "不可跳過",
+         ...(cfg.allowSkip && cfg.skipPenalty ? ["跳過 −1 分"] : []),
+         ...(cfg.foulPenalty ? ["犯規 −1 分"] : [])];
+    txt.textContent = parts.join(" · ");
+  }
+  const link = $("#rulesEditLink");
+  if(link){
+    link.setAttribute("href", BANK === "default" ? "/edit" : "/edit?b=" + encodeURIComponent(BANK));
+    link.textContent = isEn() ? "Edit rules" : "後台改規則";
+  }
+}
+
 async function pullText(): Promise<void> {
   try{
     const d = await fetchBankText(BANK);
     lines = parseText(d.text);
     applyBrand(d.title, d.subtitle, true);
+    if(d.rules) applyRules(d.rules);
     REMOTE.ok = true;
     renderHome();
   }catch{
@@ -353,7 +398,7 @@ function fxSkipDown(): void {
 
 /* ================= 主頁 / 設定流程 ================= */
 const SETUP: { i: number; busy: boolean } = { i:0, busy:false };
-const LAST_STEP = 1;
+const LAST_STEP = 0;
 
 function renderHome(){
   // 入口頁：一行現況
@@ -388,11 +433,6 @@ function renderSetup(){
   $("#teamInput").value = String(cfg.teams);
   $("#teamMinus").disabled = cfg.teams <= 2;
   $("#teamPlus").disabled  = cfg.teams >= 8;
-  $$("#teamChips button").forEach(b=>{
-    const n = +(b.dataset.teams || 0);
-    b.setAttribute("aria-pressed", String(n === cfg.teams));
-    b.textContent = isEn() ? `${n} Teams` : `${n}隊`;
-  });
   const rp = $("#rpInput");
   if(rp){
     rp.value = String(cfg.roundsPer);
@@ -428,6 +468,7 @@ function renderSetup(){
   $("#secInput").value = String(cfg.sec);
   $$("#secChips button").forEach(b=>b.setAttribute("aria-pressed", String(+b.dataset.sec === +cfg.sec)));
   syncNext();
+  renderRulesSummary();
 }
 
 function renderVsBoard(){
@@ -1419,7 +1460,6 @@ function setTeams(n: number): void {
 $("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
 $("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1);
-$$("#teamChips button").forEach(b=> b.onclick = ()=> setTeams(+(b.dataset.teams || 2)));
 function setRounds(n: number): void {
   cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+n || 2)));
   saveCfg(); renderSetup();
@@ -1499,7 +1539,7 @@ function backToSetup(){clearTurnEnd();
   document.body.classList.remove("is-ready");
   syncQuitFloat();
   showView("v-setup");
-  goStep(1, -1);
+  goStep(0, -1);
 }
 
 function doExit(){
