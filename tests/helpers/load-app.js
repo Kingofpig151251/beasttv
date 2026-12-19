@@ -38,11 +38,11 @@ import {
   KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf,
 } from "../../src/keys.ts";
 import {
-  KEYS as STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport,
+  KEYS as STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport,
 } from "../../src/storage.ts";
 import { wakeOn, wakeOff, installWakeVisibility } from "../../src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "../../src/diag.ts";
-import { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport } from "../../src/api.ts";
+import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport } from "../../src/api.ts";
 import { createGame, drawQuestion, currentTeam } from "../../src/game.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -71,10 +71,10 @@ const IMPORT_BINDINGS = Object.freeze({
   "./src/sfx.ts": { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted },
   "./src/i18n.ts": { getLang, setLang: setI18nLang, isEn, T, translateTree },
   "./src/keys.ts": { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf },
-  "./src/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport },
+  "./src/storage.ts": { KEYS: STORAGE_KEYS, readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport },
   "./src/audio-ui.ts": { wakeOn, wakeOff, installWakeVisibility },
   "./src/diag.ts": { diagPush, getDiag, getDiagLog },
-  "./src/api.ts": { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport },
+  "./src/api.ts": { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport },
   "./src/game.ts": { createGame, drawQuestion, currentTeam },
 });
 
