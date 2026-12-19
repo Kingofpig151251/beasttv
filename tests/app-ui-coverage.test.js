@@ -554,16 +554,19 @@ function buildDocument() {
   doc.unique.set("#secChips", secChips);
   doc.lists.set("#secChips button", chips);
 
-  // 判定按鈕（圖示＋.btn-label 文字；動態更新只改 label span）
+  // 判定按鈕（純圖示＋data-badge 角標；冇 .btn-label 文字）
   const judges = [];
-  for (const [name, cls, labelText] of [["foul", "key-foul", "犯規"], ["skip", "key-pass", "跳過"], ["ok", "key-ok", "正確"]]) {
+  for (const [name, cls, labelText, badge] of [
+    ["foul", "key-foul", "犯規", "−1"],
+    ["skip", "key-pass", "跳過", "3/3"],
+    ["ok", "key-ok", "正確", null],
+  ]) {
     const button = doc.createElement("button");
     button.className = `key ${cls}`;
     button.dataset.judge = name;
-    const label = doc.createElement("span");
-    label.className = "btn-label";
-    label.textContent = labelText;
-    button.appendChild(label);
+    button.setAttribute("aria-label", labelText);
+    button.setAttribute("title", labelText);
+    if (badge) button.dataset.badge = badge;
     doc.unique.set(`.${cls}`, button);
     views["v-play"].appendChild(button);
     judges.push(button);
@@ -923,6 +926,12 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(query(".key-foul").getAttribute("title"), "犯規 (←)");
     assert.equal(query(".key-pass").getAttribute("title"), "跳過 (↓)");
     assert.equal(query(".key-ok").getAttribute("title"), "正確 (→)");
+    assert.equal(query(".key-foul").getAttribute("aria-label"), "犯規");
+    assert.equal(query(".key-pass").getAttribute("aria-label"), "跳過");
+    assert.equal(query(".key-ok").getAttribute("aria-label"), "正確");
+    assert.equal(query(".key-foul").dataset.badge, "−1");
+    assert.equal(query(".key-pass").dataset.badge, "3/3");
+    assert.equal(query(".key-ok").dataset.badge, undefined);
     assert.ok(query("#btnUndo").getAttribute("title").includes("撤回"));
     assert.ok(query("#keyRows").innerHTML.includes("key-chip"));
     assert.equal(query("#teamInput").value, "4");
@@ -1333,7 +1342,8 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(query("#hud").classList.contains("bad-pass"), true);
     assert.equal(query("#hud").classList.contains("bad-foul"), true);
     const skipBtn = queryAll("[data-judge]").find((b) => b.dataset.judge === "skip");
-    assert.equal(skipBtn.textContent, "跳過 3/3");
+    assert.equal(skipBtn.textContent, "");
+    assert.equal(skipBtn.dataset.badge, "3/3");
     assert.equal(skipBtn.disabled, false);
     assert.equal(skipBtn.getAttribute("aria-label"), "跳過，剩 3 次");
     assert.equal(skipBtn.getAttribute("title"), "跳過（↓）剩 3 次");
@@ -1423,7 +1433,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(G().teams[0].skip, 1);
     assert.equal(G().skipLeft, 2);
     assert.equal(G().teams[0].score, 0);
-    assert.equal(skipBtn.textContent, "跳過 2/3");
+    assert.equal(skipBtn.dataset.badge, "2/3");
     assert.equal(skipBtn.getAttribute("aria-label"), "跳過，剩 2 次");
     assert.equal(query(".question").classList.contains("fx-down"), true);
     clock.advance(190);
@@ -1441,16 +1451,20 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     skipJudged.dataset.judge = "skip";
     assert.equal(G().judged, beforeInvalid);
 
-    // 遊戲中切語言：syncSkipBtn 與 renderPlay 重算，英文文案
+    // 遊戲中切語言：applyKeys 先重設鍵位提示，syncSkipBtn 再補上剩餘次數角標與英文文案
     doc.getElementById("btnLang").click();
     assert.equal(doc.documentElement.lang, "en");
-    assert.equal(skipBtn.textContent, "Skip 2/3");
+    assert.equal(skipBtn.textContent, "");
+    assert.equal(skipBtn.dataset.badge, "2/3");
     assert.equal(skipBtn.getAttribute("aria-label"), "Skip · 2 left");
-    // applyKeys() 會把 .key-pass 的 title 重設為「跳過 (↓)」的英文版
-    assert.equal(skipBtn.getAttribute("title"), "Skip (↓)");
+    assert.equal(skipBtn.getAttribute("title"), "Skip (↓) · 2 left");
+    assert.equal(query(".key-foul").getAttribute("aria-label"), "Foul");
+    assert.equal(query(".key-foul").getAttribute("title"), "Foul (←)");
+    assert.equal(query(".key-ok").getAttribute("title"), "Correct (→)");
     assert.equal(query("#btnUndo").getAttribute("title"), "Undo last call (↑)");
     doc.getElementById("btnLang").click();
-    assert.equal(skipBtn.textContent, "跳過 2/3");
+    assert.equal(skipBtn.dataset.badge, "2/3");
+    assert.equal(skipBtn.getAttribute("title"), "跳過（↓）剩 2 次");
 
     // 撤回鍵盤：ArrowUp 還原最後一次判定（foul）
     dispatchDoc("keydown", keydown("ArrowUp", { target: doc.body }));
@@ -1554,7 +1568,8 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     const { query, queryAll, bigtv, clock, doc } = app;
     bigtv.startGame();
     const skipBtn = queryAll("[data-judge]").find((b) => b.dataset.judge === "skip");
-    assert.equal(skipBtn.textContent, "跳過 ∞");
+    assert.equal(skipBtn.textContent, "");
+    assert.equal(skipBtn.dataset.badge, "∞");
     assert.equal(skipBtn.getAttribute("aria-label"), "跳過，不限次數");
     assert.equal(skipBtn.getAttribute("title"), "跳過（↓）不限次數");
     assert.equal(skipBtn.disabled, false);
@@ -1568,13 +1583,15 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(skipBtn.disabled, false);
     assert.equal(query(".question").classList.contains("fx-down"), true);
     clock.advance(190);
-    // 英文的無限次數文案（syncSkipBtn 會被 applyKeys 蓋 title，故先切語言再直接重算）
+    // 英文的無限次數文案（切語言時 applyKeys 先跑、syncSkipBtn 後跑，標題保留完整快捷鍵與次數）
     doc.getElementById("btnLang").click();
-    app.run("syncSkipBtn()");
-    assert.equal(skipBtn.textContent, "Skip ∞");
+    assert.equal(skipBtn.textContent, "");
+    assert.equal(skipBtn.dataset.badge, "∞");
     assert.equal(skipBtn.getAttribute("aria-label"), "Skip, unlimited");
     assert.equal(skipBtn.getAttribute("title"), "Skip (↓) · unlimited");
     doc.getElementById("btnLang").click();
+    assert.equal(skipBtn.dataset.badge, "∞");
+    assert.equal(skipBtn.getAttribute("title"), "跳過（↓）不限次數");
 
     // skipCap 1 + 無罰分：用完變灰，再按不會再扣次數
     const app2 = await createApp({
@@ -1584,14 +1601,16 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     const all2 = app2.queryAll;
     app2.bigtv.startGame();
     const skip2 = all2("[data-judge]").find((b) => b.dataset.judge === "skip");
-    assert.equal(skip2.textContent, "跳過 1/1");
+    assert.equal(skip2.textContent, "");
+    assert.equal(skip2.dataset.badge, "1/1");
     q2("#btnReady").click();
     app2.clock.advance(4000);
     skip2.click();
     assert.equal(app2.bigtv.G.teams[0].skip, 1);
     assert.equal(app2.bigtv.G.teams[0].score, 0);
     assert.equal(app2.bigtv.G.skipLeft, 0);
-    assert.equal(skip2.textContent, "跳過 0/1");
+    assert.equal(skip2.textContent, "");
+    assert.equal(skip2.dataset.badge, "0/1");
     assert.equal(skip2.disabled, true);
     assert.equal(skip2.getAttribute("aria-label"), "跳過，剩 0 次");
     assert.equal(skip2.getAttribute("title"), "跳過（↓）剩 0 次");

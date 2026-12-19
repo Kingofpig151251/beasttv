@@ -216,6 +216,9 @@ describe("index.html 主要按鍵圖示化", () => {
     btnBackHome: ["home"],
     adminCopyShare: ["link"],
     keysReset: ["reset"],
+    "key-foul": ["foul"],
+    "key-pass": ["skip"],
+    "key-ok": ["check"],
   };
 
   test("純圖示按鍵：有指定 SVG、非空 aria-label 與 title，沒有 emoji 文字", () => {
@@ -237,9 +240,6 @@ describe("index.html 主要按鍵圖示化", () => {
 
   test("圖示＋短字按鍵：圖示與精簡文字符合規格", () => {
     const cases = {
-      "key-foul": { icons: ["foul"], text: "犯規" },
-      "key-pass": { icons: ["skip"], text: "跳過" },
-      "key-ok": { icons: ["check"], text: "正確" },
       btnPlayAgain: { icons: ["replay"], text: "再玩" },
       btnLang: { icons: ["globe"], text: "EN" },
     };
@@ -254,6 +254,35 @@ describe("index.html 主要按鍵圖示化", () => {
     }
     assert.ok(BUTTONS.get("btnLang").attribs.title?.trim(), "#btnLang 缺少 title");
     assert.doesNotMatch(BUTTONS.get("btnPlayAgain").text, /\p{Extended_Pictographic}/u);
+  });
+
+  test("判定鍵改為純圖示＋右上角 data-badge 角標，保留完整 aria-label／title 與快捷鍵提示", () => {
+    const badges = {
+      "key-foul": { badge: "−1", shortcut: "←", word: "犯規" },
+      "key-pass": { badge: "3/3", shortcut: "↓", word: "跳過" },
+      "key-ok": { badge: undefined, shortcut: "→", word: "正確" },
+    };
+    for (const [id, expected] of Object.entries(badges)) {
+      const button = BUTTONS.get(id);
+      assert.ok(button, `index.html 找不到按鈕 #${id}`);
+      assert.equal(button.text, "", `#${id} 應為純圖示，不可殘留可見文字`);
+      assert.equal(button.attribs["data-badge"], expected.badge, `#${id} data-badge 不符`);
+      assert.equal(button.attribs["aria-label"], expected.word, `#${id} aria-label 不符`);
+      assert.ok(button.attribs.title?.startsWith(expected.word), `#${id} title 應以動作名開頭`);
+      assert.ok(button.attribs.title.includes(expected.shortcut), `#${id} title 應附快捷鍵 ${expected.shortcut}`);
+    }
+    const play = read("css/05-play.css");
+    assert.ok(
+      play.includes(".flash-hud .key::after{content:attr(data-badge); position:absolute; top:9px; right:12px;"),
+      "角標應以 ::after + data-badge 定位在右上角",
+    );
+    assert.ok(play.includes(".flash-hud:not(.bad-foul) .key-foul::after"), "未啟用犯規扣分時應隱藏 −1 角標");
+    assert.ok(play.includes(".flash-hud .key:not([data-badge])::after"), "無角標的判定鍵不應顯示 ::after");
+    assert.match(play, /\.flash-hud \.key \.icon\{width:clamp\(48px, 7vh, 60px\)/, "判定鍵圖示應放大置中");
+    assert.ok(!play.includes('content:"−1"'), "−1 不應再以行內偽元素文字顯示");
+    assert.ok(!INDEX_HTML.includes('<span class="btn-label">犯規</span>'));
+    assert.ok(!INDEX_HTML.includes('<span class="btn-label">跳過</span>'));
+    assert.ok(!INDEX_HTML.includes('<span class="btn-label">正確</span>'));
   });
 
   test("保留文字按鍵：btnEnter／btnNext／exitConfirm 不含圖示", () => {
@@ -280,6 +309,34 @@ describe("index.html 主要按鍵圖示化", () => {
       assert.ok(attrs.includes('viewBox="0 0 24 24"'));
     }
     assert.ok(count >= 16, `index.html 只找到 ${count} 個圖示，低於預期`);
+  });
+
+  test("settings 圖示為標準齒輪（閉合齒形輪廓＋中心圓），btnEditHome 已同步", () => {
+    const paths = ICON_PATHS.settings;
+    assert.equal((paths.match(/<path\b/g) ?? []).length, 1, "齒輪應為單一閉合輪廓");
+    assert.equal((paths.match(/<circle\b/g) ?? []).length, 1, "齒輪應有一個中心圓孔");
+    assert.match(paths, /^<path d="M10\.325 4\.317c[^"]+z"\/><circle cx="12" cy="12" r="3"\/>$/, "應為標準齒形路徑");
+    assert.ok((paths.match(/a1\.724 1\.724 0 0 0/g) ?? []).length >= 7, "齒形應包含多段圓弧齒根，而非直線拼湊");
+    assert.ok(!paths.includes("M4 7h9"), "settings 不應再使用滑桿橫線");
+    assert.ok(!paths.includes("<line"), "settings 不應以直線拼湊齒輪");
+
+    const markup = icon("settings");
+    assert.ok(markup.includes('viewBox="0 0 24 24"'));
+    assert.ok(markup.includes('stroke="currentColor"'));
+    assert.ok(markup.includes('aria-hidden="true"'));
+
+    const anchor = INDEX_HTML.match(
+      /<a class="landing-link orb-btn" id="btnEditHome"[\s\S]*?<\/a>/,
+    );
+    assert.ok(anchor, "index.html 找不到 #btnEditHome");
+    const inline = anchor[0].match(
+      /<svg\b([^>]*\bdata-icon="settings"[^>]*)>([\s\S]*?)<\/svg>/,
+    );
+    assert.ok(inline, "#btnEditHome 缺少 settings SVG");
+    assert.equal(inline[2].trim(), paths, "#btnEditHome 齒輪內容應與 icons.ts 同步");
+    assert.ok(inline[1].includes('viewBox="0 0 24 24"'));
+    assert.ok(inline[1].includes('stroke="currentColor"'));
+    assert.ok(inline[1].includes('aria-hidden="true"'));
   });
 });
 
@@ -320,9 +377,18 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
       /<a class="landing-link orb-btn" id="btnEditHome" href="\/edit" aria-label="設定" title="設定">/,
     );
     assert.match(INDEX_HTML, /data-icon="settings"/);
+    const editHomeHtml = INDEX_HTML.slice(
+      INDEX_HTML.indexOf('id="btnEditHome"'),
+      INDEX_HTML.indexOf("</a>", INDEX_HTML.indexOf('id="btnEditHome"')),
+    );
+    assert.ok(!editHomeHtml.includes("btn-label"), "#btnEditHome 應只保留置中 settings 圖示，不再顯示「設定」文字");
+    assert.match(editHomeHtml, /aria-label="設定" title="設定"/);
     const home = read("css/02-home.css");
     assert.ok(home.includes('url("/art/ui/btn-orb-glass.webp")'));
     assert.ok(home.includes(".home-tools .landing-link:focus-visible"));
+    assert.ok(home.includes("#btnEditHome{gap:0}"), "設定鍵應以單一圖示置中");
+    assert.ok(home.includes(".home-tools .landing-link.lang-toggle .icon{width:19px; height:19px;"), "語言鍵地球圖示應縮小");
+    assert.ok(home.includes(".home-tools .landing-link.lang-toggle .btn-label{font-size:9px;"), "語言鍵短碼應縮小字級並與地球緊密排列");
     const play = read("css/05-play.css");
     assert.ok(play.includes('url("/art/ui/btn-orb-glass.webp")'));
     assert.ok(play.includes(".icon-btn:focus-visible"));
@@ -389,6 +455,8 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
     assert.ok(app.includes('el.innerHTML = icon("play")'));
     assert.ok(app.includes('icon(copied ? "check" : "link")'));
     assert.ok(app.includes("setButtonLabel"));
+    assert.ok(app.includes("b.dataset.badge = inf ?"), "跳過次數應寫入 data-badge 角標");
+    assert.ok(!app.includes('setButtonLabel(b, skipText)'), "跳過鍵不應再把次數寫成中央文字");
     assert.ok(!app.includes("▶"));
     assert.ok(!app.includes("↺"));
     assert.ok(!app.includes('textContent = "English"'));

@@ -16,13 +16,21 @@
     border:0; border-radius:50%;
     background:url("/art/ui/btn-orb-glass.webp") center / contain no-repeat;
     box-shadow:none; color:var(--bg-deep);
-    font-size:11px; font-weight:900; line-height:1; letter-spacing:.02em; text-decoration:none;
+    font-size:9.5px; font-weight:900; line-height:1; letter-spacing:.02em; text-decoration:none;
     display:inline-flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
     white-space:nowrap; cursor:pointer; touch-action:manipulation;
     filter:drop-shadow(0 5px 10px rgba(var(--shadow-rgb),.42));
     transition:transform .14s var(--ease), filter .16s var(--ease)}
-  .home-tools .landing-link .icon{width:22px; height:22px; stroke-width:2.5; filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.65))}
+  .home-tools .landing-link .icon{width:21px; height:21px; flex:none; stroke-width:2.5;
+    filter:drop-shadow(0 1px 0 rgba(var(--white-rgb),.65))}
   .home-tools .landing-link .btn-label{font:inherit; line-height:1; letter-spacing:.02em}
+  /* 設定鍵：純圖示置中，唔顯示文字 */
+  #btnEditHome{gap:0}
+  #btnEditHome .icon{width:24px; height:24px}
+  /* 語言鍵：地球與 EN／中 緊密堆疊，整組留在玻璃球內，唔壓金屬邊框 */
+  .home-tools .landing-link.lang-toggle{gap:0}
+  .home-tools .landing-link.lang-toggle .icon{width:19px; height:19px; margin-top:1px}
+  .home-tools .landing-link.lang-toggle .btn-label{font-size:9px; line-height:1; letter-spacing:.03em; margin-top:1px}
   .home-tools .landing-link:hover{transform:translateY(-1px);
     filter:brightness(1.04) drop-shadow(0 7px 14px rgba(var(--shadow-rgb),.48))}
   .home-tools .landing-link:active{transform:translateY(2px) scale(.97);

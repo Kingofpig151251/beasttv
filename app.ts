@@ -77,8 +77,8 @@ function setLang(next: Language): void {
   paintLangButton();
   applyBrand(BRAND_RAW.t, BRAND_RAW.s, false);   // 品牌名按語言重譯
   translateTree(document.body);
-  if(G){ syncSkipBtn(); }                     // 跳過鍵嘅 aria/title 係即時組字，要跟語言重算
   applyKeys();                                // 鍵位提示同樣係即時組字
+  if(G){ syncSkipBtn(); }                     // 跳過鍵嘅次數角標／aria/title 要蓋過預設鍵位提示
   if(G?.phase === "running") renderPlay();
   else if(document.body.dataset.view === "home") renderHome();
   else renderSetup();
@@ -915,7 +915,7 @@ function skipTitle(en: boolean, inf: boolean, left: number, sk: string): string 
   return en ? `Skip (${sk}) · ${left} left` : `跳過（${sk}）剩 ${left} 次`;
 }
 
-/* 跳過掣顯示剩餘次數；用完即變灰 */
+/* 跳過掣剩餘次數：顯示成右上角小角標，讀屏靠 aria-label／title 取得完整說明；用完即變灰 */
 function syncSkipBtn(){
   const b = $('[data-judge="skip"]');
   if(!b) return;
@@ -923,10 +923,7 @@ function syncSkipBtn(){
   const left = G ? Math.max(0, G.skipLeft) : cap;
   const inf = cap === 0;
   const en = isEn();
-  let skipText = `跳過 ${left}/${cap}`;
-  if(inf) skipText = T("跳過 ∞");
-  else if(en) skipText = `Skip ${left}/${cap}`;
-  setButtonLabel(b, skipText);
+  b.dataset.badge = inf ? "∞" : `${left}/${cap}`;
   b.disabled = !G || !G.allowSkip || (!inf && left <= 0);
   /* F-16：鍵位要跟自訂設定走，唔可以寫死 ↓（否則 applyKeys 嘅動態提示會被蓋返舊鍵） */
   const sk = KKEYS?.skip ? keyLabel(KKEYS.skip) : "↓";

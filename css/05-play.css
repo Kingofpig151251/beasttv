@@ -208,14 +208,27 @@
     box-shadow:0 -10px 32px rgba(var(--shadow-rgb),.36), inset 0 2px 0 rgba(var(--white-rgb),.32)}
 
   .flash-hud .key{position:relative;
-    display:inline-flex; align-items:center; justify-content:center; gap:8px;
+    display:inline-flex; align-items:center; justify-content:center;
     width:100%; max-width:248px; height:clamp(74px, 11.2vh, 96px);
-    padding:0 16px 8px; border:0; border-radius:var(--r-card); box-shadow:none;
-    font-family:var(--font-display); font-size:clamp(22px, 3.2vh, 30px); font-weight:900; letter-spacing:.06em;
+    padding:0 0 4px; border:0; border-radius:var(--r-card); box-shadow:none;
     filter:drop-shadow(0 10px 18px rgba(var(--shadow-rgb),.48));
     transition:transform .11s var(--ease), filter .16s var(--ease)}
-  .flash-hud .key .icon{width:1.05em; height:1.05em; stroke-width:2.8}
+  /* 純圖示判定鍵：大圖示置中，角標唔佔用中央版面 */
+  .flash-hud .key .icon{width:clamp(48px, 7vh, 60px); height:clamp(48px, 7vh, 60px); flex:none;
+    stroke-width:2.8; filter:drop-shadow(0 2px 2px rgba(var(--shadow-rgb),.34))}
   .flash-hud .key::before{content:none}
+  /* 右上角清爽小角標：數值放 data-badge，唔係按鈕文字，唔會擠壓中央圖示 */
+  .flash-hud .key::after{content:attr(data-badge); position:absolute; top:9px; right:12px;
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:26px; height:21px; padding:0 7px; box-sizing:border-box;
+    border-radius:var(--pill); pointer-events:none;
+    background:rgba(var(--shadow-deep-rgb),.52); color:var(--white);
+    box-shadow:inset 0 1px 0 rgba(var(--white-rgb),.28), 0 2px 5px rgba(var(--shadow-rgb),.28);
+    font-family:var(--font-body); font-size:12.5px; font-weight:900; line-height:1; letter-spacing:.01em;
+    text-shadow:none}
+  .flash-hud .key:not([data-badge])::after,
+  .flash-hud .key[data-badge=""]::after{content:none; display:none}
+  .flash-hud:not(.bad-foul) .key-foul::after{content:none; display:none}
   .flash-hud .key:active{transform:translateY(4px) scale(.97);
     filter:brightness(.95) drop-shadow(0 4px 10px rgba(var(--shadow-rgb),.40))}
 
@@ -251,12 +264,6 @@
     color:var(--white);
     text-shadow:0 2px 3px rgba(100,8,8,.58)}
 
-  .flash-hud .key-foul::after,
-  .flash-hud .key-pass::after{content:""}
-  .flash-hud.bad-foul .key-foul::after,
-  .flash-hud.bad-pass .key-pass::after{content:"−1"; color:var(--white);
-    background:rgba(0,0,0,.32); padding:2px 8px; border-radius:var(--pill);
-    font-size:clamp(12px, 1.5vh, 14px); font-weight:900; margin-left:4px}
   .flash-hud.no-skip .key-pass{display:none}
   .flash-hud.no-skip{grid-template-columns:1fr 1fr}
 
