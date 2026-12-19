@@ -40,7 +40,6 @@
         </div>
         <button class="btn-primary landing-go" id="btnEnter">開始</button>
         <p class="landing-sub"></p>
-        <p class="my-bank" id="myBank" hidden></p>
       </div>
       <div class="landing-foot">
         <span class="landing-credit">© 2026 <a class="credit-link" id="linkAuthor" href="https://king.kingleung.synology.me/" target="_blank" rel="noopener">Leung Tung Lam</a> ·
@@ -54,7 +53,7 @@
     </div>
   </section>
 
-  <!-- ========== 設定（精簡兩步：隊伍陣容 → 時間與規則） ========== -->
+  <!-- ========== 開局設定（純隊伍設定；規則僅於主頁後台抽屜調整） ========== -->
   <section class="view" id="v-setup">
     <div class="setup-top">
       <button class="icon-btn" id="btnStepBack" aria-label="上一步" title="上一步（Esc）">
@@ -88,10 +87,9 @@
           </div>
         </div>
         <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
-        <button type="button" class="rules-banner" id="rulesBanner" aria-label="微調本局規則">
+        <div class="rules-banner readonly" id="rulesBanner">
           <span class="rules-banner-txt" id="rulesSummaryText">共 8 回合（約 12 分鐘）· 90 秒 · 可跳 3 次 · 犯規 −1</span>
-          <span class="rules-edit-pill" id="rulesEditPill">微調</span>
-        </button>
+        </div>
         </div>
       </section>
     </div>
@@ -210,72 +208,127 @@
   </div>
 </div>
 
-<div class="sheet-wrap center" id="rulesSheet" role="dialog" aria-modal="true" aria-labelledby="rulesSheetTitle">
-  <div class="sheet-card rules-sheet-card">
-    <div class="rules-sheet-head">
-      <div class="sheet-title" id="rulesSheetTitle">本局規則</div>
-      <button type="button" class="rules-close" id="rulesClose" aria-label="關閉">✕</button>
-    </div>
-    <div class="rules-sheet-meta">
-      <span class="round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</span>
-      <span class="rules-est-time" id="rulesEstTime">約 12 分鐘</span>
-    </div>
-    <div class="rules-sheet-body">
-      <div class="rules-sheet-grid">
-        <div class="rules-sheet-box">
-          <span class="panel-lbl">每隊回合</span>
-          <div class="bignum">
-            <button type="button" class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
-            <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
-            <button type="button" class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
-          </div>
-        </div>
-        <div class="rules-sheet-box">
-          <span class="panel-lbl">每回合時間</span>
-          <div class="bignum bignum-sec rules-sec-compact">
-            <input id="secInput" type="number" inputmode="numeric" min="5" max="600" step="5" value="90" aria-label="每回合秒數">
-            <span class="bignum-unit">秒</span>
-          </div>
-          <div class="chips" id="secChips">
-            <button type="button" data-sec="30">30</button>
-            <button type="button" data-sec="60">60</button>
-            <button type="button" data-sec="90">90</button>
-            <button type="button" data-sec="120">120</button>
-          </div>
-        </div>
+<!-- ========== 全屏管理抽屜（單頁應用唯一後台：題庫 / 遊戲規則 / 品牌與帳號） ========== -->
+<div class="admin-drawer" id="adminDrawer" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
+  <div class="admin-panel">
+    <header class="admin-top">
+      <div class="admin-top-left">
+        <h2 class="admin-title" id="adminTitle">設定</h2>
+        <span class="admin-state" id="adminState" aria-live="polite"></span>
       </div>
-      <div class="rules">
-        <div class="rule" id="ruleSkip">
-          <div class="rule-txt"><b>可以跳過</b><span>主持可按「跳過」直接換下一題</span></div>
-          <button type="button" class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+      <button type="button" class="rules-close" id="adminClose" aria-label="關閉">✕</button>
+    </header>
+
+    <div class="admin-gate" id="adminGate">
+      <form class="admin-auth-card" id="authForm">
+        <h3 id="authTitle">登入</h3>
+        <p id="authSub">登入你的帳號。題庫只屬於你，與他人分開。</p>
+        <input id="authUser" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="用戶名" placeholder="用戶名">
+        <input id="authPass" type="password" autocomplete="current-password" aria-label="密碼" placeholder="密碼">
+        <input id="authCode" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="邀請碼" placeholder="邀請碼" hidden>
+        <button type="submit" class="admin-auth-go" id="authGo">登入</button>
+        <p class="admin-auth-err" id="authErr"></p>
+        <button type="button" class="admin-auth-swap" id="authSwap">未有帳號？註冊一個</button>
+      </form>
+    </div>
+
+    <div class="admin-body" id="adminBody" hidden>
+      <div class="admin-tabs" role="tablist" aria-label="設定">
+        <button type="button" class="admin-tab cur" data-admin-tab="bank" role="tab" aria-selected="true">題庫</button>
+        <button type="button" class="admin-tab" data-admin-tab="rules" role="tab" aria-selected="false">遊戲規則</button>
+        <button type="button" class="admin-tab" data-admin-tab="brand" role="tab" aria-selected="false">品牌與帳號</button>
+      </div>
+
+      <section class="admin-pane on" id="adminTabBank" data-pane="bank">
+        <div class="admin-pane-head">
+          <span class="panel-lbl">題目</span>
+          <span class="admin-meta" id="adminMeta">未有題目</span>
+          <span class="admin-hint">改完自動儲存</span>
         </div>
-        <div class="rule sub" id="ruleSkipCap">
-          <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
-          <div class="mini-step tight">
-            <button type="button" class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
-            <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
-            <button type="button" class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
+        <textarea class="admin-textarea" id="adminText" spellcheck="false" autocomplete="off" autocapitalize="off"
+          aria-label="題目" placeholder="雞蛋仔&#10;菠蘿包&#10;絲襪奶茶"></textarea>
+      </section>
+
+      <section class="admin-pane" id="adminTabRules" data-pane="rules" hidden>
+        <div class="rules-sheet-meta">
+          <span class="round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</span>
+          <span class="rules-est-time" id="rulesEstTime">約 12 分鐘</span>
+        </div>
+        <div class="rules-sheet-grid">
+          <div class="rules-sheet-box">
+            <span class="panel-lbl">每隊回合</span>
+            <div class="bignum">
+              <button type="button" class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
+              <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
+              <button type="button" class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
+            </div>
+          </div>
+          <div class="rules-sheet-box">
+            <span class="panel-lbl">每回合時間</span>
+            <div class="bignum bignum-sec rules-sec-compact">
+              <input id="secInput" type="number" inputmode="numeric" min="5" max="600" step="5" value="90" aria-label="每回合秒數">
+              <span class="bignum-unit">秒</span>
+            </div>
+            <div class="chips" id="secChips">
+              <button type="button" data-sec="30">30</button>
+              <button type="button" data-sec="60">60</button>
+              <button type="button" data-sec="90">90</button>
+              <button type="button" data-sec="120">120</button>
+            </div>
           </div>
         </div>
-        <div class="rule" id="ruleSkipPen">
-          <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
-          <button type="button" class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
+        <div class="rules">
+          <div class="rule" id="ruleSkip">
+            <div class="rule-txt"><b>可以跳過</b><span>主持可按「跳過」直接換下一題</span></div>
+            <button type="button" class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+          </div>
+          <div class="rule sub" id="ruleSkipCap">
+            <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
+            <div class="mini-step tight">
+              <button type="button" class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
+              <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
+              <button type="button" class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
+            </div>
+          </div>
+          <div class="rule" id="ruleSkipPen">
+            <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
+            <button type="button" class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
+          </div>
+          <div class="rule" id="ruleFoulPen">
+            <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
+            <button type="button" class="switch" id="swFoulPen" role="switch" aria-checked="true" aria-label="犯規扣分"><i></i></button>
+          </div>
         </div>
-        <div class="rule" id="ruleFoulPen">
-          <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
-          <button type="button" class="switch" id="swFoulPen" role="switch" aria-checked="true" aria-label="犯規扣分"><i></i></button>
+        <details class="key-details">
+          <summary class="key-summary">鍵盤快捷鍵（選填）</summary>
+          <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
+          <div class="key-rows" id="keyRows"></div>
+          <button class="key-edit" id="keysReset" type="button">還原預設</button>
+        </details>
+      </section>
+
+      <section class="admin-pane" id="adminTabBrand" data-pane="brand" hidden>
+        <div class="admin-card">
+          <label class="admin-field">
+            <span>標題</span>
+            <input id="adminBrandTitle" type="text" maxlength="24" placeholder="百獸台" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="admin-field">
+            <span>副標題</span>
+            <input id="adminBrandSub" type="text" maxlength="36" placeholder="選填，留空則不顯示" autocomplete="off" spellcheck="false">
+          </label>
         </div>
-      </div>
-      <details class="key-details">
-        <summary class="key-summary">鍵盤快捷鍵（選填）</summary>
-        <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
-        <div class="key-rows" id="keyRows"></div>
-        <button class="key-edit" id="keysReset" type="button">還原預設</button>
-      </details>
-    </div>
-    <div class="rules-sheet-foot">
-      <a class="rules-backend-link" id="rulesEditLink" href="/edit">修改永久預設與題庫 →</a>
-      <button type="button" class="sheet-btn primary rules-done-btn" id="rulesDone">完成</button>
+        <div class="admin-card admin-account-card">
+          <p class="my-bank" id="myBank" hidden></p>
+          <div class="admin-share" id="adminShareRow" hidden>
+            <span class="admin-field-lbl">公開遊玩連結</span>
+            <div class="admin-copy-row">
+              <input id="adminShareUrl" type="text" readonly aria-label="公開遊玩連結">
+              <button type="button" class="admin-copy-btn" id="adminCopyShare">複製連結</button>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </div>

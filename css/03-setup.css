@@ -314,56 +314,111 @@
     border:2px solid #FFF4B8; color:#3A1F00;
     font-family:var(--font-display); font-size:17px; font-weight:900; letter-spacing:.06em;
     box-shadow:0 4px 0 #9E5600, 0 8px 18px rgba(4,10,30,.36)}
-  .rules-banner{display:inline-flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap;
-    margin-top:4px; padding:7px 14px 7px 18px; min-height:40px; border-radius:var(--pill);
-    position:relative; z-index:1; cursor:pointer; font-family:inherit;
-    background:rgba(8,22,64,.56); border:1.5px solid rgba(195,224,255,.32);
-    box-shadow:0 4px 12px rgba(4,10,30,.28), inset 0 1px 0 rgba(255,255,255,.16);
-    font-size:13.5px; color:var(--ink-2);
-    transition:border-color .16s var(--ease), background .16s var(--ease), transform .14s var(--ease)}
-  .rules-banner:hover{border-color:rgba(255,214,92,.65); background:rgba(12,30,84,.72)}
-  .rules-banner:active{transform:translateY(1px)}
+  .rules-banner{display:inline-flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap;
+    margin-top:4px; padding:7px 18px; min-height:38px; border-radius:var(--pill);
+    position:relative; z-index:1;
+    background:rgba(8,22,64,.52); border:1.5px solid rgba(195,224,255,.26);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+    font-size:13.5px; color:var(--ink-2)}
   .rules-banner-txt{font-weight:700; font-variant-numeric:tabular-nums; color:#E8F0FF}
-  .rules-edit-pill{color:#3A1F00; font-size:12.5px; font-weight:900; padding:3px 11px; border-radius:var(--pill);
-    background:linear-gradient(180deg, #FFE47A 0%, #F5B427 100%); border:1px solid #FFF4B8;
-    box-shadow:0 2px 0 #9E5600; white-space:nowrap}
 
-  /* 本局規則就地彈窗（暗色綜藝棚玻璃） */
-  #rulesSheet .rules-sheet-card{width:min(540px,100%); padding:20px 22px 18px; gap:12px;
-    max-height:calc(100dvh - 32px); display:flex; flex-direction:column; overflow:hidden;
-    background:linear-gradient(180deg, rgba(28,58,136,.97) 0%, rgba(10,24,68,.98) 100%);
-    color:var(--ink); border:2.5px solid rgba(255,214,92,.72);
-    box-shadow:0 24px 60px rgba(4,10,30,.64), inset 0 1px 0 rgba(255,255,255,.22)}
-  .rules-sheet-head{display:flex; align-items:center; justify-content:space-between; gap:10px; flex:none}
-  #rulesSheet .sheet-title{color:#FFE58F; text-align:left; font-size:20px}
-  .rules-close{width:34px; height:34px; min-height:0; padding:0; border-radius:50%;
-    border:1.5px solid rgba(255,255,255,.28); background:rgba(255,255,255,.12);
-    color:#FFFFFF; font-size:16px; font-weight:800; display:grid; place-items:center; cursor:pointer}
+  /* 全屏管理抽屜（單頁應用唯一後台） */
+  .admin-drawer{position:fixed; inset:0; z-index:88; display:flex; justify-content:flex-end;
+    background:rgba(4,10,30,.64); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
+    opacity:0; pointer-events:none; transition:opacity .24s var(--ease)}
+  .admin-drawer.on{opacity:1; pointer-events:auto}
+  .admin-panel{width:100%; height:100%; display:flex; flex-direction:column;
+    background:linear-gradient(180deg, #173580 0%, #0B1B4A 100%); color:var(--ink);
+    padding:max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    transform:translateX(100%); transition:transform .3s var(--ease)}
+  .admin-drawer.on .admin-panel{transform:none}
+  .admin-top{width:min(760px,100%); margin:0 auto; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding-bottom:12px; border-bottom:1.5px solid rgba(195,224,255,.2); flex:none}
+  .admin-top-left{display:flex; align-items:center; gap:10px; min-width:0}
+  .admin-title{margin:0; font-family:var(--font-display); font-size:22px; font-weight:900; color:#FFE58F; letter-spacing:.04em}
+  .admin-state{font-size:12.5px; font-weight:800; padding:3px 10px; border-radius:var(--pill);
+    opacity:0; transition:opacity .2s var(--ease); white-space:nowrap}
+  .admin-state.on{opacity:1}
+  .admin-state.busy{background:rgba(255,255,255,.14); color:#E2EEFF}
+  .admin-state.ok{background:rgba(52,199,89,.24); color:#9EF7B5; border:1px solid rgba(52,199,89,.45)}
+  .admin-state.bad{background:rgba(239,68,68,.24); color:#FCA5A5; border:1px solid rgba(239,68,68,.45)}
+  .rules-close{width:36px; height:36px; min-height:0; padding:0; border-radius:50%;
+    border:1.5px solid rgba(255,255,255,.32); background:rgba(255,255,255,.12);
+    color:#FFFFFF; font-size:17px; font-weight:800; display:grid; place-items:center; cursor:pointer}
   .rules-close:active{background:rgba(255,255,255,.24); transform:scale(.95)}
+
+  /* 抽屜內登入／註冊閘 */
+  .admin-gate{flex:1; min-height:0; display:grid; place-items:center; padding:16px 0; overflow-y:auto}
+  .admin-gate[hidden]{display:none}
+  .admin-auth-card{width:min(380px,100%); display:flex; flex-direction:column; gap:11px; padding:26px 24px;
+    border-radius:24px; background:rgba(8,22,64,.72); border:2px solid rgba(255,214,92,.58);
+    box-shadow:0 20px 50px rgba(4,10,30,.5)}
+  .admin-auth-card h3{margin:0; font-family:var(--font-display); font-size:22px; font-weight:900; color:#FFE58F}
+  .admin-auth-card p{margin:0 0 4px; font-size:14px; color:var(--ink-2); line-height:1.5}
+  .admin-auth-go{margin-top:4px; min-height:48px; border:2px solid #FFF4B8; border-radius:var(--r-lg);
+    background:linear-gradient(180deg, #FFE47A 0%, #F5B427 100%); color:#3A1F00;
+    box-shadow:0 4px 0 #9E5600; font:inherit; font-size:17px; font-weight:900; cursor:pointer}
+  .admin-auth-go:active{transform:translateY(2px); box-shadow:0 2px 0 #9E5600}
+  .admin-auth-go:disabled{opacity:.55; cursor:not-allowed}
+  .admin-auth-err{min-height:18px; margin:0; font-size:13.5px; font-weight:700; color:#FCA5A5}
+  .admin-auth-swap{align-self:center; background:transparent; border:0; color:#FFE066;
+    font:inherit; font-size:14px; font-weight:700; cursor:pointer; padding:4px 8px}
+  .admin-auth-swap:hover{text-decoration:underline}
+
+  /* 抽屜登入後三 Tab 主體 */
+  .admin-body{width:min(760px,100%); margin:0 auto; flex:1; min-height:0;
+    display:flex; flex-direction:column; gap:14px; padding-top:14px}
+  .admin-body[hidden]{display:none}
+  .admin-tabs{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:4px; border-radius:var(--pill);
+    background:rgba(8,22,64,.56); border:1.5px solid rgba(195,224,255,.26); flex:none}
+  .admin-tab{min-height:40px; border:0; border-radius:var(--pill); background:transparent;
+    color:rgba(226,238,255,.82); font-family:var(--font-display); font-size:15px; font-weight:800;
+    cursor:pointer; transition:background .18s var(--ease), color .18s var(--ease)}
+  .admin-tab.cur{background:linear-gradient(180deg, #FFE47A 0%, #F5B427 100%); color:#3A1F00;
+    box-shadow:0 3px 0 #9E5600}
+  .admin-pane{flex:1; min-height:0; display:flex; flex-direction:column; gap:12px;
+    overflow-y:auto; overscroll-behavior:contain; padding-bottom:8px}
+  .admin-pane[hidden]{display:none}
+  .admin-pane-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; flex:none}
+  .admin-pane-head .panel-lbl{align-self:center}
+  .admin-meta{font-size:13px; font-weight:800; color:#FFE066; padding:3px 11px; border-radius:var(--pill);
+    background:rgba(255,214,92,.14); border:1px solid rgba(255,214,92,.4)}
+  .admin-hint{margin-left:auto; font-size:12.5px; font-weight:700; color:var(--ink-2)}
+  .admin-textarea{flex:1; min-height:280px; resize:none; line-height:1.65; font-size:17px; padding:16px 18px;
+    border-radius:18px; background:rgba(8,20,59,.62); border:2px solid rgba(195,224,255,.28)}
+
+  /* 抽屜內規則分頁 */
   .rules-sheet-meta{display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; flex:none}
   .rules-est-time{font-size:13px; font-weight:800; color:#FFE066; padding:4px 12px; border-radius:var(--pill);
     background:rgba(8,22,64,.52); border:1px solid rgba(195,224,255,.26); font-variant-numeric:tabular-nums}
-  .rules-sheet-body{flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain;
-    display:flex; flex-direction:column; gap:12px; padding-right:2px}
   .rules-sheet-grid{display:grid; grid-template-columns:1fr 1.45fr; gap:10px}
   .rules-sheet-box{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px;
-    padding:12px 14px; border-radius:16px; background:rgba(8,22,64,.48); border:1.5px solid rgba(186,218,255,.22)}
+    padding:14px 16px; border-radius:18px; background:rgba(8,22,64,.52); border:1.5px solid rgba(186,218,255,.24)}
   .rules-sheet-box .panel-lbl{align-self:center; font-size:13px; letter-spacing:.06em}
   .rules-sec-compact{margin:0}
-  .rules-sec-compact input{width:3.2ch; font-size:32px; line-height:1.1}
+  .rules-sec-compact input{width:3.2ch; font-size:34px; line-height:1.1}
   .rules-sec-compact .bignum-unit{font-size:16px}
-  #rulesSheet .chips{gap:6px}
-  #rulesSheet .chips button{min-height:34px; padding:0 12px; font-size:13.5px}
-  #rulesSheet .rule{padding:9px 2px}
-  #rulesSheet .rule-txt b{font-size:15px}
-  #rulesSheet .rule-txt span{font-size:12px}
-  .rules-sheet-foot{display:flex; align-items:center; justify-content:space-between; gap:12px;
-    padding-top:10px; border-top:1px solid rgba(255,255,255,.16); flex:none}
-  .rules-backend-link{font-size:13px; font-weight:700; color:rgba(226,238,255,.8); text-decoration:none}
-  .rules-backend-link:hover{color:#FFE066; text-decoration:underline}
-  .rules-done-btn{flex:0 0 auto; min-width:112px; min-height:44px; font-size:16px}
+  #adminTabRules .chips{gap:6px}
+  #adminTabRules .chips button{min-height:36px; padding:0 14px; font-size:14px}
+  #adminTabRules .rules{padding:6px 14px; border-radius:18px; background:rgba(8,22,64,.46);
+    border:1.5px solid rgba(186,218,255,.22)}
+  #adminTabRules .rule{padding:10px 2px}
+
+  /* 抽屜內品牌與帳號分頁 */
+  .admin-card{display:flex; flex-direction:column; gap:14px; padding:18px; border-radius:18px;
+    background:rgba(8,22,64,.52); border:1.5px solid rgba(186,218,255,.24)}
+  .admin-field{display:flex; flex-direction:column; gap:6px; text-align:left}
+  .admin-field > span,.admin-field-lbl{font-size:13.5px; font-weight:800; color:#FFE58F; letter-spacing:.04em}
+  .admin-account-card .my-bank{margin:0; justify-content:space-between; width:100%}
+  .admin-share{display:flex; flex-direction:column; gap:8px; text-align:left}
+  .admin-copy-row{display:flex; gap:8px; align-items:center}
+  .admin-copy-row input{flex:1; min-width:0; font-size:14px; color:var(--ink-2)}
+  .admin-copy-btn{flex:none; min-height:46px; padding:0 16px; border-radius:var(--r-md);
+    border:1.5px solid rgba(255,214,92,.55); background:rgba(255,214,92,.16); color:#FFE58F;
+    font:inherit; font-size:14px; font-weight:800; cursor:pointer}
+  .admin-copy-btn:active{transform:translateY(1px); background:rgba(255,214,92,.28)}
   @media (max-width:520px){
     .rules-sheet-grid{grid-template-columns:1fr}
-    .rules-sheet-foot{flex-direction:column-reverse; align-items:stretch; gap:8px; text-align:center}
-    .rules-done-btn{width:100%}
+    .admin-tab{font-size:13.5px; min-height:38px}
+    .admin-hint{display:none}
   }
