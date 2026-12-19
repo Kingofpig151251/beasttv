@@ -114,6 +114,8 @@ export interface RevealOptions {
   /** false = 唔噴紙花；function = 自訂 launcher（測試用） */
   confetti?: false | ((container: HTMLElement, options: ConfettiOptions) => ConfettiController);
   labels?: Partial<RevealLabels>;
+  /** 非冠軍列升起（第 2 幕）／冠軍列揭曉（第 4 幕）時逐隊回調（畀音效層用） */
+  onRowReveal?: (team: RevealTeam, index: number) => void;
   onAct?: (act: RevealAct, plan: RevealPlan) => void;
   onDone?: (plan: RevealPlan) => void;
 }
@@ -607,6 +609,7 @@ export function startReveal(
         colors: confettiPalette(plan),
         lite: liteMode,
         reducedMotion: false,
+        scheduler: options.scheduler,
       });
     } catch {
       confetti = null;
@@ -692,6 +695,7 @@ export function startReveal(
     plan.teams.forEach((team, index) => {
       if (team.isChampion) {
         countScore(teamRows[index] ?? null, team.score, 720);
+        options.onRowReveal?.(team, index);
       }
     });
     setAct(4);
@@ -808,7 +812,7 @@ export function startReveal(
   });
 
   const nonChampions = plan.teams
-    .map((team, index) => ({ team, row: teamRows[index] ?? null }))
+    .map((team, index) => ({ team, index, row: teamRows[index] ?? null }))
     .filter(({ team }) => !team.isChampion);
   if (nonChampions.length > 0) {
     const step = Math.min(420, Math.max(160, Math.floor(2500 / nonChampions.length)));
@@ -823,6 +827,7 @@ export function startReveal(
         }
         entry.row.classList.add("in", "rv-rise-in");
         countScore(entry.row, entry.team.score, 650);
+        options.onRowReveal?.(entry.team, entry.index);
       });
     }
   }
@@ -872,6 +877,9 @@ export function startReveal(
     }
     if (rankList) {
       rankList.classList.remove("podium");
+    }
+    if (actions) {
+      actions.classList.remove("on");
     }
   }
 

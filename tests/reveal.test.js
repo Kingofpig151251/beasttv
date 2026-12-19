@@ -442,6 +442,34 @@ test("Confetti：預設 150 粒、tv-lite 50 粒、自訂 count／色盤與粒�
   customRun.stop();
 });
 
+test("Confetti：null container／count 0／無 2D context 安全返回 no-op", () => {
+  const empty = launchConfetti(null);
+  assert.equal(empty.running, false);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.canvas, null);
+  empty.stop();
+
+  const { doc, container } = setupConfettiContainer();
+  const zero = launchConfetti(container, { count: 0 });
+  assert.equal(zero.running, false);
+  assert.equal(zero.count, 0);
+  assert.equal(container.children.length, 0);
+
+  const originalCreate = doc.createElement.bind(doc);
+  doc.createElement = (tag) => {
+    if (String(tag).toLowerCase() === "canvas") {
+      const canvas = new FakeElement(doc, "canvas");
+      canvas.getContext = () => null;
+      return canvas;
+    }
+    return originalCreate(tag);
+  };
+  const noContext = launchConfetti(container);
+  assert.equal(noContext.running, false);
+  assert.equal(noContext.count, 0);
+  assert.equal(container.children.length, 0);
+});
+
 test("Confetti：3 秒後自動停止、清空並移除 canvas；手動 stop 可重複呼叫", () => {
   const { container } = setupConfettiContainer();
   const clock = createClock();
@@ -543,6 +571,17 @@ test("buildRevealPlan：排序、平手並列冠軍、MVP、單隊跳過頒獎�
 
 /* ---------------- src/reveal.ts：五幕時間線 ---------------- */
 
+test("startReveal：null root 安全回傳已完成 no-op controller", () => {
+  const controller = startReveal(null, THREE_TEAMS);
+  assert.equal(controller.done, true);
+  assert.equal(controller.act, 5);
+  assert.equal(controller.plan.champions.length, 1);
+  controller.skip();
+  controller.finish();
+  controller.destroy();
+  assert.equal(controller.done, true);
+});
+
 test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發與統計 MVP 定格", () => {
   assert.ok(REVEAL_TIMINGS.end >= 8_000 && REVEAL_TIMINGS.end <= 10_000);
   assert.ok(REVEAL_TIMINGS.act2 < REVEAL_TIMINGS.act3);
@@ -555,6 +594,7 @@ test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發
   const confetti = createConfettiStub();
   const acts = [];
   const dones = [];
+  const revealed = [];
   const controller = startReveal(root, THREE_TEAMS, {
     scheduler: clock,
     confetti: confetti.launcher,
@@ -562,6 +602,7 @@ test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發
     rankList,
     actions,
     document: doc,
+    onRowReveal: (team, index) => revealed.push([team.id, index]),
     onAct: (act) => acts.push(act),
     onDone: (plan) => dones.push(plan),
   });
@@ -587,6 +628,7 @@ test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發
   clock.advance(1_200);
   assert.equal(controller.act, 2);
   assert.deepEqual(acts, [1, 2]);
+  assert.deepEqual(revealed, [["c", 2]]);
   // 丙隊（第 3 名）先升台；乙隊（第 2 名）要遲一步
   assert.equal(rows[2].classList.contains("in"), true);
   assert.equal(rows[2].classList.contains("rv-rise-in"), true);
@@ -607,6 +649,7 @@ test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發
   assert.equal(rows[0].querySelector(".pt").textContent, "0");
   assert.equal(acts.includes(3), false);
   assert.equal(confetti.calls.length, 0);
+  assert.deepEqual(revealed, [["c", 2], ["b", 1]]);
 
   clock.advance(1_900); // t = 4400：第 3 幕冠軍懸念
   assert.equal(controller.act, 3);
@@ -636,8 +679,10 @@ test("startReveal：五幕時間線、由後往前升台、分數滾動、爆發
   assert.equal(confetti.calls[0].container, root);
   assert.equal(confetti.calls[0].options.lite, false);
   assert.equal(confetti.calls[0].options.reducedMotion, false);
+  assert.equal(confetti.calls[0].options.scheduler, clock);
   assert.ok(confetti.calls[0].options.colors.includes("#3898FF"));
   assert.ok(confetti.calls[0].options.colors.includes("#FFD24C"));
+  assert.deepEqual(revealed, [["c", 2], ["b", 1], ["a", 0]]);
 
   clock.advance(900); // t = 7000：冠軍分數滾完
   assert.equal(rows[0].querySelector(".pt").textContent, "12");
@@ -733,6 +778,7 @@ test("startReveal：skip() 隨時快轉到第 5 幕、清 timers、只噴一次�
   assert.equal(rows[0].querySelector(".rv-crown"), null);
   assert.equal(root.classList.contains("rv-ritual"), false);
   assert.equal(root.getAttribute("data-rv-act"), null);
+  assert.equal(actions.classList.contains("on"), false);
 });
 
 test("startReveal：第 4 幕後 skip 唔會再噴第二次紙花", () => {

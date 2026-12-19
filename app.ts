@@ -19,6 +19,7 @@ import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
 import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./src/api.ts";
 import { icon } from "./src/icons.ts";
+import { startReveal, REVEAL_TIMINGS, type RevealController } from "./src/reveal.ts";
 
 type AppElement = HTMLElement & {
   value: string;
@@ -45,19 +46,6 @@ interface Animal {
   id: string;
   name: string;
   color: string;
-}
-
-interface RankedTeam extends Team {
-  i: number;
-  rank: number;
-}
-
-interface RevealState {
-  rows: HTMLElement[];
-  ranked: RankedTeam[];
-  champs: HTMLElement[];
-  timers: number[];
-  done: boolean;
 }
 
 declare global {
@@ -1516,7 +1504,6 @@ function endGame(): void {
   const champs = ranked.filter(t=>t.rank === 1).length;
   const rl = $("#rankList");
   rl.classList.toggle("compact", champs >= 4);
-  rl.classList.toggle("podium", ranked.length >= 2 && champs === 1);
   rl.dataset.count = String(ranked.length);
   rl.innerHTML = ranked.map((t, idx)=>`
     <div class="rk" data-champ="${t.rank === 1 ? 1 : 0}" data-rank="${t.rank}" data-pos="${idx + 1}" data-team="${t.id}" style="--tc:${t.color}">
@@ -1534,142 +1521,58 @@ function endGame(): void {
       </div>
     </div>`).join("");
 
-  $("#confetti").innerHTML = "";
-  $("#confetti").classList.remove("on");
   const acts = $("#v-result .result-actions");
   if(acts) acts.classList.remove("on");
   showView("v-result");
-  startReveal(ranked);
-}
-
-/* ---------- 逐格揭榜 + 舞台聚光燈 ---------- */
-let RES: RevealState | null = null;
-
-function startReveal(ranked: RankedTeam[]): void {
-  const rows = $$("#rankList .rk");
-  if(!rows.length) return;
-  const champs = rows.filter(r=>r.dataset.champ === "1");
-  RES = { rows, ranked, champs, timers: [], done: false };
-  if(REDUCE){ finishReveal(); return; }
-  champs.forEach(r=>{ r.querySelector<AppElement>(".pt")!.textContent = "0"; });
-
-  const rest = rows.filter(r=>r.dataset.champ !== "1");
-  const STEP = 700;
-  let t = 420;                                   // 等幕布拉開
-  for(let i = rest.length - 1; i >= 0; i--){     // 由最後一名開始，由下而上
-    const row = rest[i];
-    RES.timers.push(setTimeout(()=>{ row.classList.add("in"); sfx("tick", 0.5); }, t));
-    t += STEP;
-  }
-  RES.timers.push(setTimeout(chargeBuild, t + 260));   // 留一拍，然後燈光亂掃
-}
-
-/* 冠軍：白卡「?」震動蓄力（鼓聲 build-up）→ 反轉成冠軍卡 */
-const BUILD_MS = 2200, FLIP_MS = 620;
-
-function chargeBuild(){
-  if(!RES || RES.done) return;
-  const reveal = RES;
-  reveal.champs.forEach(r=>r.classList.add("is-champ", "charging"));
-  drumRoll(BUILD_MS / 1000);
-  const cards = reveal.champs.map(r=>r.querySelector<AppElement>(".front-card")).filter((c): c is AppElement => !!c);
-  const ramps: Array<[number, number, string]> = [[0, 1, ".12s"], [700, 1.7, ".09s"], [1400, 2.4, ".07s"]];
-  ramps.forEach(([ms, amp, dur])=>{
-    reveal.timers.push(setTimeout(()=>{
-      cards.forEach(c=>{
-        c.style.setProperty("--amp", String(amp));
-        c.style.animationDuration = dur;
-      });
-    }, ms));
-  });
-  reveal.timers.push(setTimeout(()=>{
-    stopDrumRoll();
-    sfx("snare", 0.9);
-    flipChamps();
-  }, BUILD_MS));
-}
-
-/* 反轉揭曉 */
-function flipChamps(){
-  if(!RES || RES.done) return;
-  const reveal = RES;
-  reveal.champs.forEach((row,i)=>{
-    reveal.timers.push(setTimeout(()=>{
-      row.classList.add("flipped");
-      sfx("whoosh", 0.45);
-      reveal.timers.push(setTimeout(()=>{
-        row.classList.remove("charging");
-        row.classList.add("in");
-        const p = row.querySelector<AppElement>(".pt");
-        if(p) countUp(p, Number(p.dataset.score));
+  clearReveal();
+  RES = startReveal($("#v-result"), ranked, {
+    reducedMotion: REDUCE,
+    lang: isEn() ? "en" : "zh",
+    rows: $$("#rankList .rk"),
+    rankList: rl,
+    actions: acts,
+    document,
+    scheduler: {
+      setTimeout: (handler, ms) => setTimeout(handler, ms),
+      clearTimeout: (id) => clearTimeout(id),
+      requestAnimationFrame: (callback) => (
+        typeof requestAnimationFrame === "function"
+          ? requestAnimationFrame(callback)
+          : setTimeout(() => callback(performance.now()), 16)
+      ),
+      cancelAnimationFrame: (id) => {
+        if(typeof cancelAnimationFrame === "function") cancelAnimationFrame(id);
+      },
+      now: () => performance.now(),
+    },
+    onRowReveal: () => { sfx("tick", 0.5); },
+    onAct: (act) => {
+      if(act === 3){
+        drumRoll((REVEAL_TIMINGS.act4 - REVEAL_TIMINGS.act3) / 1000);
+      }else if(act === 4){
+        stopDrumRoll();
+        sfx("snare", 0.9);
+        sfx("whoosh", 0.45);
+        bgm("champion", 0.42);
+      }else if(act === 5){
+        stopDrumRoll();
         sfx("tick", 0.62);
-      }, FLIP_MS - 60));
-    }, i * 130));
+        if(!isBgmWanted()) bgm("champion", 0.42);
+      }
+    },
   });
-  burstConfetti();
-  bgm("champion", 0.42);
-  reveal.timers.push(setTimeout(finishReveal, reveal.champs.length * 130 + FLIP_MS + 900));
 }
 
-function finishReveal(){
-  if(!RES || RES.done) return;
-  const reveal = RES;
-  reveal.done = true;
-  reveal.timers.forEach(clearTimeout); reveal.timers = [];
-  stopDrumRoll();
-  reveal.champs.forEach(row=>{
-    row.classList.add("is-champ", "flipped", "in");
-    row.classList.remove("charging");
-    const p = row.querySelector<AppElement>(".pt");
-    if(p) p.textContent = p.dataset.score || "";
-  });
-  reveal.rows.forEach(r=>r.classList.add("in"));
-  burstConfetti();
-  if(!isBgmWanted()) bgm("champion", 0.42);   // 已經喺 flip 時起咗就唔重播
-  const acts = $("#v-result .result-actions");
-  if(acts) acts.classList.add("on");
-}
+/* ---------- 五幕結算儀式（src/reveal.ts + src/confetti.ts） ---------- */
+let RES: RevealController | null = null;
 
-function clearReveal(){
-  stopDrumRoll();
-  if(!RES) return;
-  RES.timers.forEach(clearTimeout);
-  RES = null;
+function clearReveal(): void {
   const acts = $("#v-result .result-actions");
   if(acts) acts.classList.remove("on");
-  const box = $("#confetti");
-  if(box){ box.classList.remove("on"); box.innerHTML = ""; }
-}
-
-function countUp(el: HTMLElement, to: number, ms=800): void {
-  if(REDUCE || !to){ el.textContent = String(to); return; }
-  const t0 = performance.now();
-  const step = (now: number): void=>{
-    const k = Math.min((now - t0) / ms, 1);
-    el.textContent = String(Math.round(to * (1 - Math.pow(1 - k, 3))));
-    if(k < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-
-function burstConfetti(){
-  if(REDUCE || !RES) return;
-  const reveal = RES;
-  const box = $("#confetti"); if(!box) return;
-  const colors = [...new Set(reveal.ranked.map(t=>t.color))];
-  box.innerHTML = Array.from({length:54}, (_,i)=>{
-    const c = colors[i % colors.length];
-    const left = Math.round(Math.random() * 94) + 2;
-    const dx = Math.round((Math.random() - .5) * 120);
-    const dur = (3 + Math.random() * 3).toFixed(2);
-    const delay = (Math.random() * 3).toFixed(2);
-    const rot = Math.round(360 + Math.random() * 720);
-    const w = 6 + Math.round(Math.random() * 5);
-    const hh = 10 + Math.round(Math.random() * 8);
-    return `<i style="left:${left}%;width:${w}px;height:${hh}px;background:${c};--dx:${dx}px;--rot:${rot}deg;`
-         + `animation-duration:${dur}s;animation-delay:-${delay}s"></i>`;
-  }).join("");
-  box.classList.add("on");
+  if(!RES) return;
+  stopDrumRoll();
+  RES.destroy();
+  RES = null;
 }
 
 /* ================= 事件 ================= */
@@ -1991,18 +1894,14 @@ $("#btnBackHome").onclick = ()=>{
   showView("v-home"); renderHome();
 };
 
-/* 結果頁：右方向鍵＝跳到冠軍／返回主頁；點畫面亦可快轉 */
+/* 結果頁：右方向鍵＝快轉到終局／返回主頁（點擊與 Enter 由 src/reveal.ts 處理） */
 document.addEventListener("keydown", e=>{
   if(e.repeat) return;
   if(!$("#v-result").classList.contains("active")) return;
   if(e.key !== "ArrowRight") return;
   e.preventDefault();
-  if(RES && !RES.done) finishReveal();
+  if(RES && !RES.done) RES.skip();
   else $("#btnBackHome").click();
-});
-$("#v-result").addEventListener("click", e=>{
-  if((e.target as HTMLElement).closest("button")) return;
-  if(RES && !RES.done) finishReveal();
 });
 
 /* 鍵盤：設定流程 */

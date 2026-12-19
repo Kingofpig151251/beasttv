@@ -333,8 +333,8 @@ export function launchConfetti(
   const rect = typeof container.getBoundingClientRect === "function"
     ? container.getBoundingClientRect()
     : null;
-  const width = Math.max(1, Math.round(rect?.width ?? container.clientWidth ?? 1));
-  const height = Math.max(1, Math.round(rect?.height ?? container.clientHeight ?? 1));
+  const width = Math.max(1, Math.round(rect?.width || container.clientWidth || 1));
+  const height = Math.max(1, Math.round(rect?.height || container.clientHeight || 1));
   const rawDpr = options.dpr ?? view?.devicePixelRatio ?? 1;
   const dpr = Math.max(1, Math.min(2, Number.isFinite(rawDpr) ? rawDpr : 1));
   canvas.width = Math.max(1, Math.round(width * dpr));

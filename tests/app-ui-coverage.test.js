@@ -368,7 +368,41 @@ class FakeDocument {
     this.documentElement.appendChild(this.body);
     this.activeElement = this.body;
   }
-  createElement(tagName) { return new FakeElement(tagName, this); }
+  createElement(tagName) {
+    const el = new FakeElement(tagName, this);
+    if (String(tagName).toLowerCase() === "canvas") {
+      el.width = 0;
+      el.height = 0;
+      el._ctx = null;
+      el.getContext = (kind) => {
+        if (kind !== "2d") return null;
+        el._ctx ??= {
+          calls: [],
+          globalAlpha: 1,
+          fillStyle: "",
+          strokeStyle: "",
+          lineWidth: 1,
+          lineCap: "butt",
+          save() { this.calls.push("save"); },
+          restore() { this.calls.push("restore"); },
+          translate() {},
+          rotate() {},
+          scale() {},
+          clearRect() { this.calls.push("clearRect"); },
+          fillRect() { this.calls.push("fillRect"); },
+          beginPath() {},
+          moveTo() {},
+          quadraticCurveTo() {},
+          ellipse() {},
+          fill() {},
+          stroke() {},
+          setTransform() { this.calls.push("setTransform"); },
+        };
+        return el._ctx;
+      };
+    }
+    return el;
+  }
   createTextNode(text) { return { nodeType: 3, textContent: String(text), nodeValue: String(text) }; }
   createTreeWalker() { return { nextNode: () => null }; }
   addEventListener(type, fn) {
@@ -561,7 +595,7 @@ function buildDocument() {
   doc.unique.set("#animalCancel", animalCancel);
 
   // 其他常用容器
-  for (const id of ["nameList", "rankList", "confetti", "launch", "gate", "exitSheet", "keyRows", "keysReset", "myBank", "btnEditHome", "btnLang"]) {
+  for (const id of ["nameList", "rankList", "launch", "gate", "exitSheet", "keyRows", "keysReset", "myBank", "btnEditHome", "btnLang"]) {
     const el = doc.createElement(/^btn|^keysReset$/.test(id) ? "button" : "div");
     el.id = id;
     doc.unique.set(`#${id}`, el);
@@ -571,7 +605,7 @@ function buildDocument() {
       label.textContent = "EN";
       el.appendChild(label);
     }
-    if (id === "rankList" || id === "confetti") views["v-result"].appendChild(el);
+    if (id === "rankList") views["v-result"].appendChild(el);
     else if (id === "keyRows" || id === "keysReset" || id === "nameList") views["v-setup"].appendChild(el);
     else doc.body.appendChild(el);
   }
@@ -1480,9 +1514,8 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(bigtv.G.paused, false);
     assert.equal(stateWarnings().length, warned + 2);
 
-    // 零分：countUp 直接寫入文字，不啟動動畫
-    app.run("countUp($('#teScore'), 0)");
-    assert.equal(query("#teScore").textContent, "0");
+    // 零分：fmtScore 輸出 0（揭榜分數滾動已搬去 src/reveal.ts）
+    assert.match(app.run("fmtScore(0)"), /0/);
 
     // 音效預載失敗：loadSfx reject 時經 .catch 警告，不影響流程
     // （audioCtx 喺 Node 沙箱外讀 globalThis，所以要暫時喺 global 裝一個會拋錯的 AudioContext）
@@ -1754,26 +1787,65 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     assert.equal(rows[0].dataset.champ, "1");
     assert.equal(rows[1].dataset.champ, "0");
     assert.equal(rows[0].querySelector(".pt").textContent, "0");
-    // 揭榜：最後一名先出（420ms），之後燈光蓄力（+700+260）
-    clock.advance(420);
+    const root = query("#v-result");
+    assert.equal(root.classList.contains("rv-ritual"), true);
+    assert.equal(root.getAttribute("data-rv-act"), "1");
+    assert.equal(query("#rankList").classList.contains("podium"), true);
+    assert.ok(root.querySelector(".rv-curtain"));
+    // 第 2 幕（1.1s 起）：由後往前逐列升台，冠軍未揭曉
+    clock.advance(1100);
+    assert.equal(root.getAttribute("data-rv-act"), "2");
+    assert.equal(rows[1].classList.contains("in"), false);
+    clock.advance(60);
     assert.equal(rows[1].classList.contains("in"), true);
-    clock.advance(960);
+    assert.equal(rows[1].classList.contains("rv-rise-in"), true);
+    assert.equal(rows[0].classList.contains("in"), false);
+    // 第 3 幕（4.3s）：冠軍懸念充能
+    clock.advance(3140);
+    assert.equal(root.getAttribute("data-rv-act"), "3");
     assert.equal(rows[0].classList.contains("is-champ"), true);
     assert.equal(rows[0].classList.contains("charging"), true);
-    clock.advance(5000);
+    assert.equal(rows[0].classList.contains("rv-charging"), true);
+    assert.equal(rows[0].classList.contains("flipped"), false);
+    // 第 4 幕（5.9s）：冠軍反轉、皇冠、紙花 canvas 加入
+    clock.advance(1600);
+    assert.equal(root.getAttribute("data-rv-act"), "4");
+    assert.equal(root.classList.contains("rv-burst"), true);
     assert.equal(rows[0].classList.contains("flipped"), true);
     assert.equal(rows[0].classList.contains("in"), true);
+    assert.equal(rows[0].classList.contains("charging"), false);
+    assert.equal(rows[0].classList.contains("rv-revealed"), true);
+    assert.ok(rows[0].querySelector(".rv-crown"));
+    assert.ok(query("#v-result .confetti-canvas"));
+    // 第 5 幕（7.9s）：分數滾完、數據統計＋MVP 小卡、操作鍵
+    clock.advance(2000);
+    assert.equal(root.getAttribute("data-rv-act"), "5");
+    assert.equal(rows[0].classList.contains("in"), true);
     assert.equal(rows[0].querySelector(".pt").textContent, "3");
+    assert.equal(rows[1].querySelector(".pt").textContent, "0");
     assert.equal(query("#v-result .result-actions").classList.contains("on"), true);
-    assert.ok(query("#confetti").innerHTML.includes("<i "));
-    assert.equal(query("#confetti").classList.contains("on"), true);
+    const summary = query("#v-result .rv-summary");
+    assert.ok(summary);
+    assert.equal(summary.classList.contains("on"), true);
+    assert.match(summary.textContent, /數據統計/);
+    assert.match(summary.textContent, /冠軍：/);
+    assert.match(summary.textContent, /MVP/);
+    assert.ok(query("#v-result .confetti-canvas"));
+    // 5.9s 噴發嘅 canvas 3 秒後（8.9s）自動清理
+    clock.advance(1100);
+    assert.equal(query("#v-result .confetti-canvas"), null);
 
-    // 結果頁 ArrowRight（已揭曉）→ 返回主頁，clearReveal 清理
+    // 結果頁 ArrowRight（已揭曉）→ 返回主頁，clearReveal 呼叫 destroy 清理
     dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     assert.equal(doc.body.dataset.view, "home");
     assert.equal(G(), null);
-    assert.equal(query("#confetti").innerHTML, "");
+    assert.equal(root.classList.contains("rv-ritual"), false);
+    assert.equal(root.getAttribute("data-rv-act"), null);
+    assert.equal(query("#v-result .rv-summary"), null);
+    assert.equal(query("#v-result .rv-curtain"), null);
+    assert.equal(query("#v-result .confetti-canvas"), null);
     assert.equal(query("#v-result .result-actions").classList.contains("on"), false);
+    assert.equal(query("#rankList").classList.contains("podium"), false);
   });
 });
 
@@ -1988,7 +2060,7 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     clock.advance(40);
     assert.equal(query("#gate").classList.contains("on"), false);
 
-    // 第二回合：0 vs 0 平手，完成後 REDUCE 直接 finishReveal，不噴彩紙
+    // 第二回合：0 vs 0 平手，REDUCE 直接定格第 5 幕，唔開紙花／唔震動
     query("#btnReady").click();
     clock.advance(2800);
     assert.equal(G().phase, "running");
@@ -1998,22 +2070,41 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     query("#teNext").click();
     assert.equal(doc.body.dataset.view, "result");
     assert.equal(query("#v-result .result-actions").classList.contains("on"), true);
-    assert.equal(query("#confetti").innerHTML, "");
-    assert.equal(query("#confetti").classList.contains("on"), false);
+    const root = query("#v-result");
+    assert.equal(root.classList.contains("rv-ritual"), true);
+    assert.equal(root.classList.contains("rv-reduced"), true);
+    assert.equal(root.classList.contains("rv-finale"), true);
+    assert.equal(root.getAttribute("data-rv-act"), "5");
+    assert.equal(root.querySelector(".rv-curtain"), null);
+    assert.equal(root.querySelector(".confetti-canvas"), null);
+    assert.equal(root.classList.contains("rv-shake"), false);
     const rows = queryAll("#rankList .rk");
     assert.equal(rows.length, 2);
     assert.equal(rows[0].dataset.champ, "1");
     assert.equal(rows[1].dataset.champ, "1");
     assert.equal(rows[0].querySelector(".pt").textContent, "0");
     assert.equal(rows[1].querySelector(".pt").textContent, "0");
-    assert.equal(rows[0].classList.contains("flipped"), true);
-    // 結果頁 ArrowRight（REDUCE 已 done）→ 返回主頁
+    for (const row of rows) {
+      assert.equal(row.classList.contains("flipped"), true);
+      assert.equal(row.classList.contains("rv-revealed"), true);
+      assert.ok(row.querySelector(".rv-crown"));
+    }
+    const summary = query("#v-result .rv-summary");
+    assert.ok(summary);
+    assert.equal(summary.classList.contains("on"), true);
+    assert.match(summary.textContent, /並列冠軍/);
+    assert.match(summary.textContent, /MVP/);
+    // 結果頁 ArrowRight（REDUCE 已 done）→ 返回主頁，destroy 清理圖層
     app.dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     assert.equal(doc.body.dataset.view, "home");
     assert.equal(G(), null);
+    assert.equal(root.classList.contains("rv-ritual"), false);
+    assert.equal(query("#v-result .rv-summary"), null);
+    assert.equal(query("#v-result .result-actions").classList.contains("on"), false);
   });
 
-  test("結果頁：v-result 點擊、ArrowRight 快轉與提前結束揭榜的守衛", async () => {
+  test("結果頁：ArrowRight／Enter／點擊快轉，重複鍵、其他鍵與按鈕點擊忽略", async () => {
+    // A：ArrowRight 快轉到終局，再按 ArrowRight 返回主頁
     const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
     const { doc, query, queryAll, bigtv } = app;
     bigtv.startGame();
@@ -2023,29 +2114,173 @@ describe("app.ts UI 覆蓋：退出、暫停、回報與計時到期", () => {
     const rows = queryAll("#rankList .rk");
     assert.equal(rows.length, 2);
     assert.equal(rows[0].classList.contains("in"), false);
+    const root = query("#v-result");
+    assert.equal(root.getAttribute("data-rv-act"), "1");
 
-    // 重複鍵 / 非 ArrowRight / 非按鈕點擊都不影響
     app.dispatchDoc("keydown", keydown("ArrowRight", { repeat: true }));
-    app.dispatchDoc("keydown", keydown("Enter"));
+    app.dispatchDoc("keydown", keydown("a"));
     const buttonTarget = doc.createElement("button");
     query("#v-result").fire("click", clickEvent(buttonTarget));
+    assert.equal(root.getAttribute("data-rv-act"), "1");
     assert.equal(query("#v-result .result-actions").classList.contains("on"), false);
 
-    // 非按鈕點擊 → finishReveal 立即完成
-    const divTarget = doc.createElement("div");
-    query("#v-result").fire("click", clickEvent(divTarget));
+    app.dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     assert.equal(query("#v-result .result-actions").classList.contains("on"), true);
     assert.equal(rows[0].querySelector(".pt").textContent, "5");
     assert.equal(rows[1].querySelector(".pt").textContent, "2");
     assert.equal(rows[0].classList.contains("in"), true);
-    // 已揭曉後再點無效；ArrowRight 返回主頁
-    query("#v-result").fire("click", clickEvent(divTarget));
+    assert.equal(root.getAttribute("data-rv-act"), "5");
+    assert.equal(root.classList.contains("rv-finale"), true);
+    assert.ok(query("#v-result .rv-summary").classList.contains("on"));
+    // 快轉都會噴一次紙花（非 reduced-motion）
+    assert.ok(query("#v-result .confetti-canvas"));
+    // 已完結後 ArrowRight → 返回主頁，destroy 清走 canvas／圖層
     app.dispatchDoc("keydown", keydown("ArrowRight", { target: doc.body }));
     assert.equal(doc.body.dataset.view, "home");
     assert.equal(bigtv.G, null);
+    assert.equal(query("#v-result .confetti-canvas"), null);
+    assert.equal(root.classList.contains("rv-ritual"), false);
+    assert.equal(query("#v-result .rv-summary"), null);
     // 無局時 endGame 直接返回
     bigtv.endGame();
     assert.equal(doc.body.dataset.view, "home");
+
+    // B：非按鈕點擊快轉；按鈕點擊忽略
+    const clickApp = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    clickApp.bigtv.startGame();
+    clickApp.run("G.teams[0].score = 4; G.teams[0].ok = 4; G.teams[1].score = 1; G.teams[1].ok = 1; G.sm.force(State.INTERSTITIAL);");
+    clickApp.bigtv.endGame();
+    const clickRoot = clickApp.query("#v-result");
+    clickRoot.fire("click", clickEvent(clickApp.doc.createElement("button")));
+    assert.equal(clickApp.query("#v-result .result-actions").classList.contains("on"), false);
+    const divTarget = clickApp.doc.createElement("div");
+    clickRoot.fire("click", clickEvent(divTarget));
+    assert.equal(clickApp.query("#v-result .result-actions").classList.contains("on"), true);
+    assert.equal(clickApp.queryAll("#rankList .rk")[0].querySelector(".pt").textContent, "4");
+    assert.equal(clickRoot.getAttribute("data-rv-act"), "5");
+    assert.ok(clickRoot.querySelector(".confetti-canvas"));
+    // 已揭曉後再點無效
+    clickRoot.fire("click", clickEvent(divTarget));
+    assert.equal(clickRoot.getAttribute("data-rv-act"), "5");
+    clickApp.query("#btnBackHome").click();
+    assert.equal(clickApp.doc.body.dataset.view, "home");
+    assert.equal(clickRoot.classList.contains("rv-ritual"), false);
+    assert.equal(clickApp.query("#v-result .confetti-canvas"), null);
+
+    // C：Enter（OK）快轉；key repeat 忽略
+    const keyApp = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    keyApp.bigtv.startGame();
+    keyApp.run("G.teams[0].score = 3; G.teams[0].ok = 3; G.teams[1].score = 1; G.teams[1].ok = 1; G.sm.force(State.INTERSTITIAL);");
+    keyApp.bigtv.endGame();
+    keyApp.dispatchDoc("keydown", keydown("Enter", { repeat: true }));
+    assert.equal(keyApp.query("#v-result").getAttribute("data-rv-act"), "1");
+    keyApp.dispatchDoc("keydown", keydown("Enter"));
+    assert.equal(keyApp.query("#v-result").getAttribute("data-rv-act"), "5");
+    assert.equal(keyApp.query("#v-result .result-actions").classList.contains("on"), true);
+    assert.equal(keyApp.queryAll("#rankList .rk")[0].querySelector(".pt").textContent, "3");
+    assert.ok(keyApp.query("#v-result .rv-summary").classList.contains("on"));
+    assert.ok(keyApp.query("#v-result .confetti-canvas"));
+    keyApp.query("#btnBackHome").click();
+    assert.equal(keyApp.doc.body.dataset.view, "home");
+    assert.equal(keyApp.query("#v-result .confetti-canvas"), null);
+  });
+
+  test("結果頁三種離開路徑（再玩一局／調整隊伍／返回主頁）都會 destroy 清理", async () => {
+    const makeResult = async () => {
+      const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+      app.bigtv.startGame();
+      app.run("G.teams[0].score = 6; G.teams[0].ok = 6; G.teams[1].score = 1; G.teams[1].ok = 1; G.sm.force(State.INTERSTITIAL);");
+      app.bigtv.endGame();
+      app.clock.advance(8000); // 第 5 幕：canvas／皇冠／統計卡／爆發圖層全部在生
+      assert.ok(app.query("#v-result .confetti-canvas"));
+      assert.ok(app.query("#v-result .rv-summary"));
+      assert.ok(app.query("#v-result .rv-curtain"));
+      assert.ok(app.query("#rankList .rv-crown"));
+      return app;
+    };
+
+    // 再玩一局
+    const again = await makeResult();
+    again.query("#btnPlayAgain").click();
+    assert.equal(again.query("#v-result").classList.contains("rv-ritual"), false);
+    assert.equal(again.query("#v-result .confetti-canvas"), null);
+    assert.equal(again.query("#v-result .rv-summary"), null);
+    assert.equal(again.query("#v-result .rv-curtain"), null);
+    assert.equal(again.query("#rankList .rv-crown"), null);
+    assert.equal(again.query("#v-result .result-actions").classList.contains("on"), false);
+
+    // 調整隊伍
+    const adjust = await makeResult();
+    adjust.query("#btnAdjustTeams").click();
+    assert.equal(adjust.doc.body.dataset.view, "setup");
+    assert.equal(adjust.query("#v-result").classList.contains("rv-ritual"), false);
+    assert.equal(adjust.query("#v-result .confetti-canvas"), null);
+    assert.equal(adjust.query("#v-result .rv-summary"), null);
+    assert.equal(adjust.query("#v-result .rv-curtain"), null);
+    assert.equal(adjust.query("#rankList .rv-crown"), null);
+
+    // 返回主頁
+    const home = await makeResult();
+    home.query("#btnBackHome").click();
+    assert.equal(home.doc.body.dataset.view, "home");
+    assert.equal(home.bigtv.G, null);
+    assert.equal(home.query("#v-result").classList.contains("rv-ritual"), false);
+    assert.equal(home.query("#v-result .confetti-canvas"), null);
+    assert.equal(home.query("#v-result .rv-summary"), null);
+    assert.equal(home.query("#v-result .rv-curtain"), null);
+    assert.equal(home.query("#rankList .rv-crown"), null);
+  });
+
+  test("結果頁五幕：逐列 tick、懸念鼓聲、爆發 snare／whoosh／champion BGM、快轉停鼓與 clean 清理", async () => {
+    const spy = `
+      globalThis.__sfx = [];
+      globalThis.__bgmWanted = false;
+      sfx = (name, vol) => __sfx.push(["sfx", name, vol]);
+      drumRoll = (duration) => __sfx.push(["drum", duration]);
+      stopDrumRoll = () => __sfx.push(["stopDrum"]);
+      bgm = (name, vol) => { __sfx.push(["bgm", name, vol]); __bgmWanted = true; };
+      isBgmWanted = () => __bgmWanted;
+    `;
+    const drain = (app) => JSON.parse(app.run("JSON.stringify(__sfx.splice(0))"));
+
+    const app = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    app.bigtv.startGame();
+    app.run("G.teams[0].score=5; G.teams[0].ok=5; G.teams[1].score=2; G.teams[1].ok=2; G.sm.force(State.INTERSTITIAL);");
+    app.run(spy);
+    app.bigtv.endGame();
+    assert.deepEqual(drain(app), []);
+    app.clock.advance(1160);
+    assert.deepEqual(drain(app), [["sfx", "tick", 0.5]]);
+    app.clock.advance(4300 - 1160);
+    assert.deepEqual(drain(app), [["drum", 1.6]]);
+    app.clock.advance(1600);
+    assert.deepEqual(drain(app), [
+      ["sfx", "tick", 0.5],
+      ["stopDrum"],
+      ["sfx", "snare", 0.9],
+      ["sfx", "whoosh", 0.45],
+      ["bgm", "champion", 0.42],
+    ]);
+    app.clock.advance(2000);
+    assert.deepEqual(drain(app), [["stopDrum"], ["sfx", "tick", 0.62]]);
+
+    // 鼓聲中按 OK（Enter）快轉：停鼓、tick、起 champion BGM（未經 act 4 唔會 snare／whoosh）
+    const fast = await createApp({ cfg: { ...DEFAULT_CFG, teams: 2 }, lines: DEFAULT_LINES });
+    fast.bigtv.startGame();
+    fast.run("G.teams[0].score=5; G.teams[0].ok=5; G.teams[1].score=2; G.teams[1].ok=2; G.sm.force(State.INTERSTITIAL);");
+    fast.run(spy);
+    fast.bigtv.endGame();
+    fast.clock.advance(4400);
+    assert.deepEqual(drain(fast), [["sfx", "tick", 0.5], ["drum", 1.6]]);
+    fast.dispatchDoc("keydown", keydown("Enter"));
+    assert.deepEqual(drain(fast), [
+      ["stopDrum"],
+      ["sfx", "tick", 0.62],
+      ["bgm", "champion", 0.42],
+    ]);
+    fast.query("#btnBackHome").click();
+    assert.deepEqual(drain(fast), [["stopDrum"]]);
+    assert.equal(fast.query("#v-result .confetti-canvas"), null);
   });
 
   test("鍵盤快捷鍵設定：keyRows 點擊、監聽新鍵、撞鍵交換、忽略修飾鍵與重設", async () => {

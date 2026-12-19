@@ -96,7 +96,6 @@ export const ID = Object.freeze({
 
   // 最終排名
   RANK_LIST: "rankList",
-  CONFETTI: "confetti",
   BTN_ADJUST_TEAMS: "btnAdjustTeams",
 
   // 動物選擇視窗
