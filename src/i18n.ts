@@ -176,7 +176,13 @@ export const EN: Readonly<Record<string, string>> = Object.freeze({
   "中文": "中文",
   "隊名": "Team name",
   "用完之後不能再跳：「": "No more skips after these run out",
-  "全場答對": "Correct"
+  "全場答對": "Correct",
+  "本局規則": "Match rules",
+  "微調": "Adjust",
+  "微調本局規則": "Adjust match rules",
+  "調整隊伍": "Edit teams",
+  "修改永久預設與題庫 →": "Edit defaults & questions →",
+  "關閉": "Close"
 });
 
 /**

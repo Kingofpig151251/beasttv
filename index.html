@@ -86,77 +86,12 @@
               <button class="round-btn" id="teamPlus" aria-label="增加一隊">+</button>
             </div>
           </div>
-          <div class="counter-card" id="rpCard" hidden>
-            <span class="counter-lbl">每隊回合</span>
-            <div class="bignum">
-              <button class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
-              <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
-              <button class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
-            </div>
-          </div>
-        </div>
-        <div class="sstep-hint round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</div>
-        <div class="rules-banner" id="rulesBanner">
-          <span class="rules-banner-txt" id="rulesSummaryText">90 秒 · 可跳 3 次 · 犯規 −1 分</span>
-          <a class="rules-edit-link" id="rulesEditLink" href="/edit">後台改規則</a>
         </div>
         <div class="namegrid" id="nameList" role="group" aria-label="隊名"></div>
-        </div>
-      </section>
-
-      <section class="sstep" data-step="1" hidden>
-        <h2 class="sstep-title">時間與規則</h2>
-        <div class="setup-console">
-          <span class="console-spark tr" aria-hidden="true">✦</span>
-          <span class="console-spark bl" aria-hidden="true">✦</span>
-          <span class="console-spark br" aria-hidden="true">✦</span>
-        <div class="setup-bento">
-          <div class="setup-panel panel-time">
-            <span class="panel-lbl">每回合時間</span>
-            <div class="bignum bignum-sec">
-              <input id="secInput" type="number" min="5" max="600" step="5" aria-label="每回合秒數">
-              <span class="bignum-unit">秒</span>
-            </div>
-            <div class="chips" id="secChips">
-              <button type="button" data-sec="30">30</button>
-              <button type="button" data-sec="60">60</button>
-              <button type="button" data-sec="90">90</button>
-              <button type="button" data-sec="120">120</button>
-            </div>
-            <details class="key-details">
-              <summary class="key-summary">鍵盤快捷鍵（選填）</summary>
-              <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
-              <div class="key-rows" id="keyRows"></div>
-              <button class="key-edit" id="keysReset" type="button">還原預設</button>
-            </details>
-          </div>
-
-          <div class="setup-panel panel-rules">
-            <span class="panel-lbl">規則</span>
-            <div class="rules">
-              <div class="rule" id="ruleSkip">
-                <div class="rule-txt"><b>可以跳過</b><span>主持可按「跳過」直接換下一題</span></div>
-                <button class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
-              </div>
-              <div class="rule sub" id="ruleSkipCap">
-                <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
-                <div class="mini-step tight">
-                  <button class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
-                  <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
-                  <button class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
-                </div>
-              </div>
-              <div class="rule" id="ruleSkipPen">
-                <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
-                <button class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
-              </div>
-              <div class="rule" id="ruleFoulPen">
-                <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
-                <button class="switch" id="swFoulPen" role="switch" aria-checked="false" aria-label="犯規扣分"><i></i></button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <button type="button" class="rules-banner" id="rulesBanner" aria-label="微調本局規則">
+          <span class="rules-banner-txt" id="rulesSummaryText">共 8 回合（約 12 分鐘）· 90 秒 · 可跳 3 次 · 犯規 −1</span>
+          <span class="rules-edit-pill" id="rulesEditPill">微調</span>
+        </button>
         </div>
       </section>
     </div>
@@ -248,7 +183,8 @@
     <div class="rank" id="rankList"></div>
     <div class="result-actions">
       <button class="btn-primary btn-big" id="btnPlayAgain">再玩一局</button>
-      <button class="btn-big" id="btnBackHome">返回主頁</button>
+      <button class="btn-big btn-glass" id="btnAdjustTeams">調整隊伍</button>
+      <button class="btn-big btn-glass" id="btnBackHome">返回主頁</button>
     </div>
   </section>
 
@@ -271,6 +207,76 @@
     <div class="sheet-title">選擇動物與隊色</div>
     <div class="animal-grid" id="animalGrid"></div>
     <button class="sheet-cancel" id="animalCancel">取消</button>
+  </div>
+</div>
+
+<div class="sheet-wrap center" id="rulesSheet" role="dialog" aria-modal="true" aria-labelledby="rulesSheetTitle">
+  <div class="sheet-card rules-sheet-card">
+    <div class="rules-sheet-head">
+      <div class="sheet-title" id="rulesSheetTitle">本局規則</div>
+      <button type="button" class="rules-close" id="rulesClose" aria-label="關閉">✕</button>
+    </div>
+    <div class="rules-sheet-meta">
+      <span class="round-sum-pill" id="roundSum">4 隊 × 2 回合 = 共 8 回合</span>
+      <span class="rules-est-time" id="rulesEstTime">約 12 分鐘</span>
+    </div>
+    <div class="rules-sheet-body">
+      <div class="rules-sheet-grid">
+        <div class="rules-sheet-box">
+          <span class="panel-lbl">每隊回合</span>
+          <div class="bignum">
+            <button type="button" class="round-btn" id="rpMinus" aria-label="減少回合">−</button>
+            <input id="rpInput" type="number" inputmode="numeric" min="1" max="5" step="1" value="2" aria-label="每隊回合數">
+            <button type="button" class="round-btn" id="rpPlus" aria-label="增加回合">+</button>
+          </div>
+        </div>
+        <div class="rules-sheet-box">
+          <span class="panel-lbl">每回合時間</span>
+          <div class="bignum bignum-sec rules-sec-compact">
+            <input id="secInput" type="number" inputmode="numeric" min="5" max="600" step="5" value="90" aria-label="每回合秒數">
+            <span class="bignum-unit">秒</span>
+          </div>
+          <div class="chips" id="secChips">
+            <button type="button" data-sec="30">30</button>
+            <button type="button" data-sec="60">60</button>
+            <button type="button" data-sec="90">90</button>
+            <button type="button" data-sec="120">120</button>
+          </div>
+        </div>
+      </div>
+      <div class="rules">
+        <div class="rule" id="ruleSkip">
+          <div class="rule-txt"><b>可以跳過</b><span>主持可按「跳過」直接換下一題</span></div>
+          <button type="button" class="switch" id="swSkip" role="switch" aria-checked="true" aria-label="可以跳過"><i></i></button>
+        </div>
+        <div class="rule sub" id="ruleSkipCap">
+          <div class="rule-txt"><b>每回合可跳</b><span>用完之後不能再跳</span></div>
+          <div class="mini-step tight">
+            <button type="button" class="round-btn sm" id="scMinus" aria-label="減少可跳次數">−</button>
+            <b class="sc-val" id="scVal" aria-live="polite" aria-label="每回合可跳次數">3</b>
+            <button type="button" class="round-btn sm" id="scPlus" aria-label="增加可跳次數">+</button>
+          </div>
+        </div>
+        <div class="rule" id="ruleSkipPen">
+          <div class="rule-txt"><b>跳過扣 1 分</b><span>每跳過一題，該隊扣一分</span></div>
+          <button type="button" class="switch" id="swSkipPen" role="switch" aria-checked="false" aria-label="跳過扣分"><i></i></button>
+        </div>
+        <div class="rule" id="ruleFoulPen">
+          <div class="rule-txt"><b>犯規扣 1 分</b><span>每犯規一次，該隊扣一分</span></div>
+          <button type="button" class="switch" id="swFoulPen" role="switch" aria-checked="true" aria-label="犯規扣分"><i></i></button>
+        </div>
+      </div>
+      <details class="key-details">
+        <summary class="key-summary">鍵盤快捷鍵（選填）</summary>
+        <p class="sstep-hint">按一下右邊的鍵，再按鍵盤上的新鍵。Esc 取消。</p>
+        <div class="key-rows" id="keyRows"></div>
+        <button class="key-edit" id="keysReset" type="button">還原預設</button>
+      </details>
+    </div>
+    <div class="rules-sheet-foot">
+      <a class="rules-backend-link" id="rulesEditLink" href="/edit">修改永久預設與題庫 →</a>
+      <button type="button" class="sheet-btn primary rules-done-btn" id="rulesDone">完成</button>
+    </div>
   </div>
 </div>
 

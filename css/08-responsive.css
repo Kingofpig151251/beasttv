@@ -171,8 +171,9 @@
     .animal-edit{width:20px; height:20px; padding:4px}
     .name-row input{min-height:34px; font-size:15px; padding:4px 6px}
     .setup-foot .btn-primary{min-width:228px; height:60px; padding:0 28px 4px; font-size:21px}
-    .result-actions{gap:10px; margin-top:14px}
-    .result-actions .btn-big{flex:1 1 0; min-width:0; height:58px; padding:0 14px 4px; font-size:17px; border-radius:16px}
+    .result-actions{gap:8px; margin-top:14px}
+    .result-actions .btn-big{flex:1 1 42%; min-width:0; height:54px; padding:0 12px 4px; font-size:16px; border-radius:16px}
+    .result-actions .btn-primary{flex:1 1 100%}
   }
   @media (max-height:560px){
     .setup-console{padding:16px 22px 18px; gap:10px}
