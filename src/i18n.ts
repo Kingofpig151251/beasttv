@@ -61,6 +61,7 @@ export const EN: Readonly<Record<string, string>> = Object.freeze({
   "開始": "Start",
   "設定": "Settings",
   "繼續": "Continue",
+  "下一步": "Next",
   "準備好": "Ready",
   "犯規": "Foul",
   "跳過": "Skip",

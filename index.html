@@ -65,9 +65,9 @@
         <svg class="icon icon-back" data-icon="back" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14.5 5 7.5 12l7 7"/></svg>
       </button>
       <div class="setup-heading" id="setupHeading">隊伍與陣容</div>
-      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟" hidden>
+      <div class="step-pills" id="stepPills" role="tablist" aria-label="設定步驟">
         <button type="button" class="step-pill cur" data-go-step="0" role="tab" aria-selected="true"><span class="step-pill-num">1</span>隊伍與陣容</button>
-        <button type="button" class="step-pill" data-go-step="1" role="tab" aria-selected="false"><span class="step-pill-num">2</span>時間與規則</button>
+        <button type="button" class="step-pill" data-go-step="1" role="tab" aria-selected="false" aria-disabled="true" disabled><span class="step-pill-num">2</span>時間與規則</button>
       </div>
       <div class="dots" id="stepDots" aria-hidden="true" hidden><i></i><i></i></div>
       <span id="stepProgress" role="status" aria-live="polite" aria-atomic="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap"></span>
@@ -81,7 +81,14 @@
           <span class="console-spark tr" aria-hidden="true">✦</span>
           <span class="console-spark bl" aria-hidden="true">✦</span>
           <span class="console-spark br" aria-hidden="true">✦</span>
-        <div class="setup-counters">
+        <div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量">
+          <button type="button" class="team-preset" data-teams="2" aria-pressed="false">2隊</button>
+          <button type="button" class="team-preset" data-teams="3" aria-pressed="false">3隊</button>
+          <button type="button" class="team-preset" data-teams="4" aria-pressed="true">4隊</button>
+          <button type="button" class="team-preset" data-teams="6" aria-pressed="false">6隊</button>
+          <button type="button" class="team-preset" data-teams="8" aria-pressed="false">8隊</button>
+        </div>
+        <div class="setup-counters" hidden>
           <div class="counter-card">
             <span class="counter-lbl">隊伍數</span>
             <div class="bignum">
@@ -100,7 +107,7 @@
     </div>
 
     <div class="setup-foot">
-      <button class="btn-primary" id="btnNext">繼續</button>
+      <button class="btn-primary" id="btnNext">下一步</button>
     </div>
   </section>
 

@@ -286,7 +286,7 @@ describe("index.html 主要按鍵圖示化", () => {
   });
 
   test("保留文字按鍵：btnEnter／btnNext／exitConfirm 不含圖示", () => {
-    const cases = { btnEnter: "開始", btnNext: "繼續", exitConfirm: "退出" };
+    const cases = { btnEnter: "開始", btnNext: "下一步", exitConfirm: "退出" };
     for (const [id, expectedText] of Object.entries(cases)) {
       const button = BUTTONS.get(id);
       assert.ok(button, `index.html 找不到按鈕 #${id}`);
@@ -424,11 +424,101 @@ describe("新 UI 素材（設計藍圖透明底素材）接入", () => {
   });
 });
 
+describe("設定頁 Step 1 對齊綜藝棚藍圖", () => {
+  const setupHtml = INDEX_HTML.slice(
+    INDEX_HTML.indexOf('id="v-setup"'),
+    INDEX_HTML.indexOf('id="v-play"'),
+  );
+  const setupCss = read("css/03-setup.css");
+  const responsiveCss = read("css/08-responsive.css");
+
+  test("頂部：藍色圓珠返回鍵＋兩個步驟膠囊（步驟 1 金光、步驟 2 玻璃）", () => {
+    assert.match(
+      setupHtml,
+      /<button class="icon-btn" id="btnStepBack"[^>]*aria-label="上一步"[^>]*title="上一步（Esc）"/,
+    );
+    assert.ok(!/id="stepPills"[^>]*\bhidden\b/.test(setupHtml), "stepPills 不應再隱藏");
+    assert.match(setupHtml, /id="stepPills"[^>]*role="tablist" aria-label="設定步驟"/);
+    assert.match(
+      setupHtml,
+      /class="step-pill cur" data-go-step="0"[^>]*aria-selected="true">\s*<span class="step-pill-num">1<\/span>隊伍與陣容/,
+    );
+    assert.match(
+      setupHtml,
+      /class="step-pill" data-go-step="1"[^>]*aria-selected="false"[^>]*disabled>\s*<span class="step-pill-num">2<\/span>時間與規則/,
+    );
+    assert.ok(setupCss.includes('background:url("/art/ui/btn-blue-orb.webp") center / contain no-repeat'));
+    assert.ok(setupCss.includes("#btnStepBack .icon{display:none}"));
+    assert.ok(setupCss.includes('url("/art/ui/btn-gold.webp")'));
+    assert.ok(setupCss.includes(".step-pill:disabled{opacity:1; cursor:default}"));
+  });
+
+  test("主面板：console-frame.webp、2／3／4／6／8 隊膠囊條與金色選中態", () => {
+    assert.match(setupHtml, /<div class="setup-console">/);
+    assert.match(setupHtml, /<div class="team-presets" id="teamPresets" role="group" aria-label="隊伍數量">/);
+    const presets = [
+      ...setupHtml.matchAll(
+        /<button type="button" class="team-preset" data-teams="(\d+)" aria-pressed="(true|false)">(\d+隊)<\/button>/g,
+      ),
+    ];
+    assert.deepEqual(presets.map((m) => m[1]), ["2", "3", "4", "6", "8"]);
+    assert.equal(presets.filter((m) => m[2] === "true").length, 1, "只可有一個預設選中");
+    assert.equal(presets.find((m) => m[2] === "true")[1], "4");
+    for (const id of [
+      "teamMinus", "teamInput", "teamPlus", "nameList",
+      "rulesBanner", "rulesSummaryText", "btnNext",
+    ]) {
+      assert.ok(setupHtml.includes(`id="${id}"`), `設定頁缺少既有 id #${id}`);
+    }
+    assert.match(setupHtml, /<div class="setup-counters" hidden>/);
+    assert.ok(setupCss.includes('background:url("/art/ui/console-frame.webp") center / 100% 100% no-repeat'));
+    assert.ok(setupCss.includes('.team-preset[aria-pressed="true"]{background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat'));
+    assert.ok(setupCss.includes(".setup-counters{display:none}"));
+  });
+
+  test("隊伍卡：立體漸層、圓形動物徽章突出卡頂、可編輯粗體隊名與窄屏換行", () => {
+    assert.ok(setupCss.includes(".name-row{--avatar:clamp(88px, 14vh, 118px);"));
+    assert.ok(setupCss.includes("min-height:calc(var(--avatar) + 86px)"));
+    assert.ok(setupCss.includes("top:calc(var(--avatar) * -.42)"));
+    assert.ok(setupCss.includes("font-family:var(--font-display); font-size:clamp(20px, 3.1vh, 27px); font-weight:900"));
+    assert.ok(setupCss.includes(".name-row[data-team=\"chick\"] input{color:var(--gold-ink)"));
+    assert.ok(setupCss.includes(".namegrid[data-count=\"2\"]"));
+    assert.ok(setupCss.includes(".namegrid[data-count=\"8\"]"));
+    assert.match(
+      responsiveCss,
+      /@media \(max-width:520px\) and \(min-height:421px\)\{[\s\S]*?\.namegrid,\.namegrid\[data-count\]\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
+    );
+    assert.match(responsiveCss, /@media \(max-width:360px\) and \(min-height:421px\)\{/);
+  });
+
+  test("底部主按鈕：btn-gold.webp 質感，文字「下一步」", () => {
+    assert.match(
+      setupHtml,
+      /<div class="setup-foot">\s*<button class="btn-primary" id="btnNext">下一步<\/button>/,
+    );
+    assert.ok(setupCss.includes(".setup-foot .btn-primary{position:relative; min-width:270px; height:76px;"));
+    assert.ok(read("css/04-buttons.css").includes('background:url("/art/ui/btn-gold.webp") center / 100% 100% no-repeat;'));
+  });
+
+  test("藍圖素材已在 sw.js 預快取且實體存在", () => {
+    const sw = read("sw.js");
+    for (const asset of [
+      "/art/ui/btn-blue-orb.webp",
+      "/art/ui/console-frame.webp",
+      "/art/ui/btn-gold.webp",
+    ]) {
+      assert.ok(sw.includes(`"${asset}"`), `sw.js SHELL 缺少 ${asset}`);
+      assert.ok(existsSync(resolve(ROOT, asset.slice(1))), `素材不存在：${asset}`);
+    }
+  });
+});
+
 describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
   test("i18n 保留／補齊圖示按鍵會用到的翻譯", () => {
     const expected = {
       再玩: "Play again",
       再玩一局: "Play again",
+      下一步: "Next",
       切換語言: "Switch language",
       返回主頁: "Back to home",
       關閉: "Close",
@@ -457,6 +547,8 @@ describe("圖示化相關 i18n 與 app.ts 動態更新", () => {
     assert.ok(app.includes("setButtonLabel"));
     assert.ok(app.includes("b.dataset.badge = inf ?"), "跳過次數應寫入 data-badge 角標");
     assert.ok(!app.includes('setButtonLabel(b, skipText)'), "跳過鍵不應再把次數寫成中央文字");
+    assert.ok(app.includes("function syncTeamPresets"), "隊伍數 preset 應同步 aria-pressed 與雙語文字");
+    assert.ok(app.includes('$$(".team-preset").forEach'), "隊伍數 preset 應綁定點擊事件");
     assert.ok(!app.includes("▶"));
     assert.ok(!app.includes("↺"));
     assert.ok(!app.includes('textContent = "English"'));

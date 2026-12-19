@@ -427,6 +427,18 @@ $("#btnEnter").addEventListener("click", (e)=>{
   }
 }, true);
 
+/* 隊伍數膠囊條：2／3／4／6／8 隊，選中項由 aria-pressed 觸發金光樣式 */
+function syncTeamPresets(): void {
+  $$(".team-preset").forEach(b=>{
+    const n = Number(b.dataset.teams);
+    const txt = isEn() ? `${n} teams` : `${n}隊`;
+    const aria = isEn() ? `${n} teams` : `${n} 隊`;
+    if(b.textContent !== txt) b.textContent = txt;
+    b.setAttribute("aria-label", aria);
+    b.setAttribute("aria-pressed", String(n === cfg.teams));
+  });
+}
+
 function renderSetup(){
   translateTree(document.body);
   const qc = $("#qCount");
@@ -439,6 +451,7 @@ function renderSetup(){
   $("#teamInput").value = String(cfg.teams);
   $("#teamMinus").disabled = cfg.teams <= 2;
   $("#teamPlus").disabled  = cfg.teams >= 8;
+  syncTeamPresets();
   const rp = $("#rpInput");
   if(rp){
     rp.value = String(cfg.roundsPer);
@@ -770,7 +783,7 @@ function syncNext(){
   const next = $("#btnNext");
   next.disabled = false;                       // 題目未載入時唔可以靜靜封死（派對現場會卡住、又冇提示）
   if(ok){
-    next.textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
+    next.textContent = SETUP.i < LAST_STEP ? T("繼續") : T("下一步");
   } else {
     next.textContent = T("重試載入");
   }
@@ -796,7 +809,7 @@ function goStep(i: number, dir: number): void {
     p.classList.toggle("cur", cur);
     p.setAttribute("aria-selected", String(cur));
   });
-  $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("開始遊戲");
+  $("#btnNext").textContent = SETUP.i < LAST_STEP ? T("繼續") : T("下一步");
   syncNext();
 
 }
@@ -1583,6 +1596,9 @@ function setTeams(n: number): void {
 $("#teamInput").onchange = e=> setTeams(Number((e.target as HTMLInputElement).value));
 $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
 $("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1);
+$$(".team-preset").forEach(b=>{
+  b.onclick = ()=> setTeams(Number(b.dataset.teams));
+});
 function setRounds(n: number): void {
   cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+n || 2)));
   saveCfg(); renderSetup(); scheduleAdminSave();

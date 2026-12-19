@@ -554,6 +554,17 @@ function buildDocument() {
   doc.unique.set("#secChips", secChips);
   doc.lists.set("#secChips button", chips);
 
+  // 隊伍數膠囊條（2／3／4／6／8 隊）
+  const teamPresets = [];
+  for (const n of [2, 3, 4, 6, 8]) {
+    const button = doc.createElement("button");
+    button.className = "team-preset";
+    button.dataset.teams = String(n);
+    views["v-setup"].appendChild(button);
+    teamPresets.push(button);
+  }
+  doc.lists.set(".team-preset", teamPresets);
+
   // 判定按鈕（純圖示＋data-badge 角標；冇 .btn-label 文字）
   const judges = [];
   for (const [name, cls, labelText, badge] of [
@@ -1075,7 +1086,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     app3.dispatchWindow("focus");
     await flushAsync(); await flushAsync();
     assert.equal(app3.bigtv.lines.length, DEFAULT_LINES.length);
-    assert.equal(app3.query("#btnNext").textContent, "開始遊戲");
+    assert.equal(app3.query("#btnNext").textContent, "下一步");
     assert.equal(consoleLogs.length, 0);
   });
 
@@ -1128,13 +1139,20 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     const langBtn = doc.getElementById("btnLang");
     const langLabel = langBtn.querySelector(".btn-label");
     assert.equal(langLabel.textContent, "EN");
+    assert.equal(queryAll(".team-preset")[2].textContent, "4隊");
+    assert.equal(queryAll(".team-preset")[2].getAttribute("aria-label"), "4 隊");
+    assert.equal(queryAll(".team-preset")[2].getAttribute("aria-pressed"), "true");
     langBtn.click();
     assert.equal(doc.documentElement.lang, "en");
     assert.equal(langLabel.textContent, "中");
+    assert.equal(queryAll(".team-preset")[2].textContent, "4 teams");
+    assert.equal(queryAll(".team-preset")[2].getAttribute("aria-label"), "4 teams");
+    assert.equal(queryAll(".team-preset")[2].getAttribute("aria-pressed"), "true");
     assert.equal(bigtv.cfg.custom.length >= 0, true);
     langBtn.click();
     assert.equal(doc.documentElement.lang, "zh-Hant-HK");
     assert.equal(langLabel.textContent, "EN");
+    assert.equal(queryAll(".team-preset")[2].textContent, "4隊");
 
     // 進入設定頁（btnEnter.onclick = startSetup）
     const enter = query("#btnEnter");
@@ -1150,7 +1168,7 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     assert.equal(steps[1].hasAttribute("inert"), true);
     assert.equal(dotItems[0].classList.contains("cur"), true);
     assert.equal(query("#stepProgress").textContent, "第 1 步，共 1 步");
-    assert.equal(query("#btnNext").textContent, "開始遊戲");
+    assert.equal(query("#btnNext").textContent, "下一步");
 
     // 規則改由後台控，前台單步直接回主頁
     query("#btnStepBack").click();
@@ -1211,6 +1229,24 @@ describe("app.ts UI 覆蓋：設定頁與品牌", () => {
     query("#teamInput").onchange({ target: { value: "8" } });
     query("#teamInput").onchange({ target: { value: "1" } });
     assert.equal(bigtv.cfg.teams, 2);
+
+    // 隊伍數膠囊條：2／3／4／6／8，點擊後同步 cfg、nameList 與 aria-pressed
+    const presets = queryAll(".team-preset");
+    assert.deepEqual(presets.map((b) => b.dataset.teams), ["2", "3", "4", "6", "8"]);
+    assert.equal(presets[0].getAttribute("aria-pressed"), "true");
+    assert.equal(presets[1].getAttribute("aria-pressed"), "false");
+    assert.equal(presets[0].textContent, "2隊");
+    presets[3].click();
+    assert.equal(bigtv.cfg.teams, 6);
+    assert.equal(query("#teamInput").value, "6");
+    assert.equal(presets[3].getAttribute("aria-pressed"), "true");
+    assert.equal(presets[0].getAttribute("aria-pressed"), "false");
+    assert.equal(queryAll("#nameList input").length, 6);
+    presets[2].click();
+    assert.equal(bigtv.cfg.teams, 4);
+    assert.equal(presets[2].getAttribute("aria-pressed"), "true");
+    assert.equal(presets[3].getAttribute("aria-pressed"), "false");
+
     query("#rpPlus").click(); query("#rpPlus").click(); query("#rpPlus").click(); query("#rpPlus").click();
     assert.equal(bigtv.cfg.roundsPer, 5);
     query("#rpPlus").click();
@@ -1632,7 +1668,7 @@ describe("app.ts UI 覆蓋：遊戲流程與鍵盤", () => {
     query("#btnEnter").click();
     clock.advance(300);
     assert.equal(app.run("SETUP.i"), 0);
-    assert.equal(query("#btnNext").textContent, "開始遊戲");
+    assert.equal(query("#btnNext").textContent, "下一步");
     query("#btnNext").click(); // launchGame
     assert.equal(app.run("SETUP.busy"), true);
     assert.equal(doc.body.classList.contains("is-launch"), true);

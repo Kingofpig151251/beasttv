@@ -34,6 +34,7 @@ export const ID = Object.freeze({
   TEAM_MINUS: "teamMinus",
   TEAM_PLUS: "teamPlus",
   TEAM_INPUT: "teamInput",
+  TEAM_PRESETS: "teamPresets",
   NAME_LIST: "nameList",
   RP_MINUS: "rpMinus",
   RP_PLUS: "rpPlus",
