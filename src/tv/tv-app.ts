@@ -1,14 +1,29 @@
 /**
  * 百獸台 · Android TV 10-foot 客廳版前端
  *
- * 獨立於網頁版 app.ts / src/，只服務 tv.html。
- * - 1920×1080 固定設計稿，等比置中縮放；所有操作介面保持一致的安全邊距。
- * - 四個畫面：首頁 → 選題庫／回合時間 → 遊戲 → 結算頒獎台。
+ * 獨立於網頁版 app.ts / index.html，只服務 tv.html。
+ * - 1920×1080 固定設計稿，等比置中縮放；所有操作介面保持 5% 安全邊距。
+ * - 視覺 1:1 對齊最新網頁版綜藝棚（Royal Cobalt Stage）：沿用 src/styles/tokens.css 與
+ *   public/art/ui/* 實圖素材（logo-beasttv、trophy-crown、podium-1st/2nd/3rd、
+ *   btn-gold/red/amber/green/glass、btn-orb-glass、btn-blue-orb、console-frame…）。
+ * - 題庫：內建 samples/question-bank-v2.json（8 大分類 × 40 題 = 320 題），
+ *   /api/tv/banks 有資料時合併；選題庫時可用遙控器左右鍵切換難度（全部／簡單／中等／困難）
+ *   與回合時間（60／90 秒）。
+ * - 出題接上 src/shared/deck.ts 的 12 小時跨局防重複洗牌袋（buildOrderedPool / markSeen）。
+ * - 倒數環重用 src/shared/ui/ring.ts（藍 → 橘 → 紅三段狀態），彩帶重用 src/shared/confetti.ts。
+ * - 四個畫面：首頁 → 題庫／難度／時間 → 遊戲 → 頒獎台。
  * - 宣告式焦點導航：每個畫面用明確的 focus id 列（FocusLayout.rows）同少量 overrides，
  *   完全唔用 getBoundingClientRect 幾何最近鄰。
- * - /api/tv/banks 失敗、格式唔啱或冇題目時，fallback 內建離線題庫 JSON。
- * - 所有動畫只用 transform / opacity / filter，唔受 prefers-reduced-motion 影響。
+ * - 所有裝飾動畫只用 transform / opacity / filter，並且唔受 prefers-reduced-motion 影響
+ *   （SlimboxTV 實測 animator_duration_scale=0）。
  */
+
+import questionBankV2 from "../../samples/question-bank-v2.json";
+import { isBankLevel, type BankLevel } from "../shared/bank.ts";
+import { buildOrderedPool, markSeen } from "../shared/deck.ts";
+import { icon, type IconName } from "../shared/icons.ts";
+import { launchConfetti, type ConfettiController } from "../shared/confetti.ts";
+import { renderRing } from "../shared/ui/ring.ts";
 
 /* ================= 設計稿與常數 ================= */
 
@@ -18,7 +33,7 @@ export const SAFE_MARGIN_RATIO = 0.05;
 
 export const TV_BANKS_ENDPOINT = "/api/tv/banks";
 export const BANKS_TIMEOUT_MS = 2500;
-export const MAX_TV_BANKS = 8;
+export const MAX_TV_BANKS = 12;
 
 export const ROUND_OPTIONS = [60, 90] as const;
 export type TvRoundSeconds = (typeof ROUND_OPTIONS)[number];
@@ -61,7 +76,7 @@ export function tvTeamConfig(teamId: TvTeamId): TvTeamConfig {
   return TEAM_CONFIG_BY_ID[teamId];
 }
 
-/** 圓形大頭照（隊伍膠囊、分數板、選隊提示用）。 */
+/** 圓形大頭照（隊伍膠囊、頒獎台銘牌用）。 */
 export function tvTeamIcon(teamId: TvTeamId): string {
   return `/art/team/${tvTeamConfig(teamId).animal}.webp`;
 }
@@ -71,9 +86,19 @@ export function tvTeamSprite(teamId: TvTeamId, pose: TvSpritePose = "idle"): str
   return `/art/team/${tvTeamConfig(teamId).animal}-${pose}.webp`;
 }
 
+/** 題庫卡分類徽章底色（依分類順序循環）。 */
+export const CATEGORY_ACCENTS: readonly string[] = Object.freeze([
+  "#FF6B6B", "#34C759", "#FFB01F", "#3898FF",
+  "#2ED3FF", "#B07CFF", "#FF7AC6", "#5B8DEF",
+]);
+
+export type TvBankSource = "api" | "builtin" | "offline";
+
 export interface TvQuestion {
   id: string;
   text: string;
+  /** 難度；舊 API 題目冇標示時視為 medium。 */
+  difficulty?: BankLevel;
 }
 
 export interface TvBank {
@@ -81,7 +106,9 @@ export interface TvBank {
   name: string;
   subtitle: string;
   questions: TvQuestion[];
-  source: "api" | "offline";
+  source: TvBankSource;
+  /** 跨局防重複洗牌袋鍵（可選；預設由 bank.id 推導）。 */
+  deckKey?: string;
 }
 
 export interface TvTeamState {
@@ -130,9 +157,58 @@ export function applyStageScale(
   return scale;
 }
 
-/* ================= 內建離線題庫 JSON ================= */
+/* ================= 難度 ================= */
 
-/** 與 /api/tv/banks 相同形狀（id / name / words），供離線 fallback 使用。 */
+export type TvDifficulty = "all" | "easy" | "medium" | "hard";
+export const DIFFICULTY_OPTIONS = ["all", "easy", "medium", "hard"] as const;
+
+export const DIFFICULTY_LABELS: Readonly<Record<TvDifficulty, string>> = Object.freeze({
+  all: "全部",
+  easy: "簡單",
+  medium: "中等",
+  hard: "困難",
+});
+
+export function normalizeDifficulty(value: unknown): TvDifficulty {
+  return value === "easy" || value === "medium" || value === "hard" ? value : "all";
+}
+
+/** 左右鍵：右＝下一個難度、左＝上一個（循環）。 */
+export function cycleDifficulty(current: TvDifficulty, direction: "left" | "right"): TvDifficulty {
+  const index = DIFFICULTY_OPTIONS.indexOf(normalizeDifficulty(current));
+  const count = DIFFICULTY_OPTIONS.length;
+  const next = (index + (direction === "right" ? 1 : -1) + count) % count;
+  return DIFFICULTY_OPTIONS[next]!;
+}
+
+export function questionDifficulty(question: TvQuestion): BankLevel {
+  return isBankLevel(question.difficulty) ? question.difficulty : "medium";
+}
+
+/** 依難度篩選題目；"all" 回傳原題庫。 */
+export function filterBankByDifficulty(bank: TvBank, difficulty: TvDifficulty): TvBank {
+  const filter = normalizeDifficulty(difficulty);
+  if (filter === "all") return bank;
+  return {
+    ...bank,
+    questions: bank.questions.filter((question) => questionDifficulty(question) === filter),
+  };
+}
+
+export function difficultyCount(bank: TvBank, difficulty: TvDifficulty): number {
+  const filter = normalizeDifficulty(difficulty);
+  if (filter === "all") return bank.questions.length;
+  return bank.questions.filter((question) => questionDifficulty(question) === filter).length;
+}
+
+/** 每個分類／難度的洗牌袋鍵：同一題庫、同一難度跨局共用 12 小時記錄。 */
+export function tvDeckKey(bankId: string, difficulty: TvDifficulty = "all"): string {
+  return `v2-${bankId}-${normalizeDifficulty(difficulty)}`;
+}
+
+/* ================= 內建離線題庫 JSON（舊 API 契約 fallback） ================= */
+
+/** 與 /api/tv/banks 相同形狀（id / name / words），供舊版離線 fallback 使用。 */
 export const OFFLINE_BANKS_JSON = [
   {
     id: "offline-animals",
@@ -218,6 +294,10 @@ function questionText(entry: unknown): string {
   return pickString(record, ["text", "t", "word", "question", "q", "title", "name", "label"]);
 }
 
+function normalizeKey(text: string): string {
+  return text.replace(/\s+/g, "").toLowerCase();
+}
+
 function normalizeQuestions(raw: unknown, bankId: string): TvQuestion[] {
   let entries: unknown[] = [];
   if (Array.isArray(raw)) entries = raw;
@@ -228,10 +308,10 @@ function normalizeQuestions(raw: unknown, bankId: string): TvQuestion[] {
   for (const entry of entries) {
     const text = questionText(entry);
     if (!text || text.startsWith("#")) continue;
-    const key = text.replace(/\s+/g, "").toLowerCase();
+    const key = normalizeKey(text);
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ id: `${bankId}-q${out.length + 1}`, text: text.slice(0, 60) });
+    out.push({ id: `${bankId}-q${out.length + 1}`, text: text.slice(0, 60), difficulty: "medium" });
   }
   return out;
 }
@@ -244,28 +324,120 @@ function rawQuestions(record: Record<string, unknown>): unknown {
 }
 
 /**
+ * 解析 samples/question-bank-v2.json 形狀：
+ *   { categories: [{ id, name, description }], questions: [{ word, categoryId, category, difficulty }] }
+ * 依分類分組、去重；冇分類嘅題目歸入「其他」。
+ */
+export function parseQuestionBankV2(payload: unknown, source: TvBankSource = "builtin"): TvBank[] {
+  const record = asRecord(payload);
+  if (!record) return [];
+  const rawCategories = Array.isArray(record.categories) ? record.categories : [];
+  const rawQuestions = Array.isArray(record.questions) ? record.questions : [];
+  if (!rawQuestions.length) return [];
+
+  const banks: TvBank[] = [];
+  const byId = new Map<string, TvBank>();
+  const usedIds = new Set<string>();
+  const categoryNameToId = new Map<string, string>();
+
+  const addBank = (rawId: string, name: string, subtitle: string): TvBank => {
+    let id = normalizeBankId(rawId, banks.length);
+    if (usedIds.has(id)) {
+      let suffix = 2;
+      while (usedIds.has(`${id}-${suffix}`)) suffix += 1;
+      id = `${id}-${suffix}`;
+    }
+    usedIds.add(id);
+    const bank: TvBank = { id, name: name.slice(0, 40), subtitle: subtitle.slice(0, 80), questions: [], source };
+    banks.push(bank);
+    byId.set(id, bank);
+    if (name) categoryNameToId.set(name, id);
+    return bank;
+  };
+
+  rawCategories.forEach((entry, index) => {
+    const category = asRecord(entry);
+    if (!category) return;
+    const name = pickString(category, ["name", "title", "label"]);
+    const rawId = pickString(category, ["id", "slug", "key"]) || name || `category-${index + 1}`;
+    const subtitle = pickString(category, ["description", "subtitle", "desc"]);
+    addBank(rawId, name || rawId, subtitle);
+  });
+
+  let otherBank: TvBank | null = null;
+  for (const entry of rawQuestions) {
+    const item = asRecord(entry);
+    if (!item) continue;
+    const word = questionText(item);
+    if (!word || word.startsWith("#")) continue;
+    const rawCat = pickString(item, ["categoryId", "category", "cat"]);
+    const categoryName = pickString(item, ["category", "categoryName"]);
+    let bank = (rawCat ? byId.get(normalizeBankId(rawCat, 0)) : undefined)
+      ?? (categoryName ? byId.get(categoryNameToId.get(categoryName) ?? "") : undefined);
+    if (!bank && rawCat) {
+      const directId = normalizeBankId(rawCat, banks.length);
+      bank = byId.get(directId);
+    }
+    if (!bank) {
+      if (!otherBank) {
+        otherBank = banks.find((entryBank) => entryBank.id === "other") ?? addBank("other", "其他", "未分類題目");
+      }
+      bank = otherBank;
+    }
+    const key = normalizeKey(word);
+    if (!key || bank.questions.some((question) => normalizeKey(question.text) === key)) continue;
+    const rawLevel = pickString(item, ["difficulty", "level", "d"]).toLowerCase();
+    const difficulty: BankLevel = isBankLevel(rawLevel) ? rawLevel : "medium";
+    bank.questions.push({
+      id: `${bank.id}-q${bank.questions.length + 1}`,
+      text: word.slice(0, 60),
+      difficulty,
+    });
+  }
+
+  return banks.filter((bank) => bank.questions.length > 0);
+}
+
+export interface QuestionBankV2Payload {
+  version?: number;
+  name?: string;
+  categories?: unknown[];
+  questions?: unknown[];
+}
+
+/** 內建題庫（預設載入）：samples/question-bank-v2.json → 8 類 × 40 題 = 320 題。 */
+export function builtinBanks(): TvBank[] {
+  return parseQuestionBankV2(questionBankV2 as QuestionBankV2Payload, "builtin");
+}
+
+/**
  * 接受以下形狀：
  * - 陣列：[{ id, name, words }] （/api/tv/banks 實際回傳）
+ * - v2 題庫：{ categories: [...], questions: [{ word, categoryId, difficulty }] }
  * - 包裝物件：{ banks | categories | items | data: [...] } 或 { ok:true, banks:[...] }
  * - 題目欄位可用 words / questions / text / entries；元素可為字串或 { text | t | word | ... }
  */
 export function parseBanksResponse(payload: unknown): TvBank[] {
+  const record = asRecord(payload);
+  if (record && Array.isArray(record.questions)) {
+    return parseQuestionBankV2(record, "api");
+  }
   const list = extractBankList(payload);
   const out: TvBank[] = [];
   const usedIds = new Set<string>();
   list.forEach((entry, index) => {
-    const record = asRecord(entry);
-    if (!record) return;
-    const rawId = pickString(record, ["id", "slug", "key"]) || `bank-${index + 1}`;
+    const item = asRecord(entry);
+    if (!item) return;
+    const rawId = pickString(item, ["id", "slug", "key"]) || `bank-${index + 1}`;
     let id = normalizeBankId(rawId, index);
     if (usedIds.has(id)) {
       let suffix = 2;
       while (usedIds.has(`${id}-${suffix}`)) suffix += 1;
       id = `${id}-${suffix}`;
     }
-    const name = (pickString(record, ["name", "title", "label"]) || id).slice(0, 40);
-    const subtitle = pickString(record, ["subtitle", "description", "desc"]).slice(0, 80);
-    const questions = normalizeQuestions(rawQuestions(record), id);
+    const name = (pickString(item, ["name", "title", "label"]) || id).slice(0, 40);
+    const subtitle = pickString(item, ["subtitle", "description", "desc"]).slice(0, 80);
+    const questions = normalizeQuestions(rawQuestions(item), id);
     if (!questions.length) return;
     usedIds.add(id);
     out.push({ id, name, subtitle, questions, source: "api" });
@@ -278,13 +450,44 @@ export function offlineBanks(): TvBank[] {
 }
 
 /**
- * 先讀 /api/tv/banks；任何網絡錯誤、逾時、非 2xx、JSON 解析失敗、空清單或冇有效題目，
- * 一律 fallback 內建離線題庫。永不 reject。
+ * 合併題庫：同名 id 會合併題目（去重、以基底題庫順序為主），其他 API 題庫附加在後。
+ * 上限 MAX_TV_BANKS 類；API 有貢獻時該類標記為 "api"，方便 UI 顯示來源。
+ */
+export function mergeTvBanks(
+  base: readonly TvBank[],
+  extra: readonly TvBank[],
+  limit: number = MAX_TV_BANKS,
+): TvBank[] {
+  const out: TvBank[] = base.map((bank) => ({ ...bank, questions: bank.questions.slice() }));
+  for (const incoming of extra) {
+    const existing = out.find((bank) => bank.id === incoming.id);
+    if (existing) {
+      const seen = new Set(existing.questions.map((question) => normalizeKey(question.text)));
+      for (const question of incoming.questions) {
+        const key = normalizeKey(question.text);
+        if (!key || seen.has(key)) continue;
+        seen.add(key);
+        existing.questions.push({ ...question, id: `${existing.id}-q${existing.questions.length + 1}` });
+      }
+      existing.source = "api";
+      if (!existing.subtitle && incoming.subtitle) existing.subtitle = incoming.subtitle;
+    } else if (!out.some((bank) => bank.id === incoming.id)) {
+      out.push({ ...incoming, questions: incoming.questions.slice() });
+    }
+  }
+  return out.slice(0, limit);
+}
+
+/**
+ * 先準備內建 v2 題庫（8 類 × 40 題）；再讀 /api/tv/banks，成功就合併（同 id 合題、其他附加）。
+ * 任何網絡錯誤、逾時、非 2xx、JSON 解析失敗或空清單，一律回傳內建題庫。永不 reject。
  */
 export async function loadTvBanks(
   fetchImpl?: typeof fetch,
   timeoutMs = BANKS_TIMEOUT_MS,
 ): Promise<TvBank[]> {
+  const builtin = builtinBanks();
+  const fallback = builtin.length ? builtin : offlineBanks();
   const impl = fetchImpl ?? (typeof fetch === "function" ? fetch : undefined);
   if (impl) {
     let timer: ReturnType<typeof setTimeout> | null = null;
@@ -300,16 +503,16 @@ export async function loadTvBanks(
       });
       if (response?.ok) {
         const payload: unknown = await response.json();
-        const banks = parseBanksResponse(payload);
-        if (banks.length) return banks;
+        const apiBanks = parseBanksResponse(payload);
+        if (apiBanks.length) return mergeTvBanks(fallback, apiBanks);
       }
     } catch {
-      /* 網絡／逾時／解析失敗 → 用離線題庫 */
+      /* 網絡／逾時／解析失敗 → 用內建題庫 */
     } finally {
       if (timer !== null) clearTimeout(timer);
     }
   }
-  return offlineBanks();
+  return fallback;
 }
 
 /* ================= 計分與頒獎台 ================= */
@@ -330,17 +533,42 @@ export function buildPodium(teams: readonly TvTeamState[]): PodiumEntry[] {
   });
 }
 
+/**
+ * 決定每隊在頒獎台的欄位：冠軍置中（2）、亞軍左（1）、季軍右（3）。
+ * 並列冠軍時依序佔用 2、1、3；任何超額情況退回下一個空欄。
+ */
+export function podiumSlots(entries: readonly PodiumEntry[]): number[] {
+  const used = new Set<number>();
+  const preferred: Record<number, readonly number[]> = { 1: [2, 1, 3], 2: [1], 3: [3] };
+  return entries.map((entry) => {
+    for (const slot of preferred[Math.min(entry.rank, 3)] ?? []) {
+      if (!used.has(slot)) {
+        used.add(slot);
+        return slot;
+      }
+    }
+    for (let slot = 1; slot <= 3; slot += 1) {
+      if (!used.has(slot)) {
+        used.add(slot);
+        return slot;
+      }
+    }
+    return 2;
+  });
+}
+
 /* ================= 宣告式焦點順序 ================= */
 
 export interface FocusLayout {
   defaultFocus: string;
   /** 明確焦點列；同一列由左至右，上下列對齊同一欄（短列夾到最右）。 */
   rows: string[][];
-  /** 少量例外：例如始終由最後一列跳去時間掣。 */
+  /** 少量例外：例如始終由最後一列跳去時間／難度掣。 */
   overrides?: Record<string, Partial<Record<TvDirection, string>>>;
 }
 
 export const BANK_TIME_FOCUS_ID = "tv-bank-time";
+export const BANK_DIFFICULTY_FOCUS_ID = "tv-bank-difficulty";
 
 export function bankFocusId(index: number): string {
   return `tv-bank-${index}`;
@@ -367,35 +595,62 @@ export const TURN_END_FOCUS_LAYOUT: FocusLayout = {
 };
 
 /**
- * 題庫畫面：題庫卡每 2 張一列；時間掣放第一列最右；任何右欄題庫卡按右會跳去時間掣。
- * 時間掣的左右鍵由控制器用來切換 60/90 秒，所以 layout 的 left/right 留在原地；
- * 上／下就返去題庫卡（上 → 第一列右欄、下 → 最後一張）等用家唔會困在時間掣。
+ * 題庫畫面：題庫卡每 2 張一列；右欄第一列係難度掣、第二列係時間掣（冇第二列就排第一列尾）。
+ * 任何右欄題庫卡按右會跳去難度掣；難度／時間掣的左右鍵由控制器用來切換選項，所以 layout
+ * 的 left／right 留在原地；上下就返去題庫卡。省略 difficultyId 時保留舊版單時間掣行為。
  */
 export function buildBankFocusLayout(
   bankIds: readonly string[],
   timeId: string = BANK_TIME_FOCUS_ID,
+  difficultyId?: string,
 ): FocusLayout {
   const rows: string[][] = [];
   for (let i = 0; i < bankIds.length; i += 2) {
     rows.push(bankIds.slice(i, i + 2));
   }
-  if (rows.length === 0) rows.push([timeId]);
-  else rows[0]!.push(timeId);
+  if (rows.length === 0) rows.push([]);
+  rows[0]!.push(difficultyId ?? timeId);
+  if (difficultyId) {
+    if (rows.length > 1) rows[1]!.push(timeId);
+    else rows[0]!.push(timeId);
+  }
 
   const firstRight = bankIds[Math.min(1, bankIds.length - 1)];
   const lastBank = bankIds[bankIds.length - 1];
-  const overrides: Record<string, Partial<Record<TvDirection, string>>> = {
-    [timeId]: {
+  const overrides: Record<string, Partial<Record<TvDirection, string>>> = {};
+  const rightColumnTarget = difficultyId ?? timeId;
+
+  for (let i = 1; i < bankIds.length; i += 2) {
+    overrides[bankIds[i]!] = { ...(overrides[bankIds[i]!] ?? {}), right: rightColumnTarget };
+  }
+
+  if (difficultyId) {
+    overrides[difficultyId] = {
+      left: difficultyId,
+      right: difficultyId,
+      up: firstRight ?? timeId,
+      down: timeId,
+    };
+    overrides[timeId] = {
+      left: timeId,
+      right: timeId,
+      up: difficultyId,
+      down: lastBank ?? difficultyId,
+    };
+  } else {
+    overrides[timeId] = {
       left: timeId,
       right: timeId,
       up: firstRight ?? timeId,
       down: lastBank ?? firstRight ?? timeId,
-    },
-  };
-  for (let i = 1; i < bankIds.length; i += 2) {
-    overrides[bankIds[i]!] = { ...(overrides[bankIds[i]!] ?? {}), right: timeId };
+    };
   }
-  return { defaultFocus: bankIds[0] ?? timeId, rows, overrides };
+
+  return {
+    defaultFocus: bankIds[0] ?? difficultyId ?? timeId,
+    rows,
+    overrides,
+  };
 }
 
 export function layoutContainsId(layout: FocusLayout, id: string): boolean {
@@ -493,11 +748,24 @@ export function isBackKey(key: string, keyCode = 0): boolean {
 
 export type TurnAdvanceResult = "next" | "finished" | "ignored";
 
+export interface TvGameDeckOptions {
+  /** 覆寫洗牌袋鍵（預設 bank.deckKey ?? `tv-${bank.id}`）。 */
+  deckKey?: string;
+  /** false = 唔寫入 12 小時已出題記錄（純邏輯測試用）；預設 true。 */
+  persistSeen?: boolean;
+}
+
+interface PoolEntry {
+  t: string;
+  q: TvQuestion;
+}
+
 export class TvGame {
   readonly bank: TvBank;
   readonly roundSeconds: TvRoundSeconds;
   readonly totalTurns = TOTAL_TURNS;
   readonly teams: [TvTeamState, TvTeamState];
+  readonly deckKey: string;
 
   turnIndex = 0;
   phase: TvPhase = "ready";
@@ -508,38 +776,43 @@ export class TvGame {
   turnStats: TurnStats = { correct: 0, skip: 0, foul: 0 };
 
   private pausedFrom: "ready" | "playing" | "turnEnd" | null = null;
-  private deck: number[];
+  private pool: PoolEntry[];
   private deckPos = 0;
   private readonly rng: () => number;
+  private readonly persistSeen: boolean;
 
   constructor(
     bank: TvBank,
     roundSeconds: number = DEFAULT_ROUND_SECONDS,
     rng: () => number = Math.random,
+    deckOptions: TvGameDeckOptions = {},
   ) {
     if (!bank.questions.length) throw new Error("TvGame requires a bank with at least one question");
     this.bank = bank;
     this.roundSeconds = normalizeRoundSeconds(roundSeconds);
     this.remainingMs = this.roundSeconds * 1000;
     this.rng = rng;
+    this.deckKey = deckOptions.deckKey ?? bank.deckKey ?? `tv-${bank.id}`;
+    this.persistSeen = deckOptions.persistSeen !== false;
     this.teams = [
       { id: "A", name: tvTeamConfig("A").name, score: 0, correct: 0, skip: 0, foul: 0 },
       { id: "B", name: tvTeamConfig("B").name, score: 0, correct: 0, skip: 0, foul: 0 },
     ];
-    this.deck = this.shuffleIndexes();
-    this.currentQuestion = this.bank.questions[this.deck[0]!]!;
+    this.pool = this.buildPool();
+    this.currentQuestion = this.pool[0]!.q;
+    this.noteSeen();
   }
 
-  private shuffleIndexes(): number[] {
-    const indexes = this.bank.questions.map((_, index) => index);
-    for (let i = indexes.length - 1; i > 0; i -= 1) {
-      const random = Math.min(0.999999999, Math.max(0, this.rng()));
-      const j = Math.floor(random * (i + 1));
-      const current = indexes[i]!;
-      indexes[i] = indexes[j]!;
-      indexes[j] = current;
-    }
-    return indexes;
+  /**
+   * 以 src/shared/deck.ts 排出題目次序：未出過的新題先洗牌，出過的依上次出題時間由舊到新。
+   */
+  private buildPool(): PoolEntry[] {
+    const entries: PoolEntry[] = this.bank.questions.map((question) => ({ t: question.text, q: question }));
+    return buildOrderedPool(entries, this.deckKey, this.rng);
+  }
+
+  private noteSeen(): void {
+    if (this.persistSeen) markSeen(this.deckKey, this.currentQuestion.text);
   }
 
   private beginPlaying(): void {
@@ -550,11 +823,12 @@ export class TvGame {
 
   private advanceQuestion(): void {
     this.deckPos += 1;
-    if (this.deckPos >= this.deck.length) {
-      this.deck = this.shuffleIndexes();
+    if (this.deckPos >= this.pool.length) {
+      this.pool = this.buildPool();
       this.deckPos = 0;
     }
-    this.currentQuestion = this.bank.questions[this.deck[this.deckPos]!]!;
+    this.currentQuestion = this.pool[this.deckPos]!.q;
+    this.noteSeen();
   }
 
   get currentTeamIndex(): number {
@@ -606,7 +880,7 @@ export class TvGame {
     return true;
   }
 
-  /** 判定：正確 +1、犯規 -1、跳過 0；每次判定都會換下一題。 */
+  /** 判定：正確 +1、犯規 -1、跳過 0；每次判定都會換下一題（並記錄已出題）。 */
   judge(action: JudgeAction): boolean {
     if (this.phase !== "playing") return false;
     const team = this.currentTeam;
@@ -696,6 +970,25 @@ const SFX_FILES: Readonly<Record<SfxName, string>> = Object.freeze({
 
 const SOUND_KEY = "beasttv.tv.sound";
 
+const ART = Object.freeze({
+  logo: "/art/ui/logo-beasttv.webp",
+  logoMarquee: "/art/ui/logo-marquee.webp",
+  trophyCrown: "/art/ui/trophy-crown.webp",
+  consoleFrame: "/art/ui/console-frame.webp",
+  orbGlass: "/art/ui/btn-orb-glass.webp",
+  orbBlue: "/art/ui/btn-blue-orb.webp",
+  timerBezel: "/art/ui/timer-ring-bezel.webp",
+  podium1: "/art/ui/podium-1st.webp",
+  podium2: "/art/ui/podium-2nd.webp",
+  podium3: "/art/ui/podium-3rd.webp",
+  btnGold: "/art/ui/btn-gold.webp",
+  btnRed: "/art/ui/btn-red.webp",
+  btnAmber: "/art/ui/btn-amber.webp",
+  btnGreen: "/art/ui/btn-green.webp",
+  btnGlass: "/art/ui/btn-glass.webp",
+  studioBg: "/art/ui/studio-bg.webp",
+});
+
 function readSoundPreference(win: Window): boolean {
   try {
     return win.localStorage.getItem(SOUND_KEY) !== "0";
@@ -704,99 +997,157 @@ function readSoundPreference(win: Window): boolean {
   }
 }
 
-/* ---------- 純模板：首頁／題庫 ---------- */
+/* ---------- 純模板：首頁 ---------- */
 
 function hintBar(items: readonly string[]): string {
   return `<footer class="hint-bar">${items.map((item) => `<span class="hint-item">${item}</span>`).join("")}</footer>`;
 }
 
+const HOME_MASCOTS: readonly { src: string; cls: string; delay: string; dur: string }[] = [
+  { src: "/art/team/frog-idle.webp", cls: "mascot-frog", delay: "-.3s", dur: "3.6s" },
+  { src: "/art/team/octopus-idle.webp", cls: "mascot-octopus", delay: "-1.2s", dur: "3.9s" },
+  { src: "/art/team/bunny-idle.webp", cls: "mascot-lead team-a", delay: "-.7s", dur: "3.7s" },
+  { src: "/art/team/bear-idle.webp", cls: "mascot-lead team-b", delay: "-1.6s", dur: "4s" },
+  { src: "/art/team/penguin-idle.webp", cls: "mascot-penguin", delay: "-2.1s", dur: "3.8s" },
+  { src: "/art/team/chick-idle.webp", cls: "mascot-chick", delay: "-.9s", dur: "4.1s" },
+];
+
+function soundLabel(soundOn: boolean): string {
+  return soundOn ? "音效：開" : "音效：關";
+}
+
 function renderHomeHtml(soundOn: boolean): string {
+  const label = soundLabel(soundOn);
+  const mascots = HOME_MASCOTS.map(
+    (mascot) => `<img class="home-mascot ${mascot.cls}" style="--d:${mascot.dur};--i:${mascot.delay}" src="${mascot.src}" alt="" decoding="async">`,
+  ).join("");
   return `
     <section class="screen home-screen" aria-label="百獸台主頁">
+      <div class="home-tools">
+        <button type="button" class="orb-btn orb-glass home-sound" data-focus-id="tv-home-sound" data-action="toggle-sound" aria-pressed="${soundOn}" aria-label="${label}" title="${label}">${icon(soundOn ? "volume" : "mute")}</button>
+      </div>
       <div class="home-hero">
-        <div class="home-kicker">BEAST TV · 客廳版</div>
-        <div class="home-mascots" aria-hidden="true">
-          <img class="home-mascot mascot-fox" src="/art/team/fox-idle.webp" alt="" decoding="async">
-          <img class="home-mascot mascot-frog" src="/art/team/frog-idle.webp" alt="" decoding="async">
-          <img class="home-mascot mascot-lead team-a" src="${tvTeamSprite("A")}" alt="" decoding="async">
-          <img class="home-mascot mascot-lead team-b" src="${tvTeamSprite("B")}" alt="" decoding="async">
-          <img class="home-mascot mascot-penguin" src="/art/team/penguin-idle.webp" alt="" decoding="async">
-          <img class="home-mascot mascot-chick" src="/art/team/chick-idle.webp" alt="" decoding="async">
-        </div>
-        <img class="home-logo" src="/art/ui/logo-marquee.webp" alt="" decoding="async">
-        <h1 class="home-title">百獸台</h1>
-        <p class="home-sub">遙控器一按即玩 · 派對猜詞主持台</p>
-        <div class="home-teams">
+        <img class="brand-marquee" src="${ART.logo}" alt="百獸台" width="1024" height="584" decoding="async">
+        <h1 class="home-title sr-only">百獸台</h1>
+        <div class="home-mascots" aria-hidden="true">${mascots}</div>
+        <div class="home-teams" aria-label="對戰隊伍">
           <span class="home-team-chip team-a"><img src="${tvTeamIcon("A")}" alt="" decoding="async">${escHtml(tvTeamConfig("A").name)}</span>
           <span class="home-vs">VS</span>
           <span class="home-team-chip team-b"><img src="${tvTeamIcon("B")}" alt="" decoding="async">${escHtml(tvTeamConfig("B").name)}</span>
         </div>
+        <button type="button" class="home-start" data-focus-id="tv-home-start" data-action="home-start">
+          <span class="btn-label">開始遊戲</span>${icon("play")}
+        </button>
+        <div class="landing-sub home-sub">多人同樂 ›</div>
       </div>
-      <div class="home-actions">
-        <button type="button" class="tv-btn primary home-start" data-focus-id="tv-home-start" data-action="home-start">開始遊戲</button>
-        <button type="button" class="tv-btn ghost home-sound" data-focus-id="tv-home-sound" data-action="toggle-sound" aria-pressed="${soundOn}">音效：${soundOn ? "開" : "關"}</button>
-      </div>
-      ${hintBar(["<kbd>↑ ↓</kbd> 選擇", "<kbd>OK</kbd> 確認"])}
+      ${hintBar(["<kbd>↑</kbd><kbd>↓</kbd> 選擇", "<kbd>OK</kbd> 確認"])}
     </section>`;
 }
+
+/* ---------- 純模板：選題庫／難度／時間 ---------- */
 
 function renderBanksLoadingHtml(): string {
   return `
     <section class="screen banks-screen banks-loading" aria-label="載入題庫">
       <div class="loading-box">
+        <img class="loading-logo" src="${ART.logoMarquee}" alt="" decoding="async">
         <div class="loading-spinner" aria-hidden="true"></div>
-        <div class="eyebrow">BEAST TV · 客廳版</div>
         <h1>正在載入題庫…</h1>
-        <p>連線失敗時會自動使用內建離線題庫。</p>
+        <p>同步線上題庫，同時準備內建 320 題題庫。</p>
       </div>
       ${hintBar(["<kbd>Back</kbd> 返回"])}
     </section>`;
 }
 
-function bankCardHtml(bank: TvBank, index: number): string {
+function difficultyPipsHtml(current: TvDifficulty): string {
+  return `<div class="opt-pips" aria-hidden="true">${DIFFICULTY_OPTIONS.map(
+    (option) => `<span class="opt-pip${option === current ? " is-on" : ""}" data-difficulty="${option}">${DIFFICULTY_LABELS[option]}</span>`,
+  ).join("")}</div>`;
+}
+
+function timePipsHtml(current: TvRoundSeconds): string {
+  return `<div class="opt-pips two" aria-hidden="true">${ROUND_OPTIONS.map(
+    (option) => `<span class="opt-pip${option === current ? " is-on" : ""}" data-time="${option}">${option} 秒</span>`,
+  ).join("")}</div>`;
+}
+
+function bankCardHtml(bank: TvBank, index: number, difficulty: TvDifficulty): string {
   const focus = bankFocusId(index);
+  const count = difficultyCount(bank, difficulty);
+  const accent = CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length]!;
+  const initial = [...bank.name][0] ?? "題";
   const sub = bank.subtitle || "快問快答";
-  return `<button type="button" class="tv-btn bank-card" data-focus-id="${focus}" data-action="pick-bank" data-bank-index="${index}" data-bank-id="${escHtml(bank.id)}">
+  return `<button type="button" class="bank-card${count === 0 ? " is-empty" : ""}" style="--cat-color:${accent};animation-delay:${index * 40}ms" data-focus-id="${focus}" data-action="pick-bank" data-bank-index="${index}" data-bank-id="${escHtml(bank.id)}" aria-label="${escHtml(bank.name)}，${count} 題">
+    <span class="bank-card-badge" aria-hidden="true">${escHtml(initial)}</span>
     <span class="bank-card-name">${escHtml(bank.name)}</span>
     <span class="bank-card-sub">${escHtml(sub)}</span>
-    <span class="bank-card-meta">${bank.questions.length} 題</span>
+    <span class="bank-card-count">${count} 題</span>
   </button>`;
 }
 
-function renderBanksContentHtml(banks: readonly TvBank[], roundSeconds: TvRoundSeconds): string {
-  const allOffline = banks.every((bank) => bank.source === "offline");
-  const cards = banks.map((bank, index) => bankCardHtml(bank, index)).join("");
+function bankSourceBadge(banks: readonly TvBank[]): { text: string; className: string } {
+  const apiCount = banks.filter((bank) => bank.source === "api").length;
+  const total = banks.length;
+  if (apiCount === 0) {
+    return { text: `內建題庫 v2 · ${total} 類 320 題`, className: "is-offline" };
+  }
+  if (apiCount === total) {
+    return { text: `線上題庫 · ${total} 類`, className: "is-online" };
+  }
+  return { text: `線上＋內建題庫 · ${total} 類`, className: "is-online" };
+}
+
+function renderBanksContentHtml(
+  banks: readonly TvBank[],
+  roundSeconds: TvRoundSeconds,
+  difficulty: TvDifficulty,
+): string {
+  const badge = bankSourceBadge(banks);
+  const cards = banks.map((bank, index) => bankCardHtml(bank, index, difficulty)).join("");
+  const total = banks.reduce((sum, bank) => sum + difficultyCount(bank, difficulty), 0);
   return `
-    <section class="screen banks-screen" aria-label="選擇題庫">
-      <header class="screen-head">
-        <div>
-          <div class="eyebrow">第 1 步 · 選擇題庫</div>
-          <h1>揀一卷題庫</h1>
-        </div>
-        <div class="source-badge ${allOffline ? "is-offline" : "is-online"}">${allOffline ? "離線題庫" : "線上題庫"} · ${banks.length} 類</div>
+    <section class="screen banks-screen" aria-label="選擇題庫、難度與回合時間">
+      <header class="setup-top">
+        <button type="button" class="orb-btn orb-back" data-action="banks-back" aria-label="返回主頁" title="返回主頁（Back）"></button>
+        <div class="title-pill"><span class="title-spark" aria-hidden="true">✦</span>題庫與難度<span class="title-spark" aria-hidden="true">✦</span></div>
+        <div class="setup-top-right"><span class="source-badge ${badge.className}">${escHtml(badge.text)}</span></div>
       </header>
       <main class="banks-layout">
-        <div class="bank-grid" role="group" aria-label="題庫分類">
-          ${cards}
+        <div class="setup-console">
+          <div class="bank-grid" role="group" aria-label="題庫分類">${cards}</div>
+          <div class="console-foot" id="tv-bank-foot">目前篩選：${DIFFICULTY_LABELS[difficulty]} · ${banks.length} 類 · 共 ${total} 題</div>
         </div>
-        <aside class="time-panel" aria-label="回合時間設定">
-          <div class="eyebrow">每隊回合時間</div>
-          <button type="button" class="tv-btn time-toggle" data-focus-id="${BANK_TIME_FOCUS_ID}" data-action="toggle-time" aria-label="回合時間 ${roundSeconds} 秒，左右切換 60 或 90 秒">
-            <span class="time-value" id="tv-time-value">${roundSeconds}</span>
-            <span class="time-unit">秒</span>
-            <span class="time-hint">← → 切換 60 / 90</span>
-          </button>
+        <aside class="option-panel" aria-label="難度與回合時間設定">
+          <div class="option-group">
+            <div class="option-label">難度</div>
+            <button type="button" class="option-toggle" data-focus-id="${BANK_DIFFICULTY_FOCUS_ID}" data-action="cycle-difficulty" aria-label="難度：${DIFFICULTY_LABELS[difficulty]}，左右鍵切換">
+              <span class="option-arrow" aria-hidden="true">‹</span>
+              <span class="option-value" id="tv-difficulty-value">${DIFFICULTY_LABELS[difficulty]}</span>
+              <span class="option-arrow" aria-hidden="true">›</span>
+            </button>
+            ${difficultyPipsHtml(difficulty)}
+            <div class="option-hint">← → 切換 全部 / 簡單 / 中等 / 困難</div>
+          </div>
+          <div class="option-group">
+            <div class="option-label">每回合時間</div>
+            <button type="button" class="option-time" data-focus-id="${BANK_TIME_FOCUS_ID}" data-action="toggle-time" aria-label="回合時間 ${roundSeconds} 秒，左右切換 60 或 90 秒">
+              <span class="option-value" id="tv-time-value">${roundSeconds}</span><span class="option-unit">秒</span>
+            </button>
+            ${timePipsHtml(roundSeconds)}
+            <div class="option-hint">← → 切換 60 / 90 秒</div>
+          </div>
           <ul class="bank-rules">
-            <li>兩隊固定為 ${escHtml(tvTeamConfig("A").name)}、${escHtml(tvTeamConfig("B").name)}</li>
-            <li>每隊輪流挑戰 ${TURNS_PER_TEAM} 回合</li>
+            <li>兩隊對戰：${escHtml(tvTeamConfig("A").name)} vs ${escHtml(tvTeamConfig("B").name)}</li>
+            <li>每隊 ${TURNS_PER_TEAM} 回合 · 共 ${TOTAL_TURNS} 回合</li>
             <li>正確 +1 · 犯規 −1 · 跳過 0</li>
+            <li>同題庫 12 小時內不重複出題</li>
           </ul>
         </aside>
       </main>
       ${hintBar([
-        "<kbd>↑ ↓ ← →</kbd> 移動",
-        "<kbd>OK</kbd> 開始所選題庫",
-        "<kbd>← →</kbd> 時間切換",
+        "<kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> 移動",
+        "<kbd>OK</kbd> 開始",
+        "<kbd>←</kbd><kbd>→</kbd> 切換難度／時間",
         "<kbd>Back</kbd> 返回",
       ])}
     </section>`;
@@ -806,31 +1157,51 @@ function renderBanksHtml(
   banks: TvBank[] | null,
   banksLoading: boolean,
   roundSeconds: TvRoundSeconds,
+  difficulty: TvDifficulty,
 ): string {
   if (banksLoading || !banks) return renderBanksLoadingHtml();
-  return renderBanksContentHtml(banks, roundSeconds);
+  return renderBanksContentHtml(banks, roundSeconds, difficulty);
 }
 
 /* ---------- 純模板：遊戲中 ---------- */
 
-function scorePillHtml(team: TvTeamState, active: boolean): string {
-  return `
-    <div class="score-pill team-${team.id.toLowerCase()}${active ? " is-active" : ""}">
-      <img class="score-avatar" src="${tvTeamIcon(team.id)}" alt="" decoding="async">
-      <span class="score-team-name">${escHtml(team.name)}</span>
-      <b class="score-value" id="tv-score-${team.id.toLowerCase()}">${team.score}</b>
-    </div>`;
+function timerRingHtml(): string {
+  return `<div class="ring" id="tv-timer" role="timer" aria-label="剩餘時間">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><circle class="ring-track" cx="22" cy="22" r="16"/><circle class="ring-prog" id="tv-ring-prog" cx="22" cy="22" r="16"/></svg>
+    <span class="ring-icon" aria-hidden="true">${icon("pause")}</span>
+    <b class="clock" id="tv-timer-value">60</b>
+  </div>`;
+}
+
+function judgeKeyHtml(kind: "foul" | "skip" | "ok", action: string): string {
+  const spec: Record<"foul" | "skip" | "ok", { label: string; iconName: IconName }> = {
+    foul: { label: "犯規", iconName: "foul" },
+    skip: { label: "跳過", iconName: "skip" },
+    ok: { label: "正確", iconName: "check" },
+  };
+  const { label, iconName } = spec[kind];
+  return `<button type="button" class="key key-${kind}" data-action="${action}" aria-label="${label}">${icon(iconName)}<span class="key-label">${label}</span></button>`;
 }
 
 function readyOverlayHtml(g: TvGame): string {
   const team = g.currentTeam;
+  const tc = tvTeamConfig(team.id);
+  const tiles = g.teams.map((entry) => {
+    const entryTc = tvTeamConfig(entry.id);
+    return `<div class="ready-score-tile team-${entry.id.toLowerCase()}${entry.id === team.id ? " cur" : ""}" style="--tc:${entryTc.color}">
+      <img src="${tvTeamIcon(entry.id)}" alt="" decoding="async">
+      <span class="ready-score-name">${escHtml(entry.name)}</span>
+      <b>${entry.score}</b>
+    </div>`;
+  }).join("");
   return `<div class="game-overlay overlay-ready" role="dialog" aria-modal="true" aria-label="準備開始">
-    <div class="overlay-card ready-card team-${team.id.toLowerCase()}">
+    <div class="overlay-card ready-card team-${team.id.toLowerCase()}" style="--tc:${tc.color}">
+      <div class="ready-round">第 ${g.turnIndex + 1} / ${g.totalTurns} 回合</div>
       <img class="overlay-avatar ready-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
       <div class="ready-team">${escHtml(team.name)}</div>
-      <div class="ready-label">第 ${g.turnIndex + 1} / ${g.totalTurns} 回合 · 準備好未？</div>
-      <div class="ready-count" id="tv-ready-count">${g.readySeconds}</div>
-      <div class="ready-tip">3 秒後自動開始，按 OK 立即開始</div>
+      <div class="ready-count-row"><b class="ready-count" id="tv-ready-count">${g.readySeconds}</b><span class="ready-note">秒後自動開始 · 按 OK 立即開始</span></div>
+      <div class="ready-scores">${tiles}</div>
+      <button type="button" class="overlay-gold-btn" data-action="ready-start">立即開始</button>
     </div>
   </div>`;
 }
@@ -838,14 +1209,14 @@ function readyOverlayHtml(g: TvGame): string {
 function pausedOverlayHtml(g: TvGame): string {
   const team = g.currentTeam;
   return `<div class="game-overlay overlay-paused" role="dialog" aria-modal="true" aria-label="已暫停">
-    <div class="overlay-card team-${team.id.toLowerCase()}">
-      <img class="overlay-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
+    <div class="overlay-card pause-card team-${team.id.toLowerCase()}">
       <div class="overlay-kicker">已暫停</div>
+      <img class="overlay-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
       <h2 class="overlay-title">${escHtml(team.name)} · 第 ${g.turnIndex + 1} / ${g.totalTurns} 回合</h2>
       <p class="overlay-note">計時已暫停，按 Back 可以繼續。</p>
       <div class="overlay-actions vertical">
-        <button type="button" class="tv-btn primary" data-focus-id="tv-pause-resume" data-action="pause-resume">繼續遊戲</button>
-        <button type="button" class="tv-btn ghost" data-focus-id="tv-pause-quit" data-action="pause-quit">結束本局</button>
+        <button type="button" class="tv-btn primary btn-gold" data-focus-id="tv-pause-resume" data-action="pause-resume">繼續遊戲</button>
+        <button type="button" class="tv-btn btn-glass" data-focus-id="tv-pause-quit" data-action="pause-quit">結束本局</button>
       </div>
     </div>
   </div>`;
@@ -854,7 +1225,7 @@ function pausedOverlayHtml(g: TvGame): string {
 function turnEndOverlayHtml(g: TvGame): string {
   const team = g.currentTeam;
   return `<div class="game-overlay overlay-turn-end" role="dialog" aria-modal="true" aria-label="回合結束">
-    <div class="overlay-card team-${team.id.toLowerCase()}">
+    <div class="overlay-card turnend-card team-${team.id.toLowerCase()}">
       <div class="overlay-kicker">回合結束</div>
       <div class="overlay-title-row">
         <img class="overlay-avatar overlay-avatar-sm" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
@@ -869,7 +1240,7 @@ function turnEndOverlayHtml(g: TvGame): string {
         <span class="standings-item team-a"><img class="standings-avatar" src="${tvTeamIcon("A")}" alt="" decoding="async">${escHtml(tvTeamConfig("A").name)} <b>${g.teams[0].score}</b> 分</span>
         <span class="standings-item team-b"><img class="standings-avatar" src="${tvTeamIcon("B")}" alt="" decoding="async">${escHtml(tvTeamConfig("B").name)} <b>${g.teams[1].score}</b> 分</span>
       </div>
-      <button type="button" class="tv-btn primary overlay-main-btn" data-focus-id="tv-turn-next" data-action="turn-next">${g.isLastTurn ? "查看頒獎台" : "下一隊準備"}</button>
+      <button type="button" class="tv-btn primary btn-gold overlay-main-btn" data-focus-id="tv-turn-next" data-action="turn-next">${g.isLastTurn ? "查看頒獎台" : "下一隊準備"}</button>
     </div>
   </div>`;
 }
@@ -881,58 +1252,55 @@ function gameOverlayHtml(g: TvGame): string {
   return "";
 }
 
-function gameHintHtml(g: TvGame): string {
-  if (g.phase === "ready") return hintBar(["<kbd>OK</kbd> 立即開始"]);
-  if (g.phase === "playing") {
-    return hintBar([
-      "<kbd>OK</kbd> 正確",
-      "<kbd>→</kbd> 跳過",
-      "<kbd>←</kbd> 犯規",
-      "<kbd>Back</kbd> 暫停",
-    ]);
-  }
-  if (g.phase === "paused") return hintBar(["<kbd>↑ ↓</kbd> 選擇", "<kbd>OK</kbd> 確認", "<kbd>Back</kbd> 繼續"]);
-  if (g.phase === "turnEnd") return hintBar(["<kbd>OK</kbd> 繼續", "<kbd>Back</kbd> 暫停"]);
-  return "";
-}
-
 function renderGameHtml(g: TvGame): string {
   const team = g.currentTeam;
-  const urgent = g.phase === "playing" && g.remainingSeconds <= URGENT_SECONDS;
-  const timerText = g.phase === "ready" ? g.roundSeconds : g.remainingSeconds;
+  const teamKey = team.id.toLowerCase();
+  const word = g.currentQuestion.text;
   return `
-    <section class="screen game-screen team-${team.id.toLowerCase()}" data-team="${team.id}" data-phase="${g.phase}" aria-label="遊戲進行中">
+    <section class="screen game-screen team-${teamKey}" data-team="${team.id}" data-phase="${g.phase}" data-ring-state="blue" aria-label="遊戲進行中">
       <header class="game-top">
-        <div class="turn-badge">
-          <img class="turn-avatar" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
-          <span class="turn-team">${escHtml(team.name)}</span>
-          <span class="turn-round">第 ${g.turnIndex + 1} / ${g.totalTurns} 回合</span>
+        <div class="top-left">
+          <button type="button" class="orb-btn orb-back game-pause-btn" data-action="pause-game" aria-label="暫停" title="暫停（Back）"></button>
         </div>
-        <div class="timer${urgent ? " is-urgent" : ""}" id="tv-timer" aria-label="剩餘時間">
-          <span id="tv-timer-value">${timerText}</span><small>秒</small>
+        <div class="top-center">
+          <img class="play-logo" src="${ART.logoMarquee}" alt="" decoding="async">
+          <div class="turn-chip team-${teamKey}" data-team="${team.id}">
+            <img class="turn-mark" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
+            <span class="turn-name">${escHtml(team.name)}</span>
+          </div>
+          <span class="turn-progress">第 <b id="tv-question-serial">${g.questionSerial}</b> 題</span>
         </div>
+        <div class="top-right">${timerRingHtml()}</div>
       </header>
       <main class="game-stage">
-        <div class="score-strip" aria-label="比數">
-          ${scorePillHtml(g.teams[0], g.currentTeamIndex === 0)}
-          ${scorePillHtml(g.teams[1], g.currentTeamIndex === 1)}
-        </div>
-        <div class="play-row">
-          <div class="mascot-panel" aria-hidden="true">
-            <div class="mascot-bubble" id="tv-mascot-bubble">加油！</div>
+        <div class="question-card${g.phase === "playing" ? " flip-in" : ""}" id="tv-question-card">
+          <i class="stage-star stage-star-tl" aria-hidden="true"></i>
+          <i class="stage-star stage-star-tr" aria-hidden="true"></i>
+          <i class="stage-star stage-star-bl" aria-hidden="true"></i>
+          <i class="stage-star stage-star-br" aria-hidden="true"></i>
+          <div class="question-word ${questionSizeClass(word)}" id="tv-question-word">${escHtml(word)}</div>
+          <div class="stage-mascot">
             <img class="game-mascot" id="tv-game-mascot" src="${tvTeamSprite(team.id)}" alt="" decoding="async">
-          </div>
-          <div class="question-card${g.phase === "playing" ? " flip-in" : ""}" id="tv-question-card">
-            <div class="question-meta">
-              <span class="question-bank">${escHtml(g.bank.name)}</span>
-              <span class="question-count">第 <b id="tv-question-serial">${g.questionSerial}</b> 題</span>
-            </div>
-            <div class="question-word ${questionSizeClass(g.currentQuestion.text)}" id="tv-question-word">${escHtml(g.currentQuestion.text)}</div>
-            <div class="question-sub">${escHtml(team.name)} 用動作或語言描述，等隊友估中！</div>
           </div>
         </div>
       </main>
-      ${gameHintHtml(g)}
+      <div class="hud">
+        <div class="flash-hud" role="group" aria-label="判定鍵">
+          ${judgeKeyHtml("foul", "judge-foul")}
+          ${judgeKeyHtml("skip", "judge-skip")}
+          ${judgeKeyHtml("ok", "judge-ok")}
+        </div>
+        <div class="hud-hints">
+          <span><kbd>OK</kbd> 正確</span>
+          <span><kbd>→</kbd> 跳過</span>
+          <span><kbd>←</kbd> 犯規</span>
+          <span><kbd>Back</kbd> 暫停</span>
+        </div>
+      </div>
+      <div class="score-track sr-only" aria-hidden="true">
+        <b id="tv-score-a">${g.teams[0].score}</b>
+        <b id="tv-score-b">${g.teams[1].score}</b>
+      </div>
       <div class="flash-layer" id="tv-flash" aria-hidden="true"></div>
       ${gameOverlayHtml(g)}
     </section>`;
@@ -945,17 +1313,18 @@ function placeLabel(rank: number, tie: boolean): string {
   return rank === 2 ? "亞軍" : `第 ${rank} 名`;
 }
 
-function podiumPlaceHtml(entry: PodiumEntry, index: number, tie: boolean): string {
+function podiumPlaceHtml(entry: PodiumEntry, index: number, slot: number, tie: boolean): string {
   const pose: TvSpritePose = entry.rank === 1 ? "correct" : "idle";
+  const rankClass = Math.min(entry.rank, 3);
   return `
-    <div class="podium-place rank-${entry.rank}" style="animation-delay:${index * 110}ms">
-      <div class="podium-mascot-wrap team-${entry.id.toLowerCase()}">
-        <img class="podium-mascot" src="${tvTeamSprite(entry.id, pose)}" alt="" decoding="async">
+    <div class="podium-place rank-${rankClass} slot-${slot} team-${entry.id.toLowerCase()}" data-rank="${entry.rank}" data-slot="${slot}" style="grid-column:${slot};animation-delay:${100 + index * 150}ms">
+      <img class="podium-mascot" src="${tvTeamSprite(entry.id, pose)}" alt="" decoding="async">
+      <div class="podium-base">
+        <span class="podium-score">${entry.score}<small>分</small></span>
+        <span class="podium-block">${placeLabel(entry.rank, tie)}</span>
       </div>
       <div class="podium-team team-${entry.id.toLowerCase()}">${escHtml(entry.name)}</div>
-      <div class="podium-score">${entry.score}<small>分</small></div>
       <div class="podium-sub">正確 ${entry.correct} · 犯規 ${entry.foul} · 跳過 ${entry.skip}</div>
-      <div class="podium-block">${placeLabel(entry.rank, tie)}</div>
     </div>`;
 }
 
@@ -963,24 +1332,29 @@ function renderResultHtml(g: TvGame): string {
   const entries = buildPodium(g.teams);
   const tie = entries.length >= 2 && entries[0]!.rank === entries[1]!.rank;
   const champion = tie && entries[1]
-    ? `${entries[0]!.name} 與 ${entries[1].name} 並列冠軍！`
+    ? `${entries[0]!.name} 與 ${entries[1]!.name} 並列冠軍！`
     : `${entries[0]!.name} 勝出！`;
-  const places = entries.map((entry, index) => podiumPlaceHtml(entry, index, tie)).join("");
+  const slots = podiumSlots(entries);
+  const places = entries.map((entry, index) => podiumPlaceHtml(entry, index, slots[index] ?? 1, tie)).join("");
+  const totalScore = g.teams.reduce((sum, team) => sum + team.score, 0);
+  const totalCorrect = g.teams.reduce((sum, team) => sum + team.correct, 0);
   return `
     <section class="screen result-screen" aria-label="結算頒獎台">
-      <header class="result-head">
-        <div class="eyebrow">${escHtml(g.bank.name)} · 每回合 ${g.roundSeconds} 秒</div>
-        <h1>最終頒獎台</h1>
+      <img class="res-logo" src="${ART.logoMarquee}" alt="百獸台" decoding="async">
+      <header class="res-head">
+        <div class="eyebrow result-eyebrow">${escHtml(g.bank.name)} · 每回合 ${g.roundSeconds} 秒</div>
+        <img class="res-crown" src="${ART.trophyCrown}" alt="冠軍誕生" width="1024" height="585" decoding="async">
+        <h1 class="sr-only">最終頒獎台</h1>
         <p class="result-champion">${escHtml(champion)}</p>
+        <p class="result-sub" id="rSub">全場答對 ${totalCorrect} 題 · 總分 ${totalScore}</p>
       </header>
       <main class="podium-wrap">
-        <div class="podium">${places}</div>
+        <div class="podium" data-count="${entries.length >= 3 ? 3 : Math.max(2, slots.length)}">${places}</div>
       </main>
       <div class="result-actions">
-        <button type="button" class="tv-btn primary" data-focus-id="tv-result-again" data-action="result-again">再玩一局</button>
-        <button type="button" class="tv-btn ghost" data-focus-id="tv-result-home" data-action="result-home">返回主頁</button>
+        <button type="button" class="tv-btn primary btn-gold btn-big" data-focus-id="tv-result-again" data-action="result-again">再玩一局</button>
+        <button type="button" class="tv-btn btn-glass btn-big" data-focus-id="tv-result-home" data-action="result-home">返回主頁</button>
       </div>
-      ${hintBar(["<kbd>← →</kbd> 選擇", "<kbd>OK</kbd> 確認", "<kbd>Back</kbd> 返回主頁"])}
     </section>`;
 }
 
@@ -991,12 +1365,15 @@ class TvAppController {
   private banks: TvBank[] | null = null;
   private banksLoading = false;
   private selectedBankId = "";
+  private difficulty: TvDifficulty = "all";
   private roundSeconds: TvRoundSeconds = DEFAULT_ROUND_SECONDS;
   private game: TvGame | null = null;
   private focusId: string | null = HOME_FOCUS_LAYOUT.defaultFocus;
   private gameLoop: number | null = null;
   private lastTickAt = 0;
   private soundOn: boolean;
+  private confetti: ConfettiController | null = null;
+  private confettiTimer: number | null = null;
 
   constructor(
     private readonly doc: Document,
@@ -1044,8 +1421,11 @@ class TvAppController {
     }
     const button = this.stage.querySelector<HTMLElement>('[data-focus-id="tv-home-sound"]');
     if (button) {
-      button.textContent = this.soundOn ? "音效：開" : "音效：關";
+      const label = soundLabel(this.soundOn);
+      button.innerHTML = icon(this.soundOn ? "volume" : "mute");
       button.setAttribute("aria-pressed", String(this.soundOn));
+      button.setAttribute("aria-label", label);
+      button.setAttribute("title", label);
     }
     if (this.soundOn) this.playSfx("tap");
   }
@@ -1056,7 +1436,11 @@ class TvAppController {
     if (this.screen === "home") return HOME_FOCUS_LAYOUT;
     if (this.screen === "banks") {
       if (this.banksLoading || !this.banks) return null;
-      return buildBankFocusLayout(this.banks.map((_, index) => bankFocusId(index)));
+      return buildBankFocusLayout(
+        this.banks.map((_, index) => bankFocusId(index)),
+        BANK_TIME_FOCUS_ID,
+        BANK_DIFFICULTY_FOCUS_ID,
+      );
     }
     if (this.screen === "game") return this.gameFocusLayout();
     return RESULT_FOCUS_LAYOUT;
@@ -1130,7 +1514,7 @@ class TvAppController {
   private currentScreenHtml(): string {
     if (this.screen === "home") return renderHomeHtml(this.soundOn);
     if (this.screen === "banks") {
-      return renderBanksHtml(this.banks, this.banksLoading, this.roundSeconds);
+      return renderBanksHtml(this.banks, this.banksLoading, this.roundSeconds, this.difficulty);
     }
     if (this.screen === "game" && this.game) return renderGameHtml(this.game);
     if (this.game) return renderResultHtml(this.game);
@@ -1140,8 +1524,39 @@ class TvAppController {
   private renderScreen(): void {
     this.stage.dataset.screen = this.screen;
     this.stage.dataset.phase = this.screen === "game" && this.game ? this.game.phase : "";
+    if (this.screen !== "result") this.stopResultEffects();
     this.stage.innerHTML = this.currentScreenHtml();
     this.focusCurrentLayout();
+    if (this.screen === "game" && this.game) this.updateTimerDisplay();
+    if (this.screen === "result") this.startResultEffects();
+  }
+
+  /* ---------- 頒獎台彩帶 ---------- */
+
+  private startResultEffects(): void {
+    this.stopResultEffects();
+    const screen = this.stage.querySelector<HTMLElement>(".result-screen");
+    if (!screen) return;
+    this.confetti = launchConfetti(screen, { reducedMotion: false, count: 170 });
+    if (typeof this.win.setTimeout === "function") {
+      this.confettiTimer = this.win.setTimeout(() => {
+        this.confettiTimer = null;
+        if (this.screen !== "result") return;
+        const latest = this.stage.querySelector<HTMLElement>(".result-screen");
+        if (latest) this.confetti = launchConfetti(latest, { reducedMotion: false, count: 130 });
+      }, 900);
+    }
+  }
+
+  private stopResultEffects(): void {
+    if (this.confettiTimer !== null && typeof this.win.clearTimeout === "function") {
+      this.win.clearTimeout(this.confettiTimer);
+    }
+    this.confettiTimer = null;
+    if (this.confetti) {
+      this.confetti.stop();
+      this.confetti = null;
+    }
   }
 
   /* ---------- 遊戲計時迴圈 ---------- */
@@ -1200,13 +1615,25 @@ class TvAppController {
     if (el.textContent !== text) el.textContent = text;
   }
 
+  /** 用 src/shared/ui/ring.ts 更新大型三態倒數環（藍 → 橘 <=15s → 紅 <=5s）。 */
   private updateTimerDisplay(): void {
-    if (!this.game) return;
-    const timer = this.doc.getElementById("tv-timer");
-    const value = this.doc.getElementById("tv-timer-value");
-    const seconds = this.game.remainingSeconds;
-    if (value && value.textContent !== String(seconds)) value.textContent = String(seconds);
-    if (timer) timer.classList.toggle("is-urgent", this.game.phase === "playing" && seconds <= URGENT_SECONDS);
+    const game = this.game;
+    if (!game) return;
+    const ring = this.doc.getElementById("tv-timer");
+    if (!ring) return;
+    const progress = this.doc.getElementById("tv-ring-prog");
+    const clock = this.doc.getElementById("tv-timer-value");
+    const remaining = game.phase === "ready" ? game.roundSeconds : game.remainingMs / 1000;
+    renderRing(ring, {
+      remaining,
+      total: game.roundSeconds,
+      paused: game.phase === "paused",
+      progressEl: progress,
+      clockEl: clock,
+      pausedMarkup: icon("play"),
+    });
+    const screen = this.stage.querySelector<HTMLElement>(".game-screen");
+    if (screen) screen.dataset.ringState = ring.getAttribute("data-ring-state") ?? "blue";
   }
 
   /* ---------- 分數／題目／閃光更新 ---------- */
@@ -1248,11 +1675,11 @@ class TvAppController {
     this.triggerFlash(action);
   }
 
-  /** 答對／跳過／犯規：換對應動物表情圖、重播彈跳動畫並更新對話泡泡。 */
+  /** 答對／跳過／犯規：換對應動物表情圖、重播彈跳動畫並加上卡片回饋 class。 */
   private updateMascotReaction(action: JudgeAction): void {
     if (!this.game) return;
     const mascot = this.doc.getElementById("tv-game-mascot");
-    const bubble = this.doc.getElementById("tv-mascot-bubble");
+    const card = this.doc.getElementById("tv-question-card");
     const pose: TvSpritePose = action === "ok" ? "correct" : action === "foul" ? "foul" : "skip";
     if (mascot) {
       mascot.setAttribute("src", tvTeamSprite(this.game.currentTeam.id, pose));
@@ -1260,9 +1687,10 @@ class TvAppController {
       void (mascot as HTMLElement).offsetWidth;
       mascot.classList.add(`react-${pose}`);
     }
-    if (bubble) {
-      bubble.textContent = action === "ok" ? "太棒了！" : action === "foul" ? "哎呀！" : "跳過～";
-      bubble.className = `mascot-bubble bubble-${pose}`;
+    if (card) {
+      card.classList.remove("fx-right", "fx-left", "fx-down");
+      void (card as HTMLElement).offsetWidth;
+      card.classList.add(action === "ok" ? "fx-right" : action === "foul" ? "fx-left" : "fx-down");
     }
   }
 
@@ -1275,6 +1703,7 @@ class TvAppController {
 
   private goHome(): void {
     this.stopGameLoop();
+    this.stopResultEffects();
     this.game = null;
     this.screen = "home";
     this.focusId = HOME_FOCUS_LAYOUT.defaultFocus;
@@ -1300,9 +1729,9 @@ class TvAppController {
     this.renderScreen();
     try {
       const loaded = await loadTvBanks();
-      this.banks = (loaded.length ? loaded : offlineBanks()).slice(0, MAX_TV_BANKS);
+      this.banks = (loaded.length ? loaded : builtinBanks()).slice(0, MAX_TV_BANKS);
     } catch {
-      this.banks = offlineBanks().slice(0, MAX_TV_BANKS);
+      this.banks = builtinBanks().slice(0, MAX_TV_BANKS);
     }
     this.banksLoading = false;
     if (this.screen !== "banks") return;
@@ -1331,17 +1760,71 @@ class TvAppController {
   private selectBank(index: number): void {
     const bank = this.banks?.[index];
     if (!bank) return;
+    const filtered = filterBankByDifficulty(bank, this.difficulty);
+    if (!filtered.questions.length) {
+      this.playSfx("foul");
+      return;
+    }
     this.selectedBankId = bank.id;
-    this.startGame(bank);
+    this.startGame({
+      ...filtered,
+      deckKey: tvDeckKey(bank.id, this.difficulty),
+    });
+  }
+
+  /* ---------- 題庫畫面：難度／時間選項 ---------- */
+
+  private refreshBankOptions(): void {
+    const banks = this.banks ?? [];
+    const label = DIFFICULTY_LABELS[this.difficulty];
+    const diffValue = this.doc.getElementById("tv-difficulty-value");
+    if (diffValue) diffValue.textContent = label;
+    const diffButton = this.stage.querySelector<HTMLElement>(`[data-focus-id="${BANK_DIFFICULTY_FOCUS_ID}"]`);
+    if (diffButton) diffButton.setAttribute("aria-label", `難度：${label}，左右鍵切換`);
+    this.stage.querySelectorAll("[data-difficulty]").forEach((pip) => {
+      const el = pip as HTMLElement;
+      el.classList.toggle("is-on", el.getAttribute("data-difficulty") === this.difficulty);
+    });
+    let total = 0;
+    for (let index = 0; index < banks.length; index += 1) {
+      const bank = banks[index]!;
+      const count = difficultyCount(bank, this.difficulty);
+      total += count;
+      const card = this.stage.querySelector<HTMLElement>(`[data-bank-index="${index}"]`);
+      if (!card) continue;
+      const countEl = card.querySelector<HTMLElement>(".bank-card-count");
+      if (countEl) countEl.textContent = `${count} 題`;
+      card.classList.toggle("is-empty", count === 0);
+      card.setAttribute("aria-label", `${bank.name}，${count} 題`);
+    }
+    const foot = this.doc.getElementById("tv-bank-foot");
+    if (foot) foot.textContent = `目前篩選：${label} · ${banks.length} 類 · 共 ${total} 題`;
+    this.syncRoundOption();
+  }
+
+  private syncRoundOption(): void {
+    const value = this.doc.getElementById("tv-time-value");
+    if (value) value.textContent = String(this.roundSeconds);
+    const button = this.stage.querySelector<HTMLElement>(`[data-focus-id="${BANK_TIME_FOCUS_ID}"]`);
+    if (button) button.setAttribute("aria-label", `回合時間 ${this.roundSeconds} 秒，左右切換 60 或 90 秒`);
+    this.stage.querySelectorAll("[data-time]").forEach((pip) => {
+      const el = pip as HTMLElement;
+      el.classList.toggle("is-on", el.getAttribute("data-time") === String(this.roundSeconds));
+    });
+  }
+
+  private setDifficulty(next: TvDifficulty): void {
+    const normalized = normalizeDifficulty(next);
+    if (normalized === this.difficulty) return;
+    this.difficulty = normalized;
+    this.refreshBankOptions();
+    this.playSfx("tick");
   }
 
   private setRoundSeconds(next: TvRoundSeconds): void {
     if (next === this.roundSeconds) return;
     this.roundSeconds = next;
-    const value = this.doc.getElementById("tv-time-value");
-    if (value) value.textContent = String(this.roundSeconds);
-    const button = this.stage.querySelector<HTMLElement>(`[data-focus-id="${BANK_TIME_FOCUS_ID}"]`);
-    if (button) button.setAttribute("aria-label", `回合時間 ${this.roundSeconds} 秒，左右切換 60 或 90 秒`);
+    this.syncRoundOption();
     this.playSfx("tick");
   }
 
@@ -1370,6 +1853,13 @@ class TvAppController {
     this.playSfx("tap");
   }
 
+  private startPlayingNow(): void {
+    if (!this.game || !this.game.skipReady()) return;
+    this.focusId = null;
+    this.renderScreen();
+    this.playSfx("whoosh");
+  }
+
   private continueAfterTurnEnd(): void {
     if (!this.game) return;
     const result = this.game.advanceTurn();
@@ -1390,6 +1880,7 @@ class TvAppController {
 
   private restartFromResult(): void {
     this.stopGameLoop();
+    this.stopResultEffects();
     this.game = null;
     this.screen = "banks";
     this.focusId = this.bankFocusForSelection(this.banks ?? []);
@@ -1408,14 +1899,35 @@ class TvAppController {
         this.playSfx("tap");
         this.enterBanks();
         break;
+      case "banks-back":
+        this.goHome();
+        break;
       case "toggle-sound":
         this.toggleSound();
         break;
       case "pick-bank":
         this.pickBankFromTarget(target);
         break;
+      case "cycle-difficulty":
+        this.setDifficulty(cycleDifficulty(this.difficulty, "right"));
+        break;
       case "toggle-time":
         this.setRoundSeconds(toggleRoundSeconds(this.roundSeconds));
+        break;
+      case "pause-game":
+        this.pauseGame();
+        break;
+      case "ready-start":
+        this.startPlayingNow();
+        break;
+      case "judge-foul":
+        this.judge("foul");
+        break;
+      case "judge-skip":
+        this.judge("skip");
+        break;
+      case "judge-ok":
+        this.judge("ok");
         break;
       case "turn-next":
         this.continueAfterTurnEnd();
@@ -1464,7 +1976,7 @@ class TvAppController {
       return;
     }
     if (game.phase === "ready") {
-      this.handleReadyKey(event, game, direction, confirm);
+      this.handleReadyKey(event, direction, confirm);
       return;
     }
     if (game.phase === "playing") this.handlePlayingKey(event, direction, confirm);
@@ -1491,17 +2003,12 @@ class TvAppController {
 
   private handleReadyKey(
     event: KeyboardEvent,
-    game: TvGame,
     direction: TvDirection | null,
     confirm: boolean,
   ): void {
     if (confirm) {
       event.preventDefault();
-      if (game.skipReady()) {
-        this.focusId = null;
-        this.renderScreen();
-        this.playSfx("whoosh");
-      }
+      this.startPlayingNow();
       return;
     }
     if (direction) event.preventDefault();
@@ -1542,13 +2049,15 @@ class TvAppController {
     direction: TvDirection,
   ): void {
     event.preventDefault();
-    if (
-      this.screen === "banks"
-      && current === BANK_TIME_FOCUS_ID
-      && (direction === "left" || direction === "right")
-    ) {
-      this.setRoundSeconds(adjustRoundSeconds(direction));
-      return;
+    if (this.screen === "banks" && (direction === "left" || direction === "right")) {
+      if (current === BANK_DIFFICULTY_FOCUS_ID) {
+        this.setDifficulty(cycleDifficulty(this.difficulty, direction));
+        return;
+      }
+      if (current === BANK_TIME_FOCUS_ID) {
+        this.setRoundSeconds(adjustRoundSeconds(direction));
+        return;
+      }
     }
     this.moveFocus(layout, current, direction);
   }
