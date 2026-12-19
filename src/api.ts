@@ -1,7 +1,17 @@
+export interface BankRules {
+  sec: number;
+  roundsPer: number;
+  allowSkip: boolean;
+  skipCap: number;
+  skipPenalty: boolean;
+  foulPenalty: boolean;
+}
+
 export interface BankTextResponse {
   text?: unknown;
   title?: unknown;
   subtitle?: unknown;
+  rules?: Partial<BankRules> | null;
 }
 
 export interface AccountResponse {

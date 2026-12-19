@@ -8,13 +8,22 @@ import { Pool } from "pg";
 type VercelRequest = IncomingMessage & { body?: unknown };
 type VercelResponse = ServerResponse;
 type JsonObject = Record<string, unknown>;
-type ApiResponse = { status: number; body: unknown; cacheControl?: string };
+type ApiResponse = { status: number; body: unknown };
+type BankRules = {
+  sec: number;
+  roundsPer: number;
+  allowSkip: boolean;
+  skipCap: number;
+  skipPenalty: boolean;
+  foulPenalty: boolean;
+};
 type BankRow = QueryResultRow & {
   slug: string;
   name: string | null;
   text: string;
   title?: string | null;
   subtitle?: string | null;
+  rules?: BankRules | string | null;
   key_hash: string | null;
   owner_id?: number | string | null;
   updated_at?: string;
@@ -26,11 +35,6 @@ type UserRow = QueryResultRow & {
   salt?: string;
   bank_slug: string | null;
 };
-type TvBankRow = QueryResultRow & {
-  id: string;
-  name: string | null;
-  words: unknown;
-};
 
 const ROOT = process.cwd();
 const EDIT_KEY = process.env.EDIT_KEY ?? "";
@@ -38,7 +42,6 @@ const CREATE_KEY = process.env.CREATE_KEY ?? "";
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{1,31}$/;
 const USER_RE = /^[a-z0-9_.-]{3,24}$/;
 const MISSING_DATABASE_URL = "MISSING_DATABASE_URL";
-const TV_BANKS_CACHE_CONTROL = "public, max-age=60, s-maxage=300, stale-while-revalidate=600";
 
 let pool: Pool | undefined;
 let schemaPromise: Promise<void> | undefined;
@@ -88,8 +91,8 @@ function response(status: number, body: unknown): ApiResponse {
   return { status, body };
 }
 
-function ok(body: unknown, cacheControl?: string): ApiResponse {
-  return cacheControl ? { status: 200, body, cacheControl } : { status: 200, body };
+function ok(body: unknown): ApiResponse {
+  return response(200, body);
 }
 
 function fail(status: number, error: string): ApiResponse {
@@ -99,7 +102,7 @@ function fail(status: number, error: string): ApiResponse {
 function sendJson(res: VercelResponse, result: ApiResponse): void {
   res.statusCode = result.status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
-  res.setHeader("Cache-Control", result.cacheControl ?? "no-store");
+  res.setHeader("Cache-Control", "no-store");
   res.end(JSON.stringify(result.body));
 }
 
@@ -159,6 +162,33 @@ function truncate(value: string, limit: number): string {
 
 function textValue(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function normalizeRules(raw: unknown): BankRules {
+  let obj: JsonObject = {};
+  if (typeof raw === "string") {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (isObject(parsed)) obj = parsed;
+    } catch {
+      obj = {};
+    }
+  } else if (isObject(raw)) {
+    obj = raw;
+  }
+  const secNum = Number(obj.sec);
+  const sec = Number.isFinite(secNum) && secNum > 0 ? Math.max(5, Math.min(600, Math.round(secNum))) : 90;
+  const rpNum = Number(obj.roundsPer);
+  const roundsPer = Number.isFinite(rpNum) && rpNum > 0 ? Math.max(1, Math.min(5, Math.round(rpNum))) : 2;
+  const allowSkip = obj.allowSkip !== false;
+  const rawCap = obj.skipCap;
+  const capNum = Number(rawCap);
+  const skipCap = (rawCap === 0 || rawCap === "0")
+    ? 0
+    : (Number.isFinite(capNum) && capNum > 0 ? Math.max(1, Math.min(10, Math.round(capNum))) : 3);
+  const skipPenalty = allowSkip ? Boolean(obj.skipPenalty) : false;
+  const foulPenalty = obj.foulPenalty === undefined ? true : Boolean(obj.foulPenalty);
+  return { sec, roundsPer, allowSkip, skipCap, skipPenalty, foulPenalty };
 }
 
 function compareDigest(left: string, right: string): boolean {
@@ -231,13 +261,9 @@ async function ensureSchema(): Promise<void> {
       "title TEXT DEFAULT '', subtitle TEXT DEFAULT '', key_hash TEXT, " +
       "created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
     );
-    await client.query(
-      "CREATE TABLE IF NOT EXISTS tv_banks (" +
-      "id TEXT PRIMARY KEY, name TEXT NOT NULL, words JSONB NOT NULL DEFAULT '[]'::jsonb, " +
-      "sort_order INT NOT NULL DEFAULT 0, created_at TEXT NOT NULL, updated_at TEXT NOT NULL)",
-    );
     await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS created_ip TEXT");
     await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS owner_id INT");
+    await client.query("ALTER TABLE banks ADD COLUMN IF NOT EXISTS rules JSONB");
     await client.query(
       "CREATE TABLE IF NOT EXISTS users (" +
       "id BIGSERIAL PRIMARY KEY, username TEXT UNIQUE NOT NULL, " +
@@ -288,7 +314,7 @@ async function withSchema<T>(work: () => Promise<T>): Promise<T> {
 
 async function getBank(client: PoolClient, slug: string): Promise<BankRow | undefined> {
   const result = await client.query<BankRow>(
-    "SELECT slug,name,text,title,subtitle,key_hash,owner_id,updated_at FROM banks WHERE slug=$1",
+    "SELECT slug,name,text,title,subtitle,rules,key_hash,owner_id,updated_at FROM banks WHERE slug=$1",
     [slug],
   );
   return result.rows[0];
@@ -440,38 +466,6 @@ function stringFrom(value: unknown): string {
   return "";
 }
 
-function tvWords(value: unknown): string[] {
-  let source: unknown = value;
-  if (typeof source === "string") {
-    const text = source.trim();
-    if (text.startsWith("[")) {
-      try {
-        source = JSON.parse(text);
-      } catch {
-        source = text.split(/\r?\n/);
-      }
-    } else {
-      source = text ? text.split(/\r?\n/) : [];
-    }
-  }
-  if (!Array.isArray(source)) {
-    return [];
-  }
-  return source
-    .filter((word): word is string => typeof word === "string")
-    .map((word) => word.trim())
-    .filter(Boolean);
-}
-
-function tvBankFromRow(row: TvBankRow): { id: string; name: string; words: string[] } {
-  const id = String(row.id);
-  return {
-    id,
-    name: String(row.name ?? "").trim() || id,
-    words: tvWords(row.words),
-  };
-}
-
 async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Central API dispatcher is intentionally handled as one route table.
   const url = new URL(req.url || "/", `http://${header(req, "host") || "localhost"}`);
   const path = url.pathname;
@@ -479,33 +473,6 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
 
   if (path === "/api/config" && method === "GET") {
     return ok({ ok: true, invite: Boolean(CREATE_KEY) });
-  }
-
-  if (path === "/api/tv/banks" && method === "GET") {
-    return withSchema(() => transaction(async (client) => {
-      const result = await client.query<TvBankRow>(
-        "SELECT id,name,words FROM tv_banks ORDER BY sort_order,id",
-      );
-      return ok(result.rows.map(tvBankFromRow), TV_BANKS_CACHE_CONTROL);
-    }));
-  }
-
-  if (path === "/api/tv/bank" && method === "GET") {
-    const id = (url.searchParams.get("id") || "").trim();
-    if (!id) {
-      return fail(400, "缺少題庫 id");
-    }
-    return withSchema(() => transaction(async (client) => {
-      const result = await client.query<TvBankRow>(
-        "SELECT id,name,words FROM tv_banks WHERE id=$1",
-        [id],
-      );
-      const row = result.rows[0];
-      if (!row) {
-        return fail(404, "找不到題庫");
-      }
-      return ok(tvBankFromRow(row), TV_BANKS_CACHE_CONTROL);
-    }));
   }
 
   if (path === "/api/signup" && method === "POST") {
@@ -769,6 +736,7 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
         text: bank.text,
         title: bank.title || "",
         subtitle: bank.subtitle || "",
+        rules: normalizeRules(bank.rules),
         updated_at: bank.updated_at,
       });
     }));
@@ -802,6 +770,9 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
     if (body.subtitle !== undefined && body.subtitle !== null && typeof body.subtitle !== "string") {
       return fail(400, "subtitle 要係字串");
     }
+    if (body.rules !== undefined && body.rules !== null && !isObject(body.rules)) {
+      return fail(400, "rules 要係物件");
+    }
     const timestamp = now();
     return transaction(async (client) => {
       await client.query("UPDATE banks SET text=$1, updated_at=$2 WHERE slug=$3", [text, timestamp, slug]);
@@ -812,6 +783,12 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
         await client.query(
           "UPDATE banks SET subtitle=$1 WHERE slug=$2",
           [truncate(body.subtitle.trim(), 36), slug],
+        );
+      }
+      if (isObject(body.rules)) {
+        await client.query(
+          "UPDATE banks SET rules=$1::jsonb WHERE slug=$2",
+          [JSON.stringify(normalizeRules(body.rules)), slug],
         );
       }
       await client.query("UPDATE banks SET updated_at=$1 WHERE slug=$2", [now(), slug]);
@@ -879,8 +856,6 @@ async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Ce
     "/api/text",
     "/api/report",
     "/api/config",
-    "/api/tv/banks",
-    "/api/tv/bank",
   ].includes(path);
   if (knownPath) {
     return response(405, { detail: "Method Not Allowed" });
