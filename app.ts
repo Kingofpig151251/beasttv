@@ -14,10 +14,10 @@ import { $ as queryElement, $$ as queryElements } from "./src/dom.ts";
 import { getLang, setLang as setI18nLang, isEn, T, translateTree } from "./src/i18n.ts";
 import { loadSfx, sfx, drumRoll, stopDrumRoll, bgm, stopBgm, SFX_CORE, SFX_REST, isBgmWanted } from "./src/sfx.ts";
 import { KEY_DEF, KEY_WHAT, KEY_ORDER, loadKeys, saveKeys, keyLabel, codeOf, type KeyAction, type KeyBindings } from "./src/keys.ts";
-import { readJson, writeJson, getToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.ts";
+import { readJson, writeJson, getToken, setToken, clearToken, getBrand, setBrand, addReport } from "./src/storage.ts";
 import { wakeOn, wakeOff, installWakeVisibility } from "./src/audio-ui.ts";
 import { diagPush, getDiag, getDiagLog } from "./src/diag.ts";
-import { ApiError, fetchBankText, fetchCurrentUser, logout, submitReport, type AccountResponse } from "./src/api.ts";
+import { ApiError, authenticate, fetchBankText, fetchConfig, fetchCurrentUser, logout, saveBankText, submitReport, type AccountResponse, type BankRules } from "./src/api.ts";
 
 type AppElement = HTMLElement & {
   value: string;
@@ -83,6 +83,11 @@ function setLang(next: Language): void {
   if(G?.phase === "running") renderPlay();
   else if(document.body.dataset.view === "home") renderHome();
   else renderSetup();
+  if($("#adminDrawer")?.classList.contains("on")){
+    syncAdminMeta();
+    syncAuthMode();
+    renderAdminShare();
+  }
 }
 const btnLang = document.getElementById("btnLang");
 if(btnLang) btnLang.addEventListener("click", ()=>{
@@ -318,21 +323,16 @@ function renderRulesSummary(): void {
   }
   const est = $("#rulesEstTime");
   if(est) est.textContent = isEn() ? `~${estMin} min` : `約 ${estMin} 分鐘`;
-  const pill = $("#rulesEditPill");
-  if(pill) pill.textContent = T("微調");
-  const link = $("#rulesEditLink");
-  if(link){
-    link.setAttribute("href", BANK === "default" ? "/edit" : "/edit?b=" + encodeURIComponent(BANK));
-    link.textContent = T("修改永久預設與題庫 →");
-  }
 }
 
 async function pullText(): Promise<void> {
   try{
     const d = await fetchBankText(BANK);
+    ADMIN_RAW_TEXT = typeof d.text === "string" ? d.text : "";
     lines = parseText(d.text);
     applyBrand(d.title, d.subtitle, true);
     if(d.rules) applyRules(d.rules);
+    syncAdminFieldsFromState(false);
     REMOTE.ok = true;
     renderHome();
   }catch{
@@ -423,7 +423,8 @@ function paintEnter(){
 $("#btnEnter").addEventListener("click", (e)=>{
   if($("#btnEnter").dataset.mode === "setup-bank"){
     e.preventDefault(); e.stopPropagation();
-    location.href = "/edit?b=" + encodeURIComponent(BANK);
+    if($("#adminDrawer")) openAdminDrawer("bank");
+    else location.href = "/edit?b=" + encodeURIComponent(BANK);
   }
 }, true);
 
@@ -531,7 +532,7 @@ document.addEventListener("keydown", e=>{        // F-05/F-08：覆蓋層內 Tab
   else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
 }, true);
 function inertBackground(on: boolean): void {
-  ["v-play","v-setup"].forEach(id=>{
+  ["v-home","v-play","v-setup"].forEach(id=>{
     const el = document.getElementById(id);
     if(el) el.toggleAttribute("inert", on);
   });
@@ -547,19 +548,207 @@ function openAnimals(i: number): void {
   if(first) setTimeout(()=>first.focus({preventScroll:true}), 40);   // F-05：初始焦點
 }
 function closeAnimals(): void { const sheet = $("#animalSheet"); sheet.classList.remove("on"); inertBackground(false); clearTrap(); }
-function openRulesSheet(): void {
-  const sheet = $("#rulesSheet"); if(!sheet) return;
-  renderSetup();
-  syncRules();
-  sheet.classList.add("on");
-  inertBackground(true);
-  setTrap(sheet);
-  const done = $("#rulesDone");
-  if(done) setTimeout(()=>done.focus({preventScroll:true}), 40);
+
+/* ================= 單頁全屏管理抽屜（題庫 / 遊戲規則 / 品牌與帳號） ================= */
+type AdminTab = "bank" | "rules" | "brand";
+let ADMIN_TAB: AdminTab = "bank";
+let ADMIN_RAW_TEXT = "";
+let ADMIN_DIRTY = false;
+let ADMIN_SAVE_T = 0;
+let ADMIN_SAVING = false;
+let ADMIN_QUEUED = false;
+let AUTH_MODE: "login" | "signup" = "login";
+let NEED_INVITE = false;
+let CONFIG_LOADED = false;
+
+function setAdminState(msg: string, kind: "" | "saving" | "ok" | "err" = ""): void {
+  const el = $("#adminState");
+  if(!el) return;
+  el.textContent = msg;
+  el.classList.toggle("on", Boolean(msg));
+  el.classList.toggle("busy", kind === "saving");
+  el.classList.toggle("ok", kind === "ok");
+  el.classList.toggle("bad", kind === "err");
 }
-function closeRulesSheet(): void {
-  const sheet = $("#rulesSheet"); if(!sheet) return;
-  sheet.classList.remove("on");
+
+function syncAdminMeta(): void {
+  const el = $("#adminMeta");
+  if(!el) return;
+  const raw = $("#adminText") ? $("#adminText").value : ADMIN_RAW_TEXT;
+  const n = parseText(raw).length;
+  el.textContent = n ? (isEn() ? `${n} questions` : `${n} 題`) : T("未有題目");
+}
+
+function syncAdminFieldsFromState(force = false): void {
+  if(!force && ADMIN_DIRTY) return;
+  const ta = $("#adminText");
+  if(ta) ta.value = ADMIN_RAW_TEXT;
+  const bt = $("#adminBrandTitle");
+  if(bt) bt.value = BRAND_RAW.t;
+  const bs = $("#adminBrandSub");
+  if(bs) bs.value = BRAND_RAW.s;
+  syncAdminMeta();
+}
+
+function renderAdminShare(): void {
+  const row = $("#adminShareRow");
+  const inp = $("#adminShareUrl");
+  if(!row || !inp) return;
+  const show = Boolean(ME && BANK && BANK !== "default");
+  row.hidden = !show;
+  if(show){
+    const origin = typeof location !== "undefined" && location.origin ? location.origin : "";
+    inp.value = `${origin}/b/${BANK}`;
+  }
+}
+
+function syncAuthMode(): void {
+  const signup = AUTH_MODE === "signup";
+  const title = $("#authTitle");
+  const sub = $("#authSub");
+  const go = $("#authGo");
+  const swap = $("#authSwap");
+  const pass = $("#authPass");
+  const code = $("#authCode");
+  if(title) title.textContent = T(signup ? "註冊" : "登入");
+  if(sub) sub.textContent = T(signup ? "建立新帳號，立即擁有專屬題庫。" : "登入你的帳號。題庫只屬於你，與他人分開。");
+  if(go) go.textContent = T(signup ? "註冊" : "登入");
+  if(swap) swap.textContent = T(signup ? "已有帳號？返回登入" : "未有帳號？註冊一個");
+  if(pass) pass.setAttribute("autocomplete", signup ? "new-password" : "current-password");
+  if(code) code.hidden = !signup || !NEED_INVITE;
+}
+
+async function ensureAuthConfig(): Promise<void> {
+  if(CONFIG_LOADED) return;
+  CONFIG_LOADED = true;
+  try{
+    const cfgRes = await fetchConfig();
+    NEED_INVITE = Boolean(cfgRes.invite);
+    syncAuthMode();
+  }catch{
+    CONFIG_LOADED = false;
+  }
+}
+
+function switchAdminTab(tab: AdminTab): void {
+  ADMIN_TAB = tab;
+  $$(".admin-tab").forEach(b=>{
+    const cur = b.dataset.adminTab === tab;
+    b.classList.toggle("cur", cur);
+    b.setAttribute("aria-selected", String(cur));
+  });
+  const map: Record<AdminTab, string> = { bank: "#adminTabBank", rules: "#adminTabRules", brand: "#adminTabBrand" };
+  (Object.keys(map) as AdminTab[]).forEach(k=>{
+    const pane = $(map[k]);
+    if(!pane) return;
+    const on = k === tab;
+    pane.hidden = !on;
+    pane.classList.toggle("on", on);
+  });
+  if(tab === "rules"){ renderSetup(); syncRules(); }
+  else if(tab === "brand"){ renderIdentity(); renderAdminShare(); }
+  else { syncAdminMeta(); }
+}
+
+function syncAdminAuthUI(): void {
+  const gate = $("#adminGate");
+  const body = $("#adminBody");
+  if(!gate || !body) return;
+  if(ME){
+    gate.hidden = true;
+    body.hidden = false;
+    syncAdminFieldsFromState(false);
+    renderAdminShare();
+    switchAdminTab(ADMIN_TAB);
+  }else{
+    gate.hidden = false;
+    body.hidden = true;
+    setAdminState("");
+    syncAuthMode();
+    void ensureAuthConfig();
+  }
+}
+
+function currentRulesPayload(): BankRules {
+  return {
+    sec: cfg.sec,
+    roundsPer: cfg.roundsPer,
+    allowSkip: cfg.allowSkip,
+    skipCap: cfg.skipCap,
+    skipPenalty: cfg.skipPenalty,
+    foulPenalty: cfg.foulPenalty,
+  };
+}
+
+function scheduleAdminSave(): void {
+  if(!ME || !TOKEN() || !$("#adminDrawer")) return;
+  ADMIN_DIRTY = true;
+  setAdminState(T("儲存中…"), "saving");
+  clearTimeout(ADMIN_SAVE_T);
+  ADMIN_SAVE_T = setTimeout(()=>{ void saveAdmin(); }, 800);
+}
+
+async function saveAdmin(): Promise<void> {
+  if(!ME || !TOKEN()) return;
+  if(ADMIN_SAVING){ ADMIN_QUEUED = true; return; }
+  ADMIN_SAVING = true;
+  ADMIN_QUEUED = false;
+  setAdminState(T("儲存中…"), "saving");
+  const text = $("#adminText") ? $("#adminText").value : ADMIN_RAW_TEXT;
+  const title = ($("#adminBrandTitle") ? $("#adminBrandTitle").value : BRAND_RAW.t).trim();
+  const subtitle = ($("#adminBrandSub") ? $("#adminBrandSub").value : BRAND_RAW.s).trim();
+  ADMIN_RAW_TEXT = text;
+  lines = parseText(text);
+  applyBrand(title, subtitle, true);
+  renderHome();
+  try{
+    await saveBankText(BANK, TOKEN(), { text, title, subtitle, rules: currentRulesPayload() });
+    ADMIN_DIRTY = false;
+    setAdminState(T("已儲存"), "ok");
+  }catch(err){
+    if(err instanceof ApiError && err.status === 401){
+      clearToken();
+      ME = null;
+      ADMIN_DIRTY = false;
+      renderIdentity();
+      syncAdminAuthUI();
+      const errEl = $("#authErr");
+      if(errEl) errEl.textContent = T("登入已失效，請重新登入");
+    }else{
+      setAdminState(T("儲存失敗，稍後重試"), "err");
+    }
+  }finally{
+    ADMIN_SAVING = false;
+    if(ADMIN_QUEUED){
+      ADMIN_QUEUED = false;
+      void saveAdmin();
+    }
+  }
+}
+
+function openAdminDrawer(tab: AdminTab = "bank"): void {
+  const drawer = $("#adminDrawer");
+  if(!drawer) return;
+  ADMIN_TAB = tab;
+  const errEl = $("#authErr");
+  if(errEl) errEl.textContent = "";
+  translateTree(drawer);
+  syncAdminAuthUI();
+  drawer.classList.add("on");
+  inertBackground(true);
+  setTrap(drawer);
+  const target = ME ? $("#adminClose") : $("#authUser");
+  if(target) setTimeout(()=>target.focus({preventScroll:true}), 40);
+}
+
+function closeAdminDrawer(): void {
+  const drawer = $("#adminDrawer");
+  if(!drawer || !drawer.classList.contains("on")) return;
+  if(ADMIN_DIRTY && ME){
+    clearTimeout(ADMIN_SAVE_T);
+    void saveAdmin();
+  }
+  drawer.classList.remove("on");
   inertBackground(false);
   clearTrap();
 }
@@ -1484,7 +1673,7 @@ $("#teamMinus").onclick = ()=> setTeams(cfg.teams - 1);
 $("#teamPlus").onclick  = ()=> setTeams(cfg.teams + 1);
 function setRounds(n: number): void {
   cfg.roundsPer = Math.max(1, Math.min(5, Math.round(+n || 2)));
-  saveCfg(); renderSetup();
+  saveCfg(); renderSetup(); scheduleAdminSave();
 }
 $("#rpInput").onchange = e=> setRounds(Number((e.target as HTMLInputElement).value));
 $("#rpMinus").onclick  = ()=> setRounds(cfg.roundsPer - 1);
@@ -1492,23 +1681,124 @@ $("#rpPlus").onclick   = ()=> setRounds(cfg.roundsPer + 1);
 
 function setSkipCap(n: number): void {
   cfg.skipCap = (Number(n) === 0) ? 0 : Math.max(1, Math.min(10, Math.round(+n || 3)));
-  saveCfg(); syncRules(); renderRulesSummary();
+  saveCfg(); syncRules(); renderRulesSummary(); scheduleAdminSave();
 }
 $("#scMinus").onclick = ()=> setSkipCap(cfg.skipCap === 0 ? 10 : cfg.skipCap - 1);
 $("#scPlus").onclick  = ()=> setSkipCap(cfg.skipCap >= 10 ? 0 : cfg.skipCap + 1);   // 10 之後 = 無限
 
-$("#secInput").onchange  = e=>{ cfg.sec=Math.max(5,Math.min(600,+((e.target as HTMLInputElement).value)||60)); saveCfg(); renderSetup(); };
+$("#secInput").onchange  = e=>{ cfg.sec=Math.max(5,Math.min(600,+((e.target as HTMLInputElement).value)||60)); saveCfg(); renderSetup(); scheduleAdminSave(); };
 $$("#secChips button").forEach(b=>b.onclick = ()=>{
-  cfg.sec = +b.dataset.sec; saveCfg(); renderSetup();
+  cfg.sec = +b.dataset.sec; saveCfg(); renderSetup(); scheduleAdminSave();
   const el = $("#secInput"); el.classList.remove("pop"); forceReflow(el); el.classList.add("pop");
 });
 
 $("#animalCancel").onclick = closeAnimals;
 $("#animalSheet").onclick = e=>{ if((e.target as HTMLElement).id === "animalSheet") closeAnimals(); };
-if($("#rulesBanner")) $("#rulesBanner").onclick = openRulesSheet;
-if($("#rulesClose")) $("#rulesClose").onclick = closeRulesSheet;
-if($("#rulesDone")) $("#rulesDone").onclick = closeRulesSheet;
-if($("#rulesSheet")) $("#rulesSheet").onclick = e=>{ if((e.target as HTMLElement).id === "rulesSheet") closeRulesSheet(); };
+
+if($("#btnEditHome")){
+  $("#btnEditHome").addEventListener("click", e=>{
+    if($("#adminDrawer")){
+      e.preventDefault();
+      openAdminDrawer("bank");
+    }
+  });
+}
+if($("#adminClose")) $("#adminClose").onclick = closeAdminDrawer;
+if($("#adminDrawer")) $("#adminDrawer").onclick = e=>{
+  if((e.target as HTMLElement).id === "adminDrawer") closeAdminDrawer();
+};
+$$(".admin-tab").forEach(b=>{
+  b.onclick = ()=>{
+    const tab = b.dataset.adminTab as AdminTab;
+    if(tab === "bank" || tab === "rules" || tab === "brand") switchAdminTab(tab);
+  };
+});
+if($("#adminText")){
+  $("#adminText").addEventListener("input", ()=>{
+    ADMIN_RAW_TEXT = $("#adminText").value;
+    lines = parseText(ADMIN_RAW_TEXT);
+    syncAdminMeta();
+    renderHome();
+    scheduleAdminSave();
+  });
+}
+if($("#adminBrandTitle")){
+  $("#adminBrandTitle").addEventListener("input", ()=>{
+    applyBrand($("#adminBrandTitle").value, $("#adminBrandSub")?.value ?? "", true);
+    scheduleAdminSave();
+  });
+}
+if($("#adminBrandSub")){
+  $("#adminBrandSub").addEventListener("input", ()=>{
+    applyBrand($("#adminBrandTitle")?.value ?? "", $("#adminBrandSub").value, true);
+    scheduleAdminSave();
+  });
+}
+if($("#authSwap")){
+  $("#authSwap").onclick = ()=>{
+    AUTH_MODE = AUTH_MODE === "login" ? "signup" : "login";
+    const errEl = $("#authErr");
+    if(errEl) errEl.textContent = "";
+    syncAuthMode();
+    $("#authUser")?.focus({preventScroll:true});
+  };
+}
+if($("#authForm")){
+  $("#authForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+    const errEl = $("#authErr");
+    const u = ($("#authUser")?.value ?? "").trim();
+    const p = $("#authPass")?.value ?? "";
+    const code = ($("#authCode")?.value ?? "").trim();
+    if(!u || !p){ if(errEl) errEl.textContent = T("兩樣都要填"); return; }
+    if(AUTH_MODE === "signup" && NEED_INVITE && !code){ if(errEl) errEl.textContent = T("請填邀請碼"); return; }
+    const go = $("#authGo");
+    if(go) go.disabled = true;
+    if(errEl) errEl.textContent = "";
+    try{
+      const res = await authenticate(AUTH_MODE, AUTH_MODE === "signup" ? { username: u, password: p, code } : { username: u, password: p });
+      setToken(res.token);
+      ME = { user: { username: res.user?.username || u }, bank: res.bank };
+      if(res.bank?.slug) BANK = res.bank.slug;
+      ADMIN_DIRTY = false;
+      if($("#authPass")) $("#authPass").value = "";
+      if($("#authCode")) $("#authCode").value = "";
+      await pullText();
+      renderIdentity();
+      syncAdminAuthUI();
+      switchAdminTab("bank");
+    }catch(err){
+      if(err instanceof ApiError){
+        if(errEl) errEl.textContent = err.serverError || T("失敗，請再試");
+      }else{
+        if(errEl) errEl.textContent = T("網絡問題，請再試");
+      }
+    }finally{
+      if(go) go.disabled = false;
+    }
+  });
+}
+if($("#adminCopyShare")){
+  $("#adminCopyShare").onclick = async ()=>{
+    const url = $("#adminShareUrl")?.value ?? "";
+    if(!url) return;
+    try{
+      if(navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+    }catch{
+      // 忽略剪貼簿權限失敗
+    }
+    const btn = $("#adminCopyShare");
+    btn.textContent = T("已複製");
+    setTimeout(()=>{ btn.textContent = T("複製連結"); }, 1600);
+  };
+}
+document.addEventListener("keydown", e=>{
+  if(e.repeat || e.key !== "Escape") return;
+  if($("#adminDrawer")?.classList.contains("on")){
+    e.preventDefault();
+    closeAdminDrawer();
+  }
+});
 $("#launch").onclick = ()=>{ if(SETUP.busy) skipLaunch(); };
 $("#btnEnter").onclick = startSetup;
 $("#btnStepBack").onclick = ()=>{
@@ -1544,13 +1834,13 @@ function syncRules(){
 $("#swSkip").onclick = ()=>{
   cfg.allowSkip = !cfg.allowSkip;
   if(!cfg.allowSkip) cfg.skipPenalty = false;
-  saveCfg(); syncRules(); renderRulesSummary();
+  saveCfg(); syncRules(); renderRulesSummary(); scheduleAdminSave();
 };
 $("#swSkipPen").onclick = ()=>{
   if(!cfg.allowSkip){ return; }
-  cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules(); renderRulesSummary();
+  cfg.skipPenalty = !cfg.skipPenalty; saveCfg(); syncRules(); renderRulesSummary(); scheduleAdminSave();
 };
-$("#swFoulPen").onclick = ()=>{ cfg.foulPenalty = !cfg.foulPenalty; saveCfg(); syncRules(); renderRulesSummary(); };
+$("#swFoulPen").onclick = ()=>{ cfg.foulPenalty = !cfg.foulPenalty; saveCfg(); syncRules(); renderRulesSummary(); scheduleAdminSave(); };
 
 syncRules();
 function isPristine(){
@@ -1698,16 +1988,15 @@ $("#v-result").addEventListener("click", e=>{
 /* 鍵盤：設定流程 */
 document.addEventListener("keydown", e=>{
   if(e.repeat) return;
+  if($("#adminDrawer")?.classList.contains("on")) return;
   if(!$("#v-setup").classList.contains("active")) return;
   if((e.target as HTMLElement).tagName === "INPUT" && e.key !== "Enter") return;
   if(e.key === "Enter"){
     e.preventDefault();
-    if($("#rulesSheet")?.classList.contains("on")){ closeRulesSheet(); }
-    else if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1);
+    if(SETUP.i < LAST_STEP) goStep(SETUP.i + 1, 1);
     else launchGame();
   }else if(e.key === "Escape"){
-    if($("#rulesSheet")?.classList.contains("on")){ closeRulesSheet(); }
-    else if($("#animalSheet").classList.contains("on")){ closeAnimals(); }   // F-05：Esc 只關面板，不跳步
+    if($("#animalSheet").classList.contains("on")){ closeAnimals(); }   // F-05：Esc 只關面板，不跳步
     else { e.preventDefault(); $("#btnStepBack").click(); }
   }
 });
@@ -1897,6 +2186,18 @@ async function boot(){
   }
   renderIdentity();
   await pullText();
+  if(new URLSearchParams(location.search).get("admin") === "1" && $("#adminDrawer")){
+    openAdminDrawer("bank");
+    try{
+      if(typeof history !== "undefined" && history.replaceState){
+        const u = new URL(location.href);
+        u.searchParams.delete("admin");
+        history.replaceState(null, "", u.pathname + u.search + u.hash);
+      }
+    }catch{
+      // 測試或受限環境忽略 URL 清理
+    }
+  }
 }
 
 document.body.dataset.view = "home";
