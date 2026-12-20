@@ -117,7 +117,7 @@ func _create_team_card(team: Dictionary, idx: int, total_count: int) -> Button:
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var portrait_path := "res://assets/art/team/%s-portrait.webp" % tid
+	var portrait_path := "res://assets/art/team/%s.webp" % tid
 	if ResourceLoader.exists(portrait_path):
 		portrait.texture = load(portrait_path)
 	vbox.add_child(portrait)
@@ -134,7 +134,7 @@ func _create_team_card(team: Dictionary, idx: int, total_count: int) -> Button:
 	name_btn.focus_mode = Control.FOCUS_NONE
 	name_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	name_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	name_btn.text = str(team.get("name", "隊伍 %d" % (idx + 1))) + " ✎"
+	name_btn.text = str(team.get("name", "隊伍 %d" % (idx + 1)))
 	name_btn.add_theme_font_size_override("font_size", 28 if total_count <= 6 else 24)
 
 	var ink: Color = team.get("ink_color", Color.WHITE)
@@ -162,15 +162,15 @@ func _refresh_rule_pills() -> void:
 	var skips: int = int(r.get("max_skips", 3))
 	var foul: int = int(r.get("foul_penalty", -1))
 
-	pill_time_label.text = "⏱ %ds" % sec
-	pill_rounds_label.text = "🔁 %d回合/隊" % rounds
+	pill_time_label.text = "%ds" % sec
+	pill_rounds_label.text = "%d回合/隊" % rounds
 	if skips < 0:
-		pill_skips_label.text = "⏭ ∞"
+		pill_skips_label.text = "跳過 ∞"
 	elif skips == 0:
-		pill_skips_label.text = "⏭ 停用"
+		pill_skips_label.text = "跳過 停用"
 	else:
-		pill_skips_label.text = "⏭ ×%d" % skips
-	pill_foul_label.text = "✕ −1" if foul < 0 else "✕ 0"
+		pill_skips_label.text = "跳過 ×%d" % skips
+	pill_foul_label.text = "犯規 −1" if foul < 0 else "犯規 0"
 
 
 func _wire_focus_neighbors() -> void:
