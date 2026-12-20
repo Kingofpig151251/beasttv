@@ -240,13 +240,15 @@ func _on_team_card_pressed(idx: int) -> void:
 	if gs == null:
 		return
 	var teams: Array = gs.get("teams")
-	var count: int = int(gs.get("active_team_count"))
-	if idx < 0 or idx >= count or teams.size() <= 1:
+	var count: int = clampi(int(gs.get("active_team_count")), 2, teams.size())
+	if idx < 0 or idx >= count or count >= teams.size():
 		return
-	var next_idx: int = (idx + 1) % teams.size()
-	var tmp: Dictionary = teams[idx]
-	teams[idx] = teams[next_idx]
-	teams[next_idx] = tmp
+	var current_team: Dictionary = teams[idx]
+	var next_team: Dictionary = teams[count]
+	for b in range(count, teams.size() - 1):
+		teams[b] = teams[b + 1]
+	teams[teams.size() - 1] = current_team
+	teams[idx] = next_team
 	var am := _am()
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
