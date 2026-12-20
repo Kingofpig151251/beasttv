@@ -1,5 +1,5 @@
 # 本機資料（SQLite DB、pg 暫存）
-data/
+/data/
 *.db
 *.db-journal
 
