@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "godot/**"
+      - "scripts/ci-build-godot.sh"
       - ".github/workflows/godot-build.yml"
   workflow_dispatch:
 
@@ -35,52 +36,7 @@ jobs:
             ~/.local/share/godot/export_templates/4.8.stable
           key: godot-web-${{ env.GODOT_VERSION }}-v1
 
-      - name: Install Godot 4.8 & Web export templates
-        if: steps.godot-cache.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p ~/.cache/godot-ci ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
-
-          curl -fSL -o /tmp/godot.zip \
-            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
-          unzip -o /tmp/godot.zip -d /tmp/godot_bin
-          mv /tmp/godot_bin/Godot_v${GODOT_VERSION}_linux.x86_64 ~/.cache/godot-ci/godot
-          chmod +x ~/.cache/godot-ci/godot
-
-          curl -fSL -o /tmp/templates.tpz \
-            "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
-          unzip -o -j /tmp/templates.tpz "templates/web_*" "templates/version.txt" \
-            -d ~/.local/share/godot/export_templates/${GODOT_TEMPLATE_DIR}
-
-          rm -rf /tmp/godot.zip /tmp/godot_bin /tmp/templates.tpz
-
-      - name: Add Godot to PATH
-        run: |
-          chmod +x ~/.cache/godot-ci/godot
-          echo "$HOME/.cache/godot-ci" >> "$GITHUB_PATH"
-
-      - name: Import Godot project resources
-        run: |
-          godot --version
-          godot --headless --path godot --import --quit
-
-      - name: Run Godot automated tests
-        run: |
-          godot --headless --path godot --script res://tests/run_tests.gd
-
-      - name: Export Web build to public/godot
-        run: |
-          mkdir -p public/godot
-          godot --headless --path godot --export-release "Web" ../public/godot/index.html
-
-      - name: Commit and push updated Web build
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/godot
-          if git diff --cached --quiet; then
-            echo "No changes in public/godot"
-          else
-            git commit -m "chore(godot): rebuild Web export [skip ci]"
-            git push origin HEAD:main
-          fi
+      - name: Run CI build script
+        env:
+          GODOT_CACHE_HIT: ${{ steps.godot-cache.outputs.cache-hit }}
+        run: bash scripts/ci-build-godot.sh
