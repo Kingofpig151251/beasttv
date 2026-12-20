@@ -218,7 +218,7 @@ function seedItemText(item: unknown): string {
 }
 
 function seedText(): string {
-  const plainPath = join(ROOT, "samples", "seed.txt");
+  const plainPath = join(ROOT, "godot", "assets", "data", "seed.txt");
   if (existsSync(plainPath)) {
     const rows = readFileSync(plainPath, "utf8")
       .split(/\r?\n/)
