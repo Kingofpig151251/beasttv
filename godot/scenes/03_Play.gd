@@ -247,10 +247,13 @@ func _refresh_ui() -> void:
 		portrait.texture = _load_team_tex(tid, "portrait")
 	if round_lbl != null:
 		round_lbl.text = "%s · 第 %d/%d 回合" % [tname, cur_round, total_rounds]
-		if tid == "chick":
-			round_lbl.add_theme_color_override("font_color", Color("#3A1F00"))
+		var round_ink := Color("#3A1F00") if tid == "chick" else Color.WHITE
+		if round_lbl.label_settings != null:
+			var dup_ls := round_lbl.label_settings.duplicate() as LabelSettings
+			dup_ls.font_color = round_ink
+			round_lbl.label_settings = dup_ls
 		else:
-			round_lbl.add_theme_color_override("font_color", Color.WHITE)
+			round_lbl.add_theme_color_override("font_color", round_ink)
 
 	if mascot != null and mascot.texture == null:
 		mascot.texture = _load_team_tex(tid, "idle")
@@ -274,6 +277,7 @@ func _update_word_label(word: String) -> void:
 	if char_len >= 5:
 		font_sz = maxi(84, int(round(132.0 * 4.5 / float(char_len))))
 	if wl.label_settings != null:
+		wl.label_settings = wl.label_settings.duplicate()
 		wl.label_settings.font_size = font_sz
 
 

@@ -101,8 +101,18 @@ func _apply_slot(team: Dictionary, mascot: TextureRect, lbl_name: Label, lbl_sco
 	lbl_name.text = "#%d %s" % [trank, tname]
 	lbl_score.text = "%d 分" % tscore
 	var ink: Color = Color("#3A1F00") if tid == "chick" else Color.WHITE
-	lbl_name.add_theme_color_override("font_color", ink)
-	lbl_score.add_theme_color_override("font_color", ink)
+	if lbl_name.label_settings != null:
+		var name_ls := lbl_name.label_settings.duplicate() as LabelSettings
+		name_ls.font_color = ink
+		lbl_name.label_settings = name_ls
+	else:
+		lbl_name.add_theme_color_override("font_color", ink)
+	if lbl_score.label_settings != null:
+		var score_ls := lbl_score.label_settings.duplicate() as LabelSettings
+		score_ls.font_color = ink
+		lbl_score.label_settings = score_ls
+	else:
+		lbl_score.add_theme_color_override("font_color", ink)
 
 
 func _start_5_act_timeline() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/04_Result.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
@@ -8,6 +8,19 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/podium-3rd.webp" id="6_podium_3rd"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_navy_glass.tres" id="8_btn_navy"]
+[ext_resource type="LabelSettings" path="res://theme/labels/label_banner_gold.tres" id="9_label_banner_gold"]
+[ext_resource type="LabelSettings" path="res://theme/labels/label_score_podium.tres" id="10_label_score_podium"]
+[ext_resource type="LabelSettings" path="res://theme/labels/label_hud_pill.tres" id="11_label_hud_pill"]
+[ext_resource type="Shader" path="res://shaders/shine_sweep_glow.gdshader" id="12_shine_shader"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_shine"]
+shader = ExtResource("12_shine_shader")
+shader_parameter/shine_color = Color(1, 0.96, 0.78, 1)
+shader_parameter/shine_speed = 1.1
+shader_parameter/shine_width = 0.16
+shader_parameter/shine_angle = 0.35
+shader_parameter/shine_strength = 0.65
+shader_parameter/glow_strength = 0.18
 
 [node name="ResultScene" type="Control"]
 layout_mode = 3
@@ -61,18 +74,16 @@ theme_override_constants/separation = 8
 alignment = 1
 
 [node name="BannerTitle" type="Label" parent="SafeMargin/MainVBox/TopBanner"]
+material = SubResource("ShaderMaterial_shine")
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.909804, 0.462745, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 64
 text = "本場冠軍"
+label_settings = ExtResource("9_label_banner_gold")
 horizontal_alignment = 1
 
 [node name="ChampionSubtitle" type="Label" parent="SafeMargin/MainVBox/TopBanner"]
 layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 32
 text = ""
+label_settings = ExtResource("11_label_hud_pill")
 horizontal_alignment = 1
 
 [node name="PodiumStage" type="HBoxContainer" parent="SafeMargin/MainVBox"]
@@ -103,9 +114,8 @@ horizontal_alignment = 1
 
 [node name="Score2nd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
 layout_mode = 2
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 28
 text = "0 分"
+label_settings = ExtResource("10_label_score_podium")
 horizontal_alignment = 1
 
 [node name="Podium2nd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
@@ -146,9 +156,8 @@ horizontal_alignment = 1
 
 [node name="Score1st" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
 layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 34
 text = "0 分"
+label_settings = ExtResource("10_label_score_podium")
 horizontal_alignment = 1
 
 [node name="Podium1st" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
@@ -181,9 +190,8 @@ horizontal_alignment = 1
 
 [node name="Score3rd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
 layout_mode = 2
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 26
 text = "0 分"
+label_settings = ExtResource("10_label_score_podium")
 horizontal_alignment = 1
 
 [node name="Podium3rd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
