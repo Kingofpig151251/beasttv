@@ -55,12 +55,14 @@ func _refresh_all() -> void:
 	_rebuild_team_cards()
 	_refresh_rule_pills()
 	_wire_focus_neighbors()
+	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null and btn_start_game != null:
+		btn_start_game.grab_focus()
 
 
 func _refresh_stepper() -> void:
 	var gs := _gs()
 	var count: int = int(gs.get("active_team_count")) if gs != null else 4
-	team_count_stepper.text = "◀  %d 隊  ▶" % count
+	team_count_stepper.text = "<  %d 隊  >" % count
 
 
 func _rebuild_team_cards() -> void:
@@ -165,12 +167,12 @@ func _refresh_rule_pills() -> void:
 	pill_time_label.text = "%ds" % sec
 	pill_rounds_label.text = "%d回合/隊" % rounds
 	if skips < 0:
-		pill_skips_label.text = "跳過 ∞"
+		pill_skips_label.text = "∞"
 	elif skips == 0:
-		pill_skips_label.text = "跳過 停用"
+		pill_skips_label.text = "×0"
 	else:
-		pill_skips_label.text = "跳過 ×%d" % skips
-	pill_foul_label.text = "犯規 −1" if foul < 0 else "犯規 0"
+		pill_skips_label.text = "×%d" % skips
+	pill_foul_label.text = "−1" if foul < 0 else "0"
 
 
 func _wire_focus_neighbors() -> void:
@@ -180,6 +182,7 @@ func _wire_focus_neighbors() -> void:
 	var last_card := _card_buttons[_card_buttons.size() - 1]
 	var mid_card := _card_buttons[_card_buttons.size() / 2]
 
+	team_count_stepper.focus_neighbor_right = team_count_stepper.get_path_to(btn_settings)
 	team_count_stepper.focus_neighbor_bottom = team_count_stepper.get_path_to(mid_card)
 	btn_settings.focus_neighbor_left = btn_settings.get_path_to(team_count_stepper)
 	btn_settings.focus_neighbor_bottom = btn_settings.get_path_to(last_card)
@@ -210,8 +213,8 @@ func _on_stepper_gui_input(event: InputEvent) -> void:
 				am.call("play_sfx", "tap")
 			_refresh_all()
 	elif event.is_action_pressed("ui_right"):
-		get_viewport().set_input_as_handled()
 		if count < 8:
+			get_viewport().set_input_as_handled()
 			gs.set("active_team_count", count + 1)
 			if am != null and am.has_method("play_sfx"):
 				am.call("play_sfx", "tap")

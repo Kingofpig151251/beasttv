@@ -271,27 +271,55 @@ alignment = 1
 custom_minimum_size = Vector2(300, 104)
 layout_mode = 2
 size_flags_vertical = 4
-focus_mode = 2
-theme_override_font_sizes/font_size = 40
+focus_mode = 0
 theme_override_styles/normal = ExtResource("10_btn_red")
 theme_override_styles/hover = ExtResource("10_btn_red")
 theme_override_styles/pressed = ExtResource("10_btn_red")
-text = "犯規"
-icon = ExtResource("11_icon_cross")
-expand_icon = true
+
+[node name="IconCross" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/BtnFoul"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -28.0
+offset_top = -30.0
+offset_right = 28.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("11_icon_cross")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="BtnCorrect" type="Button" parent="SafeMargin/MainVBox/BottomActionDock"]
 custom_minimum_size = Vector2(360, 120)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 2
-theme_override_font_sizes/font_size = 44
 theme_override_styles/normal = ExtResource("12_btn_green")
 theme_override_styles/hover = ExtResource("12_btn_green")
 theme_override_styles/pressed = ExtResource("12_btn_green")
-text = "正確"
-icon = ExtResource("13_icon_check")
-expand_icon = true
+
+[node name="IconCheck" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/BtnCorrect"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -36.0
+offset_top = -38.0
+offset_right = 36.0
+offset_bottom = 34.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_icon_check")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SkipWrap" type="Control" parent="SafeMargin/MainVBox/BottomActionDock"]
 custom_minimum_size = Vector2(300, 104)
@@ -306,14 +334,28 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-focus_mode = 2
-theme_override_font_sizes/font_size = 40
+focus_mode = 0
 theme_override_styles/normal = ExtResource("14_btn_amber")
 theme_override_styles/hover = ExtResource("14_btn_amber")
 theme_override_styles/pressed = ExtResource("14_btn_amber")
-text = "跳過"
-icon = ExtResource("15_icon_skip")
-expand_icon = true
+
+[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap/BtnSkip"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -28.0
+offset_top = -30.0
+offset_right = 28.0
+offset_bottom = 26.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("15_icon_skip")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SkipBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap"]
 layout_mode = 1

@@ -1,4 +1,4 @@
-[gd_resource type="Theme" load_steps=7 format=3]
+[gd_resource type="Theme" load_steps=8 format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/NotoSansHK-Bold.ttf" id="1_font"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="2_btn_gold"]
@@ -6,6 +6,8 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="4_panel_modal"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_navy_glass.tres" id="5_btn_navy"]
 [ext_resource type="FontVariation" path="res://theme/fonts/font_button.tres" id="6_font_btn"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [resource]
 default_font = ExtResource("1_font")
@@ -19,7 +21,7 @@ Button/constants/outline_size = 5
 Button/font_sizes/font_size = 38
 Button/fonts/font = ExtResource("6_font_btn")
 Button/styles/disabled = ExtResource("5_btn_navy")
-Button/styles/focus = ExtResource("3_focus_ring")
+Button/styles/focus = SubResource("StyleBoxEmpty_focus")
 Button/styles/hover = ExtResource("2_btn_gold")
 Button/styles/normal = ExtResource("2_btn_gold")
 Button/styles/pressed = ExtResource("2_btn_gold")

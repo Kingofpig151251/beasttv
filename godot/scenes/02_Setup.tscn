@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/02_Setup.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
@@ -7,6 +7,8 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn-orb-glass.png" id="5_orb"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-gear.png" id="6_gear"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/icon-skip.png" id="8_icon_skip"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/icon-cross.png" id="9_icon_cross"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_orb"]
 texture = ExtResource("5_orb")
@@ -79,7 +81,7 @@ theme_override_font_sizes/font_size = 32
 theme_override_styles/normal = ExtResource("4_pill")
 theme_override_styles/hover = ExtResource("4_pill")
 theme_override_styles/pressed = ExtResource("4_pill")
-text = "◀  4 隊  ▶"
+text = "<  4 隊  >"
 
 [node name="BtnSettings" type="Button" parent="SafeMargin/MainVBox/TopBar"]
 unique_name_in_owner = true
@@ -162,7 +164,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
-text = "⏱ 90s"
+text = "90s"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -177,37 +179,65 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
-text = "🔁 2回合/隊"
+text = "2回合/隊"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PillSkips" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
-custom_minimum_size = Vector2(210, 60)
+custom_minimum_size = Vector2(180, 60)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/panel = ExtResource("4_pill")
 
-[node name="PillSkipsLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillSkips"]
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/RulePreviewRow/PillSkips"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/RulePreviewRow/PillSkips/HBox"]
+modulate = Color(1, 0.8, 0.25, 1)
+custom_minimum_size = Vector2(26, 26)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("8_icon_skip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PillSkipsLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillSkips/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
-text = "⏭ ×3"
+text = "×3"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PillFoul" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
-custom_minimum_size = Vector2(210, 60)
+custom_minimum_size = Vector2(160, 60)
 layout_mode = 2
 focus_mode = 0
 theme_override_styles/panel = ExtResource("4_pill")
 
-[node name="PillFoulLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillFoul"]
+[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/RulePreviewRow/PillFoul"]
+layout_mode = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="IconFoul" type="TextureRect" parent="SafeMargin/MainVBox/RulePreviewRow/PillFoul/HBox"]
+modulate = Color(1, 0.42, 0.42, 1)
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("9_icon_cross")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PillFoulLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillFoul/HBox"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 26
-text = "✕ −1"
+text = "−1"
 horizontal_alignment = 1
 vertical_alignment = 1
 

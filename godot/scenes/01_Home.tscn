@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scenes/01_Home.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
@@ -11,6 +11,10 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="9_qr_card"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-phone.png" id="10_phone"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-gear.png" id="11_gear"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-orb-glass.png" id="12_orb"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_orb"]
+texture = ExtResource("12_orb")
 
 [node name="Home" type="Control"]
 layout_mode = 3
@@ -123,15 +127,15 @@ text = "開始遊戲"
 
 [node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(240, 280)
+custom_minimum_size = Vector2(228, 260)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -240.0
-offset_top = -280.0
+offset_left = -228.0
+offset_top = -260.0
 grow_horizontal = 0
 grow_vertical = 0
 focus_mode = 2
@@ -144,58 +148,80 @@ layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 16.0
-offset_top = 14.0
-offset_right = -16.0
-offset_bottom = -14.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 12
 alignment = 1
-
-[node name="QrTopRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("10_phone")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="QrTitle" type="Label" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 24
-text = "後台設定"
-
-[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
-custom_minimum_size = Vector2(28, 28)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("11_gear")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(160, 160)
+custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="QrSubLabel" type="Label" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+[node name="QrIconRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.8, 0.86, 0.98, 1)
-theme_override_font_sizes/font_size = 22
-text = "手機掃碼"
-horizontal_alignment = 1
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("10_phone")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow"]
+custom_minimum_size = Vector2(30, 30)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("11_gear")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BtnWebSettings" type="Button" parent="SafeMargin/StageLayer"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -88.0
+offset_top = -88.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_orb")
+theme_override_styles/hover = SubResource("StyleBoxTexture_orb")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_orb")
+
+[node name="WebGearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnWebSettings"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -24.0
+offset_top = -24.0
+offset_right = 24.0
+offset_bottom = 24.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("11_gear")
+expand_mode = 1
+stretch_mode = 5

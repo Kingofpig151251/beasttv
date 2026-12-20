@@ -110,9 +110,9 @@ func _register_buttons() -> void:
 	if fx == null:
 		return
 	fx.call("register_button", btn_correct)
-	fx.call("register_button", btn_foul)
-	fx.call("register_button", btn_skip)
-	fx.call("register_button", btn_undo)
+	btn_foul.focus_mode = Control.FOCUS_NONE
+	btn_skip.focus_mode = Control.FOCUS_NONE
+	btn_undo.focus_mode = Control.FOCUS_NONE
 	fx.call("register_button", btn_ready_go)
 	fx.call("register_button", btn_next_turn)
 
@@ -205,7 +205,7 @@ func _process(delta: float) -> void:
 		_on_time_up()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if _pause_instance != null:
 		return
 	if _phase == Phase.PLAYING:
@@ -247,13 +247,7 @@ func _refresh_ui() -> void:
 		portrait.texture = _load_team_tex(tid, "portrait")
 	if round_lbl != null:
 		round_lbl.text = "%s · 第 %d/%d 回合" % [tname, cur_round, total_rounds]
-		var round_ink := Color("#3A1F00") if tid == "chick" else Color.WHITE
-		if round_lbl.label_settings != null:
-			var dup_ls := round_lbl.label_settings.duplicate() as LabelSettings
-			dup_ls.font_color = round_ink
-			round_lbl.label_settings = dup_ls
-		else:
-			round_lbl.add_theme_color_override("font_color", round_ink)
+
 
 	if mascot != null and mascot.texture == null:
 		mascot.texture = _load_team_tex(tid, "idle")
@@ -468,7 +462,8 @@ func _animate_word_card_next() -> void:
 func _animate_word_card_shake() -> void:
 	if _word_card_tween != null and _word_card_tween.is_valid():
 		_word_card_tween.kill()
-	var base_x := word_card.position.x
+	word_card.position.x = 0.0
+	var base_x := 0.0
 	_word_card_tween = create_tween()
 	_word_card_tween.tween_property(word_card, "position:x", base_x - 18.0, 0.05)
 	_word_card_tween.tween_property(word_card, "position:x", base_x + 18.0, 0.05)

@@ -60,6 +60,9 @@ func _ready() -> void:
 		fx.call("register_button", btn_play_again)
 		fx.call("register_button", btn_home)
 
+	btn_play_again.focus_neighbor_right = btn_play_again.get_path_to(btn_home)
+	btn_home.focus_neighbor_left = btn_home.get_path_to(btn_play_again)
+
 	btn_play_again.pressed.connect(_on_play_again)
 	btn_home.pressed.connect(_on_home)
 
@@ -100,7 +103,7 @@ func _apply_slot(team: Dictionary, mascot: TextureRect, lbl_name: Label, lbl_sco
 	mascot.texture = _load_team_correct(tid)
 	lbl_name.text = "#%d %s" % [trank, tname]
 	lbl_score.text = "%d 分" % tscore
-	var ink: Color = Color("#3A1F00") if tid == "chick" else Color.WHITE
+	var ink: Color = Color.WHITE
 	if lbl_name.label_settings != null:
 		var name_ls := lbl_name.label_settings.duplicate() as LabelSettings
 		name_ls.font_color = ink

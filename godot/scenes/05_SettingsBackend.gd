@@ -133,6 +133,9 @@ func _make_step_btn(text_val: String) -> Button:
 		b.add_theme_stylebox_override("normal", sb)
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", sb)
+	var ffx := get_node_or_null("/root/FocusFX")
+	if ffx != null and ffx.has_method("register_button"):
+		ffx.call("register_button", b)
 	return b
 
 
