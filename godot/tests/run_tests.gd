@@ -441,16 +441,16 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 
 func _verify_setup_chick_ink(setup_root: Node) -> void:
 	# Visual QA #3: Chick team yellow card text color is #3A1F00
-	var chick_labels := _find_labels_with_text(setup_root, "小雞")
-	if chick_labels.is_empty():
-		_assert_true(false, "Visual QA #3: 02_Setup renders Chick team card when 8 teams active", "no label containing '小雞' found")
+	var chick_nodes := _find_text_controls_with_text(setup_root, "小雞")
+	if chick_nodes.is_empty():
+		_assert_true(false, "Visual QA #3: 02_Setup renders Chick team card when 8 teams active", "no Label or Button containing '小雞' found")
 		return
 
 	var ink_ok := false
-	for lbl in chick_labels:
-		var col: Color = lbl.get_theme_color("font_color")
-		if lbl.label_settings != null:
-			col = lbl.label_settings.font_color
+	for ctrl in chick_nodes:
+		var col: Color = ctrl.get_theme_color("font_color")
+		if ctrl is Label and (ctrl as Label).label_settings != null:
+			col = (ctrl as Label).label_settings.font_color
 		if _color_matches(col, Color("#3A1F00")):
 			ink_ok = true
 			break
@@ -586,12 +586,14 @@ func _find_forbidden_strings(node: Node) -> Array[String]:
 	return hits
 
 
-func _find_labels_with_text(node: Node, substr: String) -> Array[Label]:
-	var res: Array[Label] = []
+func _find_text_controls_with_text(node: Node, substr: String) -> Array[Control]:
+	var res: Array[Control] = []
 	if node is Label and (node as Label).text.contains(substr):
-		res.append(node as Label)
+		res.append(node as Control)
+	elif node is Button and (node as Button).text.contains(substr):
+		res.append(node as Control)
 	for child in node.get_children():
-		res.append_array(_find_labels_with_text(child, substr))
+		res.append_array(_find_text_controls_with_text(child, substr))
 	return res
 
 
