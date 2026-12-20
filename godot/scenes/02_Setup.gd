@@ -122,21 +122,33 @@ func _create_team_card(team: Dictionary, idx: int, total_count: int) -> Button:
 		portrait.texture = load(portrait_path)
 	vbox.add_child(portrait)
 
-	var name_lbl := Label.new()
-	name_lbl.name = "TeamName"
-	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_lbl.text = str(team.get("name", "隊伍 %d" % (idx + 1)))
-	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.add_theme_font_size_override("font_size", 28 if total_count <= 6 else 24)
+	var name_row := HBoxContainer.new()
+	name_row.name = "NameRow"
+	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_row.add_theme_constant_override("separation", 4)
+
+	var name_btn := Button.new()
+	name_btn.name = "TeamName"
+	name_btn.flat = true
+	name_btn.focus_mode = Control.FOCUS_NONE
+	name_btn.mouse_filter = Control.MOUSE_FILTER_STOP
+	name_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	name_btn.text = str(team.get("name", "隊伍 %d" % (idx + 1))) + " ✎"
+	name_btn.add_theme_font_size_override("font_size", 28 if total_count <= 6 else 24)
 
 	var ink: Color = team.get("ink_color", Color.WHITE)
 	if tid == "chick":
 		ink = CHICK_INK
-	name_lbl.add_theme_color_override("font_color", ink)
+	name_btn.add_theme_color_override("font_color", ink)
+	name_btn.add_theme_color_override("font_hover_color", ink.lightened(0.2))
+	name_btn.add_theme_color_override("font_pressed_color", ink.darkened(0.1))
 	if tid != "chick":
-		name_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.25, 0.7))
-		name_lbl.add_theme_constant_override("outline_size", 3)
-	vbox.add_child(name_lbl)
+		name_btn.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.25, 0.7))
+		name_btn.add_theme_constant_override("outline_size", 3)
+	name_btn.pressed.connect(_on_rename_team_pressed.bind(idx))
+	name_row.add_child(name_btn)
+	vbox.add_child(name_row)
 
 	btn.pressed.connect(_on_team_card_pressed.bind(idx))
 	return btn
@@ -238,6 +250,67 @@ func _on_team_card_pressed(idx: int) -> void:
 	_refresh_all()
 	if idx < _card_buttons.size():
 		_card_buttons[idx].grab_focus()
+
+
+func _on_rename_team_pressed(idx: int) -> void:
+	var gs := _gs()
+	if gs == null:
+		return
+	var teams: Array = gs.get("teams")
+	if idx < 0 or idx >= teams.size():
+		return
+	var current_name: String = str(teams[idx].get("name", "隊伍 %d" % (idx + 1)))
+	var am := _am()
+	if am != null and am.has_method("play_sfx"):
+		am.call("play_sfx", "tap")
+
+	var on_confirm := func(new_text: String) -> void:
+		var gs_inner := _gs()
+		if gs_inner != null and gs_inner.has_method("set_team_name"):
+			gs_inner.call("set_team_name", idx, new_text)
+		_refresh_all()
+
+	var web_overlay := get_node_or_null("/root/WebInputOverlay")
+	if web_overlay != null and web_overlay.has_method("open_text_input"):
+		var opened: bool = bool(web_overlay.call(
+			"open_text_input",
+			"修改隊伍名稱",
+			current_name,
+			"請輸入隊名",
+			on_confirm
+		))
+		if opened:
+			return
+
+	_open_fallback_rename_dialog(current_name, on_confirm)
+
+
+func _open_fallback_rename_dialog(initial_text: String, on_confirm: Callable) -> void:
+	var dialog := AcceptDialog.new()
+	dialog.title = "修改隊伍名稱"
+	dialog.ok_button_text = "確認"
+	var line := LineEdit.new()
+	line.text = initial_text
+	line.placeholder_text = "請輸入隊名"
+	line.custom_minimum_size = Vector2(360, 44)
+	line.max_length = 20
+	dialog.add_child(line)
+	dialog.confirmed.connect(func() -> void:
+		on_confirm.call(line.text)
+		dialog.queue_free()
+	)
+	dialog.canceled.connect(func() -> void:
+		dialog.queue_free()
+	)
+	line.text_submitted.connect(func(submitted: String) -> void:
+		on_confirm.call(submitted)
+		dialog.hide()
+		dialog.queue_free()
+	)
+	add_child(dialog)
+	dialog.popup_centered()
+	line.grab_focus()
+	line.select_all()
 
 
 func _on_settings_pressed() -> void:

@@ -20,6 +20,10 @@ func _ready() -> void:
 
 
 func fetch_config() -> void:
+	if OS.has_feature("web"):
+		is_connected = false
+		status_text = "本機模式"
+		return
 	if _http == null:
 		sync_failed.emit("HTTPRequest not initialized")
 		return

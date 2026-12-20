@@ -16,6 +16,7 @@ func _initialize() -> void:
 
 	_run_unit_tests()
 	_run_scene_and_visual_qa_tests()
+	_test_local_persistence_and_web_overlay()
 
 	print("============================================================")
 	print("SUMMARY: Passed = %d, Failed = %d" % [_passed, _failed])
@@ -613,3 +614,67 @@ func _extract_text(node: Node) -> String:
 		if not t.is_empty():
 			return t
 	return ""
+
+
+func _test_local_persistence_and_web_overlay() -> void:
+	print("\n--- Local Persistence & WebInputOverlay Tests ---")
+
+	var web_overlay := root.get_node_or_null("WebInputOverlay")
+	_assert_true(web_overlay != null, "WebInputOverlay autoload exists")
+	if web_overlay != null:
+		var opened_single: bool = bool(web_overlay.call(
+			"open_text_input", "測試", "abc", "", Callable()
+		))
+		_assert_eq(opened_single, false, "WebInputOverlay.open_text_input returns false on non-web")
+		var opened_wb: bool = bool(web_overlay.call(
+			"open_wordbank_editor", "題庫", PackedStringArray(["a"]), Callable(), Callable()
+		))
+		_assert_eq(opened_wb, false, "WebInputOverlay.open_wordbank_editor returns false on non-web")
+
+	var gs := root.get_node_or_null("GameState")
+	_assert_true(gs != null, "GameState autoload exists")
+	if gs == null:
+		return
+
+	# Save original state
+	var orig_rules: Dictionary = (gs.get("rules") as Dictionary).duplicate(true)
+	var orig_words: PackedStringArray = gs.get("words")
+	var orig_name_0: String = str((gs.get("teams") as Array)[0]["name"])
+
+	# Test set_rule + clamping
+	gs.call("set_rule", "round_seconds", 120)
+	_assert_eq(int(gs.get("rules")["round_seconds"]), 120, "set_rule updates round_seconds")
+	gs.call("set_rule", "rounds_per_team", 99)
+	_assert_eq(int(gs.get("rules")["rounds_per_team"]), 10, "set_rule clamps rounds_per_team to 10")
+	gs.call("set_rule", "max_skips", -5)
+	_assert_eq(int(gs.get("rules")["max_skips"]), -1, "set_rule normalizes negative max_skips to -1")
+	gs.call("set_rule", "foul_penalty", 0)
+	_assert_eq(int(gs.get("rules")["foul_penalty"]), 0, "set_rule updates foul_penalty to 0")
+
+	# Test set_words filtering blank lines
+	var saved_count: int = int(gs.call("set_words", PackedStringArray([" 蘋果 ", "", "   ", "香蕉"])))
+	_assert_eq(saved_count, 2, "set_words filters blank lines and trims")
+
+	# Test set_team_name trims and ignores empty
+	gs.call("set_team_name", 0, "  超級青蛙  ")
+	_assert_eq(str((gs.get("teams") as Array)[0]["name"]), "超級青蛙", "set_team_name trims and updates name")
+	gs.call("set_team_name", 0, "   ")
+	_assert_eq(str((gs.get("teams") as Array)[0]["name"]), "超級青蛙", "set_team_name ignores empty string")
+
+	# Verify persistence file reload
+	gs.call("load_local_state")
+	_assert_eq(int(gs.get("rules")["round_seconds"]), 120, "load_local_state restores round_seconds")
+	_assert_eq((gs.get("words") as PackedStringArray).size(), 2, "load_local_state restores words")
+	_assert_eq(str((gs.get("teams") as Array)[0]["name"]), "超級青蛙", "load_local_state restores team name")
+
+	# Test restore_default_words
+	var default_count: int = int(gs.call("restore_default_words"))
+	_assert_true(default_count >= 100, "restore_default_words reloads offline seed", "count=%d" % default_count)
+
+	# Restore original state & clean up test config file
+	gs.set("rules", orig_rules)
+	gs.set("words", orig_words)
+	(gs.get("teams") as Array)[0]["name"] = orig_name_0
+	var local_path: String = str(gs.get("LOCAL_STATE_PATH"))
+	if FileAccess.file_exists(local_path):
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))

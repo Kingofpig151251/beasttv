@@ -22,6 +22,7 @@ GameState="*res://autoload/GameState.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 QrGenerator="*res://autoload/QrGenerator.gd"
 FocusFX="*res://autoload/FocusFX.gd"
+WebInputOverlay="*res://autoload/WebInputOverlay.gd"
 
 [display]
 

@@ -26,7 +26,10 @@ func _ready() -> void:
 	if bs != null and bs.has_signal("config_synced"):
 		bs.connect("config_synced", _on_config_synced)
 
-	_refresh_qr()
+	if OS.has_feature("web"):
+		btn_qr_card.visible = false
+	else:
+		_refresh_qr()
 	btn_start.grab_focus()
 
 

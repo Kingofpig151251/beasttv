@@ -3,6 +3,8 @@ extends Node
 signal state_changed
 signal config_applied
 
+const LOCAL_STATE_PATH := "user://local_state.cfg"
+
 var teams: Array[Dictionary] = []
 var active_team_count: int = 4:
 	set(value):
@@ -43,6 +45,7 @@ func _init() -> void:
 func _ready() -> void:
 	if teams.is_empty():
 		_init_default_teams()
+	load_local_state()
 	_ensure_words_loaded()
 
 
@@ -226,6 +229,133 @@ func apply_config(cfg: Dictionary) -> void:
 
 	config_applied.emit()
 	state_changed.emit()
+
+
+func load_local_state() -> void:
+	var cfg := ConfigFile.new()
+	if cfg.load(LOCAL_STATE_PATH) != OK:
+		return
+
+	if cfg.has_section("rules"):
+		for key in ["round_seconds", "rounds_per_team", "max_skips", "foul_penalty"]:
+			if cfg.has_section_key("rules", key):
+				_apply_single_rule(key, cfg.get_value("rules", key))
+
+	if cfg.has_section("team_names"):
+		for t in teams:
+			var tid := str(t["id"])
+			if cfg.has_section_key("team_names", tid):
+				var saved_name := str(cfg.get_value("team_names", tid, "")).strip_edges()
+				if not saved_name.is_empty():
+					t["name"] = saved_name
+					if tid == "chick":
+						t["ink_color"] = Color("#3A1F00")
+
+	if cfg.has_section_key("words", "list"):
+		var raw = cfg.get_value("words", "list", [])
+		var parsed := _filter_words(raw)
+		if parsed.size() > 0:
+			words = parsed
+
+
+func save_local_state() -> void:
+	var cfg := ConfigFile.new()
+	for key in ["round_seconds", "rounds_per_team", "max_skips", "foul_penalty"]:
+		cfg.set_value("rules", key, int(rules.get(key, 0)))
+
+	for t in teams:
+		cfg.set_value("team_names", str(t["id"]), str(t["name"]))
+
+	var words_arr: Array[String] = []
+	for w in words:
+		words_arr.append(str(w))
+	cfg.set_value("words", "list", words_arr)
+
+	cfg.save(LOCAL_STATE_PATH)
+
+
+func set_rule(key: String, value: Variant) -> void:
+	if not _apply_single_rule(key, value):
+		return
+	save_local_state()
+	state_changed.emit()
+
+
+func _apply_single_rule(key: String, value: Variant) -> bool:
+	match key:
+		"round_seconds":
+			rules["round_seconds"] = clampi(int(value), 5, 600)
+			return true
+		"rounds_per_team":
+			rules["rounds_per_team"] = clampi(int(value), 1, 10)
+			return true
+		"max_skips":
+			var ms := int(value)
+			rules["max_skips"] = -1 if ms < 0 else clampi(ms, 0, 10)
+			return true
+		"foul_penalty":
+			rules["foul_penalty"] = -1 if int(value) < 0 else 0
+			return true
+	return false
+
+
+func set_words(lines: PackedStringArray) -> int:
+	var parsed := _filter_words(lines)
+	words = parsed
+	pool.clear()
+	used.clear()
+	save_local_state()
+	state_changed.emit()
+	return words.size()
+
+
+func restore_default_words() -> int:
+	var loaded := PackedStringArray()
+	var bs: Node = get_node_or_null("/root/BackendSync") if is_inside_tree() else null
+	if bs != null and bs.has_method("load_offline_seed"):
+		loaded = bs.call("load_offline_seed")
+	elif FileAccess.file_exists("res://assets/data/seed.txt"):
+		var f := FileAccess.open("res://assets/data/seed.txt", FileAccess.READ)
+		if f != null:
+			while not f.eof_reached():
+				var line := f.get_line().strip_edges()
+				if not line.is_empty():
+					loaded.append(line)
+			f.close()
+	words = loaded
+	pool.clear()
+	used.clear()
+	save_local_state()
+	state_changed.emit()
+	return words.size()
+
+
+func set_team_name(idx: int, new_name: String) -> void:
+	if idx < 0 or idx >= teams.size():
+		return
+	var trimmed := new_name.strip_edges()
+	if trimmed.is_empty():
+		return
+	teams[idx]["name"] = trimmed
+	if str(teams[idx]["id"]) == "chick":
+		teams[idx]["ink_color"] = Color("#3A1F00")
+	save_local_state()
+	state_changed.emit()
+
+
+func _filter_words(raw_words: Variant) -> PackedStringArray:
+	var parsed := PackedStringArray()
+	if raw_words is PackedStringArray:
+		for w in raw_words:
+			var trimmed: String = str(w).strip_edges()
+			if not trimmed.is_empty():
+				parsed.append(trimmed)
+	elif raw_words is Array:
+		for w in raw_words:
+			var trimmed: String = str(w).strip_edges()
+			if not trimmed.is_empty():
+				parsed.append(trimmed)
+	return parsed
 
 
 func start_new_game() -> void:
