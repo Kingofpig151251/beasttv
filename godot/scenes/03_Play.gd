@@ -83,6 +83,8 @@ func _ready() -> void:
 	if gs != null and str(gs.get("current_word")).is_empty():
 		gs.call("start_round")
 
+	if OS.has_feature("web"):
+		_add_web_pause_button()
 	_enter_ready()
 	_refresh_ui()
 
@@ -525,3 +527,40 @@ func _load_team_tex(tid: String, pose: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null
+
+
+func _add_web_pause_button() -> void:
+	var top_hud := get_node_or_null("SafeMargin/MainVBox/TopHud") as HBoxContainer
+	if top_hud == null or top_hud.get_node_or_null("BtnWebPause") != null:
+		return
+	var pause_btn := Button.new()
+	pause_btn.name = "BtnWebPause"
+	pause_btn.flat = true
+	pause_btn.focus_mode = Control.FOCUS_NONE
+	pause_btn.custom_minimum_size = Vector2(84, 84)
+	pause_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pause_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if ResourceLoader.exists("res://assets/art/ui/btn-orb-glass.png"):
+		var orb := TextureRect.new()
+		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		orb.texture = load("res://assets/art/ui/btn-orb-glass.png")
+		orb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		orb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pause_btn.add_child(orb)
+	for x_off in [-11.0, 3.0]:
+		var bar := ColorRect.new()
+		bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		bar.offset_left = x_off
+		bar.offset_top = -16.0
+		bar.offset_right = x_off + 8.0
+		bar.offset_bottom = 16.0
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar.color = Color.WHITE
+		pause_btn.add_child(bar)
+	pause_btn.pressed.connect(func() -> void:
+		if _pause_instance == null and (_phase == Phase.PLAYING or _phase == Phase.READY):
+			_open_pause()
+	)
+	top_hud.add_child(pause_btn)
+	top_hud.move_child(pause_btn, 0)

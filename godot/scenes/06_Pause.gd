@@ -11,8 +11,11 @@ const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 @onready var btn_restart: Button = %BtnRestart
 @onready var btn_back_home: Button = %BtnBackHome
 
+var _opened_msec := 0
+
 
 func _ready() -> void:
+	_opened_msec = Time.get_ticks_msec()
 	var ffx := get_node_or_null("/root/FocusFX")
 	if ffx != null and ffx.has_method("register_button"):
 		ffx.call("register_button", btn_resume)
@@ -50,6 +53,16 @@ func _on_back_home_pressed() -> void:
 	get_tree().paused = false
 	back_home_requested.emit()
 	get_tree().change_scene_to_file(HOME_SCENE_PATH)
+
+
+func _input(event: InputEvent) -> void:
+	if Time.get_ticks_msec() - _opened_msec < 200:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var modal_panel := get_node_or_null("SafeMargin/CenterBox/ModalPanel") as Control
+		if modal_panel != null and not modal_panel.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+			_on_resume_pressed()
 
 
 func _unhandled_input(event: InputEvent) -> void:

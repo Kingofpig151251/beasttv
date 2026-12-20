@@ -17,6 +17,7 @@ signal closed
 @onready var footer_label: Label = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/FooterLabel
 
 var _is_web := false
+var _opened_msec := 0
 var _rule_time_val: Label = null
 var _rule_rounds_val: Label = null
 var _rule_skips_val: Label = null
@@ -25,6 +26,7 @@ var _rule_foul_val: Label = null
 
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
+	_opened_msec = Time.get_ticks_msec()
 
 	var ffx := get_node_or_null("/root/FocusFX")
 	if ffx != null and ffx.has_method("register_button"):
@@ -67,8 +69,9 @@ func _setup_web_mode() -> void:
 	status_pill.visible = false
 
 	modal_title.text = "規則、題庫與音效設定"
-	footer_label.text = "本機模式自動儲存 · 按「返回」關閉"
+	footer_label.text = "本機模式自動儲存 · 點擊空白處或右上角 ✕ 關閉"
 	btn_resync.text = "編輯題庫"
+	_add_web_close_button()
 	btn_resync.pressed.connect(_on_edit_wordbank_pressed)
 
 	var rules_box := VBoxContainer.new()
@@ -347,8 +350,90 @@ func _on_sync_failed(_reason: String) -> void:
 	_refresh_backend_info()
 
 
+func _add_web_close_button() -> void:
+	var header_row := get_node_or_null("SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow") as HBoxContainer
+	if header_row == null or header_row.get_node_or_null("BtnWebClose") != null:
+		return
+	var left_pad := Control.new()
+	left_pad.name = "WebCloseSpacer"
+	left_pad.custom_minimum_size = Vector2(64, 64)
+	left_pad.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_row.add_child(left_pad)
+	header_row.move_child(left_pad, 0)
+
+	var right_spacer := Control.new()
+	right_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_row.add_child(right_spacer)
+
+	var left_spacer := Control.new()
+	left_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_row.add_child(left_spacer)
+	header_row.move_child(left_spacer, 1)
+
+	var close_btn := Button.new()
+	close_btn.name = "BtnWebClose"
+	close_btn.flat = true
+	close_btn.focus_mode = Control.FOCUS_NONE
+	close_btn.custom_minimum_size = Vector2(64, 64)
+	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+	if ResourceLoader.exists("res://assets/art/ui/btn-orb-glass.png"):
+		var orb := TextureRect.new()
+		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		orb.texture = load("res://assets/art/ui/btn-orb-glass.png")
+		orb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		orb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		close_btn.add_child(orb)
+
+	if ResourceLoader.exists("res://assets/art/ui/icon-cross.png"):
+		var icon := TextureRect.new()
+		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		icon.offset_left = -16.0
+		icon.offset_top = -16.0
+		icon.offset_right = 16.0
+		icon.offset_bottom = 16.0
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.texture = load("res://assets/art/ui/icon-cross.png")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		close_btn.add_child(icon)
+	else:
+		close_btn.text = "✕"
+
+	close_btn.pressed.connect(_close_modal)
+	header_row.add_child(close_btn)
+
+
+func _close_modal() -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am != null and am.has_method("play_sfx"):
+		am.call("play_sfx", "tap")
+	closed.emit()
+	queue_free()
+
+
+func _has_open_dialog() -> bool:
+	for child in get_children():
+		if child is Window and (child as Window).visible:
+			return true
+	return false
+
+
+func _input(event: InputEvent) -> void:
+	if Time.get_ticks_msec() - _opened_msec < 200 or _has_open_dialog():
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var modal_panel := get_node_or_null("SafeMargin/CenterBox/ModalPanel") as Control
+		if modal_panel != null and not modal_panel.get_global_rect().has_point(event.position):
+			get_viewport().set_input_as_handled()
+			_close_modal()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		closed.emit()
-		queue_free()
+		_close_modal()

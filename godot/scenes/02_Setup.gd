@@ -46,6 +46,8 @@ func _ready() -> void:
 	if gs != null and gs.has_signal("config_applied"):
 		gs.connect("config_applied", _refresh_all)
 
+	if OS.has_feature("web"):
+		_add_web_back_button()
 	_refresh_all()
 	btn_start_game.grab_focus()
 
@@ -349,3 +351,36 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		get_tree().change_scene_to_file(HOME_SCENE_PATH)
+
+
+func _add_web_back_button() -> void:
+	var top_bar := get_node_or_null("SafeMargin/MainVBox/TopBar") as HBoxContainer
+	if top_bar == null or top_bar.get_node_or_null("BtnWebBack") != null:
+		return
+	var back_btn := Button.new()
+	back_btn.name = "BtnWebBack"
+	back_btn.flat = true
+	back_btn.focus_mode = Control.FOCUS_NONE
+	back_btn.custom_minimum_size = Vector2(72, 72)
+	back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	back_btn.text = "←"
+	back_btn.add_theme_font_size_override("font_size", 34)
+	back_btn.add_theme_color_override("font_color", Color.WHITE)
+	if ResourceLoader.exists("res://assets/art/ui/btn-orb-glass.png"):
+		var orb := TextureRect.new()
+		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		orb.show_behind_parent = true
+		orb.texture = load("res://assets/art/ui/btn-orb-glass.png")
+		orb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		orb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		back_btn.add_child(orb)
+	back_btn.pressed.connect(func() -> void:
+		var am := _am()
+		if am != null and am.has_method("play_sfx"):
+			am.call("play_sfx", "tap")
+		get_tree().change_scene_to_file(HOME_SCENE_PATH)
+	)
+	top_bar.add_child(back_btn)
+	top_bar.move_child(back_btn, 0)
