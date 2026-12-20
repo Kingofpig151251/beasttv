@@ -509,13 +509,67 @@ function tvBankFromRow(row: TvBankRow): { id: string; name: string; words: strin
   };
 }
 
+function parseWords(text: string): string[] {
+  return text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+function backendUrlFrom(req: VercelRequest): string {
+  const host = header(req, "host").trim();
+  if (!host) {
+    return "http://localhost:3000";
+  }
+  const forwardedProto = header(req, "x-forwarded-proto").split(",")[0]?.trim().toLowerCase();
+  const proto = forwardedProto === "https" || forwardedProto === "http" ? forwardedProto : "http";
+  return `${proto}://${host}`;
+}
+
+function configRulesFrom(r: BankRules): {
+  round_seconds: number;
+  rounds_per_team: number;
+  max_skips: number;
+  foul_penalty: number;
+} {
+  return {
+    round_seconds: r.sec,
+    rounds_per_team: r.roundsPer,
+    max_skips: r.allowSkip ? (r.skipCap === 0 ? -1 : r.skipCap) : 0,
+    foul_penalty: r.foulPenalty ? -1 : 0,
+  };
+}
+
 async function route(req: VercelRequest): Promise<ApiResponse> { // NOSONAR - Central API dispatcher is intentionally handled as one route table.
   const url = new URL(req.url || "/", `http://${header(req, "host") || "localhost"}`);
   const path = url.pathname;
   const method = req.method || "GET";
 
   if (path === "/api/config" && method === "GET") {
-    return ok({ ok: true, invite: Boolean(CREATE_KEY) });
+    let rules = normalizeRules({});
+    let words = parseWords(seedText());
+    if (process.env.DATABASE_URL || process.env.POSTGRES_URL) {
+      try {
+        const bank = await withSchema(() => transaction((client) => getBank(client, "default")));
+        if (bank) {
+          rules = normalizeRules(bank.rules);
+          const bankWords = parseWords(textValue(bank.text));
+          if (bankWords.length > 0) {
+            words = bankWords;
+          }
+        }
+      } catch {
+        // Gracefully fall back to seedText() and default rules when DB is unavailable.
+      }
+    }
+    return ok({
+      ok: true,
+      invite: Boolean(CREATE_KEY),
+      backend_url: backendUrlFrom(req),
+      rules: configRulesFrom(rules),
+      teams_override: [],
+      words,
+    });
   }
 
   if (path === "/api/tv/banks" && method === "GET") {

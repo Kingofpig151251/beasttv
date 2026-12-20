@@ -20,7 +20,18 @@ test("Vercel handler serves config and reports a missing database explicitly", a
 
   const configResponse = await fetch(`http://127.0.0.1:${address.port}/api/config`);
   assert.equal(configResponse.status, 200);
-  assert.deepEqual(await configResponse.json(), { ok: true, invite: false });
+  const configBody = await configResponse.json();
+  assert.equal(configBody.ok, true);
+  assert.equal(configBody.invite, false);
+  assert.equal(configBody.backend_url, `http://127.0.0.1:${address.port}`);
+  assert.deepEqual(configBody.rules, {
+    round_seconds: 90,
+    rounds_per_team: 2,
+    max_skips: 3,
+    foul_penalty: -1,
+  });
+  assert.deepEqual(configBody.teams_override, []);
+  assert.ok(Array.isArray(configBody.words) && configBody.words.length > 0);
 
   const dataResponse = await fetch(`http://127.0.0.1:${address.port}/api/text`);
   assert.equal(dataResponse.status, 503);

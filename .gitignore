@@ -43,3 +43,6 @@ dist/
 .build-probe/
 *.probe.html
 vite.probe.config.js
+
+# Godot 4 cache / import artifacts
+godot/.godot/

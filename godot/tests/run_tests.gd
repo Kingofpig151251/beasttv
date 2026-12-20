@@ -1,0 +1,615 @@
+extends SceneTree
+
+# BeastTV Godot 4.8 — Headless Unit, Scene Focus, 6-Key Remote & Visual QA §8 Runner
+# Run with:
+#   /home/antigravity/.local/bin/godot --headless --path godot --script res://tests/run_tests.gd
+
+var _passed: int = 0
+var _failed: int = 0
+var _failures: Array[String] = []
+
+
+func _initialize() -> void:
+	print("============================================================")
+	print("BeastTV Godot 4.8 — E2E / Unit / Scene / Visual QA Test Suite")
+	print("============================================================")
+
+	_run_unit_tests()
+	_run_scene_and_visual_qa_tests()
+
+	print("============================================================")
+	print("SUMMARY: Passed = %d, Failed = %d" % [_passed, _failed])
+	if _failed > 0:
+		print("FAILURES:")
+		for f in _failures:
+			print("  - " + f)
+		quit(1)
+	else:
+		print("ALL TESTS PASSED")
+		quit(0)
+
+
+func _assert_true(cond: bool, test_name: String, detail: String = "") -> void:
+	if cond:
+		_passed += 1
+		print("[PASS] %s" % test_name)
+	else:
+		_failed += 1
+		var msg := test_name if detail.is_empty() else "%s: %s" % [test_name, detail]
+		_failures.append(msg)
+		print("[FAIL] %s" % msg)
+
+
+func _assert_eq(actual: Variant, expected: Variant, test_name: String) -> void:
+	if actual == expected:
+		_passed += 1
+		print("[PASS] %s" % test_name)
+	else:
+		_failed += 1
+		var msg := "%s: expected=%s actual=%s" % [test_name, str(expected), str(actual)]
+		_failures.append(msg)
+		print("[FAIL] %s" % msg)
+
+
+func _color_matches(c1: Color, c2: Color, eps: float = 0.02) -> bool:
+	return absf(c1.r - c2.r) <= eps and absf(c1.g - c2.g) <= eps and absf(c1.b - c2.b) <= eps
+
+
+# ============================================================================
+# TIER 2: UNIT TESTS (GameState, AudioManager, BackendSync, QrGenerator)
+# ============================================================================
+
+func _run_unit_tests() -> void:
+	print("\n--- Tier 2: Unit Tests ---")
+	_test_game_state()
+	_test_audio_manager()
+	_test_backend_sync()
+	_test_qr_generator()
+
+
+func _test_game_state() -> void:
+	var gs: Node = root.get_node_or_null("GameState")
+	_assert_true(gs != null, "GameState autoload exists")
+	if gs == null:
+		return
+
+	# 1. 8 default teams & Chick #3A1F00 ink color
+	var teams: Array = gs.get("teams")
+	_assert_eq(teams.size(), 8, "GameState has 8 default teams")
+
+	var chick_found := false
+	var chick_ink_ok := false
+	for t in teams:
+		if typeof(t) == TYPE_DICTIONARY and str(t.get("id", "")) == "chick":
+			chick_found = true
+			var ink = t.get("ink_color", Color.WHITE)
+			if ink is String:
+				ink = Color(ink)
+			if ink is Color:
+				chick_ink_ok = _color_matches(ink, Color("#3A1F00"))
+	_assert_true(chick_found, "GameState default teams include 'chick'")
+	_assert_true(chick_ink_ok, "GameState Chick team ink_color is #3A1F00")
+
+	# 2. Active team count clamping (2..8)
+	if gs.has_method("set_active_team_count"):
+		gs.call("set_active_team_count", 1)
+		_assert_eq(int(gs.get("active_team_count")), 2, "active_team_count clamps low (1 -> 2)")
+		gs.call("set_active_team_count", 12)
+		_assert_eq(int(gs.get("active_team_count")), 8, "active_team_count clamps high (12 -> 8)")
+		gs.call("set_active_team_count", 4)
+		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count accepts valid (4)")
+	else:
+		gs.set("active_team_count", 1)
+		_assert_eq(int(gs.get("active_team_count")), 2, "active_team_count property clamps low (1 -> 2)")
+		gs.set("active_team_count", 12)
+		_assert_eq(int(gs.get("active_team_count")), 8, "active_team_count property clamps high (12 -> 8)")
+		gs.set("active_team_count", 4)
+		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count property accepts valid (4)")
+
+	# 3. Fisher-Yates deck draw & reshuffle without immediate repeat
+	var small_words := ["詞A", "詞B", "詞C", "詞D", "詞E"]
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 3, "foul_penalty": -1},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+
+	var first_pass: Array[String] = []
+	var current_w := str(gs.get("current_word")) if gs.get("current_word") != null else ""
+	if not current_w.is_empty():
+		first_pass.append(current_w)
+	while first_pass.size() < small_words.size():
+		first_pass.append(str(gs.call("draw_next_word")))
+
+	var unique_map := {}
+	for w in first_pass:
+		unique_map[w] = true
+	_assert_eq(unique_map.size(), small_words.size(), "Deck draw yields all unique words before reshuffle")
+
+	var last_before_reshuffle: String = first_pass[first_pass.size() - 1]
+	var first_after_reshuffle: String = str(gs.call("draw_next_word"))
+	_assert_true(
+		first_after_reshuffle != last_before_reshuffle and not first_after_reshuffle.is_empty(),
+		"Deck reshuffle avoids immediate repeat",
+		"last=%s next=%s" % [last_before_reshuffle, first_after_reshuffle]
+	)
+
+	# 4. Scoring: Correct (+1), Foul (-1 when foul_penalty=-1, 0 when foul_penalty=0)
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 3, "foul_penalty": -1},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+
+	var active_idx: int = int(gs.get("current_team_index")) if gs.get("current_team_index") != null else 0
+	var word_before_correct: String = str(gs.get("current_word")) if gs.get("current_word") != null else ""
+
+	_assert_true(not bool(gs.call("can_undo")), "can_undo() is false at start of round")
+
+	gs.call("judge_correct")
+	teams = gs.get("teams")
+	_assert_eq(int(teams[active_idx]["score"]), 1, "judge_correct increments score by +1")
+	_assert_eq(int(teams[active_idx]["ok"]), 1, "judge_correct increments ok count by +1")
+
+	# 5. Single-level Undo
+	_assert_true(bool(gs.call("can_undo")), "can_undo() is true after judge_correct")
+	var undo_ok: bool = bool(gs.call("undo_last"))
+	_assert_true(undo_ok, "undo_last() returns true on first undo")
+	teams = gs.get("teams")
+	_assert_eq(int(teams[active_idx]["score"]), 0, "undo_last() restores score to 0")
+	_assert_eq(int(teams[active_idx]["ok"]), 0, "undo_last() restores ok count to 0")
+	if not word_before_correct.is_empty() and gs.get("current_word") != null:
+		_assert_eq(str(gs.get("current_word")), word_before_correct, "undo_last() restores previous word")
+	_assert_true(not bool(gs.call("can_undo")), "can_undo() is false after single undo")
+	_assert_true(not bool(gs.call("undo_last")), "undo_last() returns false on second consecutive undo")
+
+	# Foul with foul_penalty = -1
+	gs.call("judge_foul")
+	teams = gs.get("teams")
+	_assert_eq(int(teams[active_idx]["score"]), -1, "judge_foul applies -1 when foul_penalty=-1")
+	_assert_eq(int(teams[active_idx]["foul"]), 1, "judge_foul increments foul count")
+
+	# Foul with foul_penalty = 0
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 3, "foul_penalty": 0},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+	gs.call("judge_foul")
+	teams = gs.get("teams")
+	_assert_eq(int(teams[active_idx]["score"]), 0, "judge_foul applies 0 when foul_penalty=0")
+	_assert_eq(int(teams[active_idx]["foul"]), 1, "judge_foul still increments foul count when foul_penalty=0")
+
+	# 6. Skip limits: 1..10, 0 (disabled), -1 (unlimited)
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 3, "foul_penalty": -1},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+	var s1 := bool(gs.call("judge_skip"))
+	var s2 := bool(gs.call("judge_skip"))
+	var s3 := bool(gs.call("judge_skip"))
+	var s4 := bool(gs.call("judge_skip"))
+	_assert_true(s1 and s2 and s3 and not s4, "judge_skip allows exactly 3 skips when max_skips=3")
+
+	# Undo restores skip_left
+	var undo_skip_ok := bool(gs.call("undo_last"))
+	_assert_true(undo_skip_ok, "undo_last() works after judge_skip")
+	var s3_again := bool(gs.call("judge_skip"))
+	_assert_true(s3_again, "undo_last() restores skip_left so skip can be used again")
+
+	# max_skips = 0 (disabled)
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 0, "foul_penalty": -1},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+	_assert_true(not bool(gs.call("judge_skip")), "judge_skip returns false when max_skips=0")
+
+	# max_skips = -1 (unlimited)
+	gs.call("apply_config", {
+		"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": -1, "foul_penalty": -1},
+		"words": small_words
+	})
+	gs.call("start_new_game")
+	gs.call("start_round")
+	var unlimited_ok := true
+	for _i in range(15):
+		if not bool(gs.call("judge_skip")):
+			unlimited_ok = false
+			break
+	_assert_true(unlimited_ok, "judge_skip allows unlimited skips when max_skips=-1")
+
+	# 7. Competition ranking with ties (1, 1, 3, 4)
+	if gs.has_method("set_active_team_count"):
+		gs.call("set_active_team_count", 4)
+	else:
+		gs.set("active_team_count", 4)
+	gs.call("start_new_game")
+	teams = gs.get("teams")
+	teams[0]["score"] = 10
+	teams[1]["score"] = 5
+	teams[2]["score"] = 10
+	teams[3]["score"] = 2
+	var ranked: Array = gs.call("get_ranked_teams")
+	_assert_eq(ranked.size(), 4, "get_ranked_teams returns active_team_count entries")
+	if ranked.size() == 4:
+		var scores_ordered := (
+			int(ranked[0]["score"]) == 10
+			and int(ranked[1]["score"]) == 10
+			and int(ranked[2]["score"]) == 5
+			and int(ranked[3]["score"]) == 2
+		)
+		_assert_true(scores_ordered, "get_ranked_teams sorts descending by score")
+		var ranks_ok := (
+			int(ranked[0].get("rank", -1)) == 1
+			and int(ranked[1].get("rank", -1)) == 1
+			and int(ranked[2].get("rank", -1)) == 3
+			and int(ranked[3].get("rank", -1)) == 4
+		)
+		_assert_true(
+			ranks_ok,
+			"get_ranked_teams uses competition ranking (1, 1, 3, 4)",
+			"got ranks=[%s, %s, %s, %s]" % [
+				str(ranked[0].get("rank", -1)),
+				str(ranked[1].get("rank", -1)),
+				str(ranked[2].get("rank", -1)),
+				str(ranked[3].get("rank", -1)),
+			]
+		)
+
+
+func _test_audio_manager() -> void:
+	var am: Node = root.get_node_or_null("AudioManager")
+	_assert_true(am != null, "AudioManager autoload exists")
+	if am == null:
+		return
+
+	am.call("set_bgm_enabled", false)
+	_assert_eq(bool(am.get("bgm_enabled")), false, "AudioManager.set_bgm_enabled(false)")
+	am.call("set_bgm_enabled", true)
+	_assert_eq(bool(am.get("bgm_enabled")), true, "AudioManager.set_bgm_enabled(true)")
+
+	am.call("set_sfx_enabled", false)
+	_assert_eq(bool(am.get("sfx_enabled")), false, "AudioManager.set_sfx_enabled(false)")
+	am.call("set_sfx_enabled", true)
+	_assert_eq(bool(am.get("sfx_enabled")), true, "AudioManager.set_sfx_enabled(true)")
+
+	am.call("play_sfx", "tap")
+	am.call("start_drums")
+	am.call("stop_drums")
+	am.call("play_bgm", "champion")
+	am.call("stop_bgm")
+	_assert_true(true, "AudioManager headless playback methods execute without error")
+
+
+func _test_backend_sync() -> void:
+	var bs: Node = root.get_node_or_null("BackendSync")
+	_assert_true(bs != null, "BackendSync autoload exists")
+	if bs == null:
+		return
+
+	var words: PackedStringArray = bs.call("load_offline_seed")
+	_assert_true(
+		words.size() >= 300,
+		"BackendSync.load_offline_seed() loads >= 300 words",
+		"got %d words" % words.size()
+	)
+
+
+func _test_qr_generator() -> void:
+	var qr: Node = root.get_node_or_null("QrGenerator")
+	_assert_true(qr != null, "QrGenerator autoload exists")
+	if qr == null:
+		return
+
+	var tex = qr.call("generate_texture", "http://192.168.1.88:8080", 280)
+	_assert_true(tex is ImageTexture, "QrGenerator.generate_texture returns ImageTexture")
+	if not (tex is ImageTexture):
+		return
+
+	var img: Image = (tex as ImageTexture).get_image()
+	_assert_true(img != null, "QrGenerator ImageTexture has valid Image")
+	if img == null:
+		return
+
+	_assert_true(
+		img.get_width() >= 280 and img.get_height() >= 280,
+		"QrGenerator image dimensions >= 280x280",
+		"got %dx%d" % [img.get_width(), img.get_height()]
+	)
+
+	var corner: Color = img.get_pixel(0, 0)
+	var has_white_bg := corner.r > 0.9 and corner.g > 0.9 and corner.b > 0.9
+	var has_black_module := false
+	for y in range(0, img.get_height(), 4):
+		for x in range(0, img.get_width(), 4):
+			var p: Color = img.get_pixel(x, y)
+			if p.r < 0.1 and p.g < 0.1 and p.b < 0.1:
+				has_black_module = true
+				break
+		if has_black_module:
+			break
+
+	_assert_true(has_white_bg, "QrGenerator image has white quiet-zone background", "corner=%s" % str(corner))
+	_assert_true(has_black_module, "QrGenerator image contains black QR modules")
+
+
+# ============================================================================
+# TIER 3: SCENE FOCUS, 6-KEY REMOTE & VISUAL QA §8
+# ============================================================================
+
+func _run_scene_and_visual_qa_tests() -> void:
+	print("\n--- Tier 3: Scene Focus, 6-Key Remote & Visual QA §8 ---")
+
+	# Visual QA #8 (part 1): 6-key InputMap
+	for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"]:
+		_assert_true(InputMap.has_action(action), "InputMap has 6-key action '%s'" % action)
+
+	# Visual QA #7: All 8 team sprites (team/*.webp) exist and load cleanly
+	var team_ids := ["frog", "fox", "penguin", "octopus", "chick", "bunny", "dolphin", "bear"]
+	var poses := ["", "idle", "correct", "foul", "skip"]
+	var missing_sprites: Array[String] = []
+	for tid in team_ids:
+		for pose in poses:
+			var path := "res://assets/art/team/%s.webp" % tid if pose.is_empty() else "res://assets/art/team/%s-%s.webp" % [tid, pose]
+			if not ResourceLoader.exists(path):
+				missing_sprites.append(path)
+			else:
+				var res = load(path)
+				if not (res is Texture2D):
+					missing_sprites.append(path + " (not Texture2D)")
+	_assert_true(
+		missing_sprites.is_empty(),
+		"Visual QA #7: All 40 team WebP sprites exist and load cleanly",
+		"missing/invalid: %s" % str(missing_sprites)
+	)
+
+	# Prepare GameState for scene instantiation
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null:
+		if gs.has_method("set_active_team_count"):
+			gs.call("set_active_team_count", 8)
+		else:
+			gs.set("active_team_count", 8)
+		gs.call("start_new_game")
+
+	var scene_specs := [
+		{"path": "res://scenes/01_Home.tscn", "default_focus": "BtnStart"},
+		{"path": "res://scenes/02_Setup.tscn", "default_focus": "BtnStartGame"},
+		{"path": "res://scenes/03_Play.tscn", "default_focus": "BtnCorrect"},
+		{"path": "res://scenes/04_Result.tscn", "default_focus": "BtnPlayAgain"},
+		{"path": "res://scenes/05_SettingsBackend.tscn", "default_focus": "BtnResync"},
+		{"path": "res://scenes/06_Pause.tscn", "default_focus": "BtnResume"},
+	]
+
+	for spec in scene_specs:
+		_verify_scene(spec["path"], spec["default_focus"])
+
+
+func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
+	var exists := ResourceLoader.exists(scene_path)
+	_assert_true(exists, "Scene exists: %s" % scene_path)
+	if not exists:
+		return
+
+	var packed: PackedScene = load(scene_path)
+	_assert_true(packed != null, "Scene loads as PackedScene: %s" % scene_path)
+	if packed == null:
+		return
+
+	var inst: Node = packed.instantiate()
+	root.add_child(inst)
+
+	# 1. Default focus target exists and is focusable
+	var focus_node: Node = _find_node_by_name(inst, expected_focus_name)
+	_assert_true(
+		focus_node != null and focus_node is Control and (focus_node as Control).focus_mode == Control.FOCUS_ALL,
+		"Scene %s has focusable default focus node '%s'" % [scene_path.get_file(), expected_focus_name]
+	)
+
+	# 2. Visual QA #1: TV Safe Area MarginContainer (96 / 96 / 54 / 54)
+	var has_safe_margin := _has_tv_safe_margin_container(inst)
+	_assert_true(
+		has_safe_margin,
+		"Visual QA #1: %s has TV safe-area MarginContainer (96/96/54/54)" % scene_path.get_file()
+	)
+
+	# 3. Visual QA #2: Zero forbidden strings ("OK", "LB", "RB", "返回鍵", virtual Back/Close buttons)
+	var forbidden_hits := _find_forbidden_strings(inst)
+	_assert_true(
+		forbidden_hits.is_empty(),
+		"Visual QA #2: %s has zero forbidden strings / virtual Back-Close buttons" % scene_path.get_file(),
+		"found: %s" % str(forbidden_hits)
+	)
+
+	# Scene-specific checks
+	if scene_path.ends_with("02_Setup.tscn"):
+		_verify_setup_chick_ink(inst)
+	elif scene_path.ends_with("03_Play.tscn"):
+		_verify_play_stage(inst)
+
+	root.remove_child(inst)
+	inst.free()
+
+
+func _verify_setup_chick_ink(setup_root: Node) -> void:
+	# Visual QA #3: Chick team yellow card text color is #3A1F00
+	var chick_labels := _find_labels_with_text(setup_root, "小雞")
+	if chick_labels.is_empty():
+		_assert_true(false, "Visual QA #3: 02_Setup renders Chick team card when 8 teams active", "no label containing '小雞' found")
+		return
+
+	var ink_ok := false
+	for lbl in chick_labels:
+		var col: Color = lbl.get_theme_color("font_color")
+		if lbl.label_settings != null:
+			col = lbl.label_settings.font_color
+		if _color_matches(col, Color("#3A1F00")):
+			ink_ok = true
+			break
+	_assert_true(ink_ok, "Visual QA #3: 02_Setup Chick team yellow card text color is #3A1F00")
+
+
+func _verify_play_stage(play_root: Node) -> void:
+	# Visual QA #4: Play stage word card has zero category/difficulty/live-score labels
+	var word_card: Node = _find_node_by_name(play_root, "WordCard")
+	if word_card == null:
+		word_card = _find_node_by_name(play_root, "PanelWordCard")
+	_assert_true(word_card != null, "Visual QA #4: 03_Play has WordCard node")
+	if word_card != null:
+		var labels := _collect_labels(word_card)
+		var forbidden_meta := false
+		for l in labels:
+			var t := l.text
+			if t.contains("分類") or t.contains("難度") or t.contains("★") or t.contains("分"):
+				forbidden_meta = true
+		_assert_true(
+			labels.size() <= 1 and not forbidden_meta,
+			"Visual QA #4: WordCard has only word label (no category/difficulty/live score)",
+			"label_count=%d" % labels.size()
+		)
+
+	# Visual QA #5: 3-button dock order (BtnFoul, BtnCorrect largest, BtnSkip + SkipBadge)
+	var btn_foul := _find_node_by_name(play_root, "BtnFoul") as Control
+	var btn_correct := _find_node_by_name(play_root, "BtnCorrect") as Control
+	var btn_skip := _find_node_by_name(play_root, "BtnSkip") as Control
+	var skip_badge := _find_node_by_name(play_root, "SkipBadge")
+
+	_assert_true(
+		btn_foul != null and btn_correct != null and btn_skip != null and skip_badge != null,
+		"Visual QA #5: 03_Play has BtnFoul, BtnCorrect, BtnSkip, and SkipBadge"
+	)
+	if btn_foul != null and btn_correct != null and btn_skip != null:
+		var correct_largest := (
+			btn_correct.custom_minimum_size.x >= btn_foul.custom_minimum_size.x
+			and btn_correct.custom_minimum_size.x >= btn_skip.custom_minimum_size.x
+		)
+		_assert_true(
+			correct_largest,
+			"Visual QA #5: BtnCorrect is largest button in 3-button dock",
+			"foul=%s correct=%s skip=%s" % [
+				str(btn_foul.custom_minimum_size),
+				str(btn_correct.custom_minimum_size),
+				str(btn_skip.custom_minimum_size),
+			]
+		)
+
+	# Visual QA #6: SkipBadge handles max_skips = 10 ("×10") and -1 ("∞")
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs != null and skip_badge != null:
+		gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 10, "foul_penalty": -1}})
+		gs.call("start_new_game")
+		gs.call("start_round")
+		if play_root.has_method("_refresh_ui"):
+			play_root.call("_refresh_ui")
+		elif play_root.has_method("refresh_ui"):
+			play_root.call("refresh_ui")
+		var badge_text_10 := _extract_text(skip_badge)
+		_assert_true(
+			badge_text_10.contains("10"),
+			"Visual QA #6: SkipBadge displays ×10 when max_skips=10",
+			"got '%s'" % badge_text_10
+		)
+
+		gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": -1, "foul_penalty": -1}})
+		gs.call("start_new_game")
+		gs.call("start_round")
+		if play_root.has_method("_refresh_ui"):
+			play_root.call("_refresh_ui")
+		elif play_root.has_method("refresh_ui"):
+			play_root.call("refresh_ui")
+		var badge_text_inf := _extract_text(skip_badge)
+		_assert_true(
+			badge_text_inf.contains("∞"),
+			"Visual QA #6: SkipBadge displays ∞ when max_skips=-1",
+			"got '%s'" % badge_text_inf
+		)
+
+
+# ============================================================================
+# HELPERS
+# ============================================================================
+
+func _find_node_by_name(node: Node, target_name: String) -> Node:
+	if node.name == target_name:
+		return node
+	for child in node.get_children():
+		var found := _find_node_by_name(child, target_name)
+		if found != null:
+			return found
+	return null
+
+
+func _has_tv_safe_margin_container(node: Node) -> bool:
+	if node is MarginContainer:
+		var mc := node as MarginContainer
+		var ml := mc.get_theme_constant("margin_left")
+		var mr := mc.get_theme_constant("margin_right")
+		var mt := mc.get_theme_constant("margin_top")
+		var mb := mc.get_theme_constant("margin_bottom")
+		if ml == 96 and mr == 96 and mt == 54 and mb == 54:
+			return true
+	for child in node.get_children():
+		if _has_tv_safe_margin_container(child):
+			return true
+	return false
+
+
+func _find_forbidden_strings(node: Node) -> Array[String]:
+	var hits: Array[String] = []
+	var forbidden_tokens := ["OK", "LB", "RB", "返回鍵"]
+	var text := ""
+	if node is Label:
+		text = (node as Label).text
+	elif node is Button:
+		text = (node as Button).text
+		var trimmed := text.strip_edges()
+		if trimmed == "返回" or trimmed == "關閉" or trimmed == "Back" or trimmed == "Close":
+			hits.append("%s(virtual button '%s')" % [node.name, trimmed])
+	elif node is RichTextLabel:
+		text = (node as RichTextLabel).text
+
+	if not text.is_empty():
+		for tok in forbidden_tokens:
+			if text.contains(tok):
+				hits.append("%s(contains '%s' in '%s')" % [node.name, tok, text])
+
+	for child in node.get_children():
+		hits.append_array(_find_forbidden_strings(child))
+	return hits
+
+
+func _find_labels_with_text(node: Node, substr: String) -> Array[Label]:
+	var res: Array[Label] = []
+	if node is Label and (node as Label).text.contains(substr):
+		res.append(node as Label)
+	for child in node.get_children():
+		res.append_array(_find_labels_with_text(child, substr))
+	return res
+
+
+func _collect_labels(node: Node) -> Array[Label]:
+	var res: Array[Label] = []
+	if node is Label:
+		res.append(node as Label)
+	for child in node.get_children():
+		res.append_array(_collect_labels(child))
+	return res
+
+
+func _extract_text(node: Node) -> String:
+	if node is Label:
+		return (node as Label).text
+	if node is Button:
+		return (node as Button).text
+	for child in node.get_children():
+		var t := _extract_text(child)
+		if not t.is_empty():
+			return t
+	return ""

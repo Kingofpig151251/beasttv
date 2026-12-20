@@ -71,7 +71,18 @@ test("Vercel API preserves PostgreSQL and existing-account behavior", {
   );
 
   const config = await call("/api/config");
-  assert.deepEqual(config, { status: 200, body: { ok: true, invite: true } });
+  assert.equal(config.status, 200);
+  assert.equal(config.body.ok, true);
+  assert.equal(config.body.invite, true);
+  assert.match(config.body.backend_url, /^http:\/\/127\.0\.0\.1:\d+$/);
+  assert.deepEqual(config.body.rules, {
+    round_seconds: 90,
+    rounds_per_team: 2,
+    max_skips: 3,
+    foul_penalty: -1,
+  });
+  assert.deepEqual(config.body.teams_override, []);
+  assert.deepEqual(config.body.words, ["預設題目"]);
   assert.equal((await call("/api/banks")).status, 401);
   assert.equal(
     (await call("/api/signup", {

@@ -1,0 +1,223 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scenes/04_Result.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/podium-2nd.webp" id="3_podium_2nd"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/trophy.webp" id="4_trophy"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/podium-1st.webp" id="5_podium_1st"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/podium-3rd.webp" id="6_podium_3rd"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_navy_glass.tres" id="8_btn_navy"]
+
+[node name="ResultScene" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgStudio" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StageDim" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.02, 0.04, 0.12, 0.65)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 96
+theme_override_constants/margin_top = 54
+theme_override_constants/margin_right = 96
+theme_override_constants/margin_bottom = 54
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="TopBanner" type="VBoxContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="BannerTitle" type="Label" parent="SafeMargin/MainVBox/TopBanner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.909804, 0.462745, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 64
+text = "本場冠軍"
+horizontal_alignment = 1
+
+[node name="ChampionSubtitle" type="Label" parent="SafeMargin/MainVBox/TopBanner"]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 32
+text = ""
+horizontal_alignment = 1
+
+[node name="PodiumStage" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="Slot2nd" type="VBoxContainer" parent="SafeMargin/MainVBox/PodiumStage"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="Mascot2nd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
+custom_minimum_size = Vector2(210, 210)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name2nd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = "第 2 名"
+horizontal_alignment = 1
+
+[node name="Score2nd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
+layout_mode = 2
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 28
+text = "0 分"
+horizontal_alignment = 1
+
+[node name="Podium2nd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot2nd"]
+custom_minimum_size = Vector2(320, 180)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("3_podium_2nd")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot1st" type="VBoxContainer" parent="SafeMargin/MainVBox/PodiumStage"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="TrophyIcon" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
+custom_minimum_size = Vector2(110, 110)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("4_trophy")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Mascot1st" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
+custom_minimum_size = Vector2(250, 250)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name1st" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
+layout_mode = 2
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 42
+text = "第 1 名"
+horizontal_alignment = 1
+
+[node name="Score1st" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 34
+text = "0 分"
+horizontal_alignment = 1
+
+[node name="Podium1st" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot1st"]
+custom_minimum_size = Vector2(380, 230)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("5_podium_1st")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Slot3rd" type="VBoxContainer" parent="SafeMargin/MainVBox/PodiumStage"]
+custom_minimum_size = Vector2(380, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="Mascot3rd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
+custom_minimum_size = Vector2(190, 190)
+layout_mode = 2
+size_flags_horizontal = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Name3rd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
+layout_mode = 2
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 32
+text = "第 3 名"
+horizontal_alignment = 1
+
+[node name="Score3rd" type="Label" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
+layout_mode = 2
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 26
+text = "0 分"
+horizontal_alignment = 1
+
+[node name="Podium3rd" type="TextureRect" parent="SafeMargin/MainVBox/PodiumStage/Slot3rd"]
+custom_minimum_size = Vector2(300, 145)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("6_podium_3rd")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BottomButtons" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 120)
+layout_mode = 2
+theme_override_constants/separation = 40
+alignment = 1
+
+[node name="BtnPlayAgain" type="Button" parent="SafeMargin/MainVBox/BottomButtons"]
+custom_minimum_size = Vector2(340, 104)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = ExtResource("7_btn_gold")
+theme_override_styles/hover = ExtResource("7_btn_gold")
+theme_override_styles/pressed = ExtResource("7_btn_gold")
+text = "再玩一局"
+
+[node name="BtnHome" type="Button" parent="SafeMargin/MainVBox/BottomButtons"]
+custom_minimum_size = Vector2(340, 104)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_font_sizes/font_size = 40
+theme_override_styles/normal = ExtResource("8_btn_navy")
+theme_override_styles/hover = ExtResource("8_btn_navy")
+theme_override_styles/pressed = ExtResource("8_btn_navy")
+text = "返回主頁"

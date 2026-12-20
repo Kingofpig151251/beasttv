@@ -536,7 +536,29 @@ test("未知路由、錯誤方法與 config 回應", async () => {
 
   const config = await callApi({ method: "", url: "/api/config", headers: { host: "example.test" } });
   assert.equal(config.status, 200);
-  assert.deepEqual(config.body, { ok: true, invite: true });
+  assert.equal(config.body.ok, true);
+  assert.equal(config.body.invite, true);
+  assert.equal(config.body.backend_url, "http://example.test");
+  assert.deepEqual(config.body.rules, {
+    round_seconds: 90,
+    rounds_per_team: 2,
+    max_skips: 3,
+    foul_penalty: -1,
+  });
+  assert.deepEqual(config.body.teams_override, []);
+  assert.ok(Array.isArray(config.body.words) && config.body.words.length > 0);
+
+  const httpsConfig = await callApi({
+    method: "GET",
+    url: "/api/config",
+    headers: { host: "tv.example.test", "x-forwarded-proto": "https" },
+  });
+  assert.equal(httpsConfig.status, 200);
+  assert.equal(httpsConfig.body.backend_url, "https://tv.example.test");
+
+  const fallbackConfig = await callApi({ method: "GET", url: "/api/config", headers: {} });
+  assert.equal(fallbackConfig.status, 200);
+  assert.equal(fallbackConfig.body.backend_url, "http://localhost:3000");
 });
 
 test("帳號註冊、重複帳號、登入、token 過期與登出流程", async () => {

@@ -1,0 +1,232 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/02_Setup.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_pill_glass.tres" id="4_pill"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-orb-glass.png" id="5_orb"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/icon-gear.png" id="6_gear"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_orb"]
+texture = ExtResource("5_orb")
+
+[node name="Setup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgStudio" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 96
+theme_override_constants/margin_top = 54
+theme_override_constants/margin_right = 96
+theme_override_constants/margin_bottom = 54
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="TopBar" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 84)
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="MiniLogo" type="TextureRect" parent="SafeMargin/MainVBox/TopBar"]
+custom_minimum_size = Vector2(180, 72)
+layout_mode = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TitleLabel" type="Label" parent="SafeMargin/MainVBox/TopBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 40
+text = "隊伍設定"
+vertical_alignment = 1
+
+[node name="TeamCountStepper" type="Button" parent="SafeMargin/MainVBox/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 68)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = ExtResource("4_pill")
+theme_override_styles/hover = ExtResource("4_pill")
+theme_override_styles/pressed = ExtResource("4_pill")
+text = "◀  4 隊  ▶"
+
+[node name="BtnSettings" type="Button" parent="SafeMargin/MainVBox/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(76, 76)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_styles/normal = SubResource("StyleBoxTexture_orb")
+theme_override_styles/hover = SubResource("StyleBoxTexture_orb")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_orb")
+
+[node name="IconGear" type="TextureRect" parent="SafeMargin/MainVBox/TopBar/BtnSettings"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -22.0
+offset_top = -22.0
+offset_right = 22.0
+offset_bottom = 22.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_gear")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TeamCardsRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="TeamCard_ChickPreview" type="Button" parent="SafeMargin/MainVBox/TeamCardsRow"]
+custom_minimum_size = Vector2(160, 260)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+focus_mode = 2
+
+[node name="VBox" type="VBoxContainer" parent="SafeMargin/MainVBox/TeamCardsRow/TeamCard_ChickPreview"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 18.0
+offset_right = -14.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+alignment = 1
+
+[node name="TeamName" type="Label" parent="SafeMargin/MainVBox/TeamCardsRow/TeamCard_ChickPreview/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_font_sizes/font_size = 28
+text = "小雞隊"
+horizontal_alignment = 1
+
+[node name="RulePreviewRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 68)
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="PillTime" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
+custom_minimum_size = Vector2(210, 60)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/panel = ExtResource("4_pill")
+
+[node name="PillTimeLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillTime"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "⏱ 90s"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PillRounds" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
+custom_minimum_size = Vector2(240, 60)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/panel = ExtResource("4_pill")
+
+[node name="PillRoundsLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillRounds"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "🔁 2回合/隊"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PillSkips" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
+custom_minimum_size = Vector2(210, 60)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/panel = ExtResource("4_pill")
+
+[node name="PillSkipsLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillSkips"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "⏭ ×3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PillFoul" type="PanelContainer" parent="SafeMargin/MainVBox/RulePreviewRow"]
+custom_minimum_size = Vector2(210, 60)
+layout_mode = 2
+focus_mode = 0
+theme_override_styles/panel = ExtResource("4_pill")
+
+[node name="PillFoulLabel" type="Label" parent="SafeMargin/MainVBox/RulePreviewRow/PillFoul"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "✕ −1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 128)
+layout_mode = 2
+alignment = 1
+
+[node name="BtnStartGame" type="Button" parent="SafeMargin/MainVBox/BottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 120)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = ExtResource("7_btn_gold")
+theme_override_styles/hover = ExtResource("7_btn_gold")
+theme_override_styles/pressed = ExtResource("7_btn_gold")
+text = "開始遊戲"

@@ -1,0 +1,121 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scenes/06_Pause.gd" id="1_script"]
+[ext_resource type="Shader" path="res://shaders/blur_dim.gdshader" id="2_shader"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="3_modal"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="4_btn_gold"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="5_royal_blue"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_navy_glass.tres" id="6_navy_glass"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
+shader = ExtResource("2_shader")
+shader_parameter/blur_radius = 4.0
+shader_parameter/dim_alpha = 0.58
+shader_parameter/dim_color = Color(0.047, 0.102, 0.259, 1)
+
+[node name="Pause" type="Control"]
+process_mode = 3
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BlurBackdrop" type="ColorRect" parent="."]
+material = SubResource("ShaderMaterial_blur")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.047, 0.102, 0.259, 0.72)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 96
+theme_override_constants/margin_top = 54
+theme_override_constants/margin_right = 96
+theme_override_constants/margin_bottom = 54
+
+[node name="CenterBox" type="CenterContainer" parent="SafeMargin"]
+layout_mode = 2
+
+[node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox"]
+custom_minimum_size = Vector2(600, 560)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("3_modal")
+
+[node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 48
+theme_override_constants/margin_top = 36
+theme_override_constants/margin_right = 48
+theme_override_constants/margin_bottom = 32
+
+[node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="TitleLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 42
+text = "遊戲暫停"
+horizontal_alignment = 1
+
+[node name="BtnResume" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 112)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 38
+theme_override_styles/normal = ExtResource("4_btn_gold")
+theme_override_styles/hover = ExtResource("4_btn_gold")
+theme_override_styles/pressed = ExtResource("4_btn_gold")
+text = "繼續遊戲"
+
+[node name="BtnRestart" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 104)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = ExtResource("5_royal_blue")
+theme_override_styles/hover = ExtResource("5_royal_blue")
+theme_override_styles/pressed = ExtResource("5_royal_blue")
+text = "重新開始"
+
+[node name="BtnBackHome" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 104)
+layout_mode = 2
+size_flags_horizontal = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = ExtResource("6_navy_glass")
+theme_override_styles/hover = ExtResource("6_navy_glass")
+theme_override_styles/pressed = ExtResource("6_navy_glass")
+text = "返回主頁"
+
+[node name="FooterLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.86, 0.96, 1)
+theme_override_font_sizes/font_size = 24
+text = "按「返回」繼續"
+horizontal_alignment = 1

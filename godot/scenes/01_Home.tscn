@@ -1,0 +1,201 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://scenes/01_Home.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
+[ext_resource type="Texture2D" path="res://assets/art/team/frog-idle.webp" id="4_frog"]
+[ext_resource type="Texture2D" path="res://assets/art/team/fox-idle.webp" id="5_fox"]
+[ext_resource type="Texture2D" path="res://assets/art/team/penguin-idle.webp" id="6_penguin"]
+[ext_resource type="Texture2D" path="res://assets/art/team/octopus-idle.webp" id="7_octopus"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="9_qr_card"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/icon-phone.png" id="10_phone"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/icon-gear.png" id="11_gear"]
+
+[node name="Home" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_script")
+
+[node name="BgStudio" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 96
+theme_override_constants/margin_top = 54
+theme_override_constants/margin_right = 96
+theme_override_constants/margin_bottom = 54
+
+[node name="StageLayer" type="Control" parent="SafeMargin"]
+layout_mode = 2
+
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin/StageLayer"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 20
+
+[node name="LogoMarquee" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox"]
+custom_minimum_size = Vector2(0, 260)
+layout_mode = 2
+texture = ExtResource("3_logo")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MascotLineup" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="MascotFrog" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+custom_minimum_size = Vector2(240, 280)
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("4_frog")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MascotFox" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+custom_minimum_size = Vector2(240, 280)
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("5_fox")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MascotPenguin" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+custom_minimum_size = Vector2(240, 280)
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("6_penguin")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MascotOctopus" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+custom_minimum_size = Vector2(240, 280)
+layout_mode = 2
+size_flags_vertical = 3
+texture = ExtResource("7_octopus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BottomRow" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox"]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+alignment = 1
+
+[node name="BtnStart" type="Button" parent="SafeMargin/StageLayer/MainVBox/BottomRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 120)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 42
+theme_override_styles/normal = ExtResource("8_btn_gold")
+theme_override_styles/hover = ExtResource("8_btn_gold")
+theme_override_styles/pressed = ExtResource("8_btn_gold")
+text = "開始遊戲"
+
+[node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(240, 280)
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -240.0
+offset_top = -280.0
+grow_horizontal = 0
+grow_vertical = 0
+focus_mode = 2
+theme_override_styles/normal = ExtResource("9_qr_card")
+theme_override_styles/hover = ExtResource("9_qr_card")
+theme_override_styles/pressed = ExtResource("9_qr_card")
+
+[node name="QrCardVBox" type="VBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 14.0
+offset_right = -16.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="QrTopRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("10_phone")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QrTitle" type="Label" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "後台設定"
+
+[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrTopRow"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("11_gear")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 160)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QrSubLabel" type="Label" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.8, 0.86, 0.98, 1)
+theme_override_font_sizes/font_size = 22
+text = "手機掃碼"
+horizontal_alignment = 1
