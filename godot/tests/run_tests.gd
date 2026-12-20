@@ -2,7 +2,7 @@ extends SceneTree
 
 # BeastTV Godot 4.8 — Headless Unit, Scene Focus, 6-Key Remote & Visual QA §8 Runner
 # Run with:
-#   /home/antigravity/.local/bin/godot --headless --path godot --script res://tests/run_tests.gd
+#   godot --headless --path godot --script res://tests/run_tests.gd
 
 var _passed: int = 0
 var _failed: int = 0
@@ -74,20 +74,34 @@ func _test_game_state() -> void:
 	if gs == null:
 		return
 
-	# 1. 8 default teams & Chick #3A1F00 ink color
+	# 1. 8 default teams, unique card_texture StyleBoxes, & Chick #3A1F00 ink color
 	var teams: Array = gs.get("teams")
 	_assert_eq(teams.size(), 8, "GameState has 8 default teams")
 
 	var chick_found := false
 	var chick_ink_ok := false
+	var seen_card_textures := {}
 	for t in teams:
-		if typeof(t) == TYPE_DICTIONARY and str(t.get("id", "")) == "chick":
-			chick_found = true
-			var ink = t.get("ink_color", Color.WHITE)
-			if ink is String:
-				ink = Color(ink)
-			if ink is Color:
-				chick_ink_ok = _color_matches(ink, Color("#3A1F00"))
+		if typeof(t) == TYPE_DICTIONARY:
+			var tid := str(t.get("id", ""))
+			var card_path := str(t.get("card_texture", ""))
+			_assert_true(
+				not card_path.is_empty() and ResourceLoader.exists(card_path),
+				"Team '%s' card_texture exists" % tid,
+				card_path
+			)
+			if ResourceLoader.exists(card_path):
+				var sb = load(card_path)
+				_assert_true(sb is StyleBox, "Team '%s' card_texture loads as StyleBox" % tid)
+				seen_card_textures[card_path] = true
+			if tid == "chick":
+				chick_found = true
+				var ink = t.get("ink_color", Color.WHITE)
+				if ink is String:
+					ink = Color(ink)
+				if ink is Color:
+					chick_ink_ok = _color_matches(ink, Color("#3A1F00"))
+	_assert_eq(seen_card_textures.size(), 8, "All 8 teams have distinct card_texture StyleBoxes")
 	_assert_true(chick_found, "GameState default teams include 'chick'")
 	_assert_true(chick_ink_ok, "GameState Chick team ink_color is #3A1F00")
 
@@ -432,8 +446,11 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 	# Scene-specific checks
 	if scene_path.ends_with("02_Setup.tscn"):
 		_verify_setup_chick_ink(inst)
+		_verify_setup_regressions(inst)
 	elif scene_path.ends_with("03_Play.tscn"):
 		_verify_play_stage(inst)
+	elif scene_path.ends_with("05_SettingsBackend.tscn"):
+		_verify_settings_web_close_orb(inst)
 
 	root.remove_child(inst)
 	inst.free()
@@ -457,7 +474,87 @@ func _verify_setup_chick_ink(setup_root: Node) -> void:
 	_assert_true(ink_ok, "Visual QA #3: 02_Setup Chick team yellow card text color is #3A1F00")
 
 
+func _verify_setup_regressions(setup_root: Node) -> void:
+	# 1. Web glass orb back button is non-focusable & compliant with TV remote rules
+	if setup_root.has_method("_add_web_back_button"):
+		setup_root.call("_add_web_back_button")
+		var back_btn := _find_node_by_name(setup_root, "BtnWebBack") as Control
+		_assert_true(
+			back_btn != null and back_btn.focus_mode == Control.FOCUS_NONE,
+			"Regression: 02_Setup Web back orb exists with FOCUS_NONE"
+		)
+		_assert_true(
+			_find_forbidden_strings(setup_root).is_empty(),
+			"Regression: 02_Setup Web back orb passes forbidden string check"
+		)
+
+	# 2. Benched animal FIFO cycling on team card press
+	var gs: Node = root.get_node_or_null("GameState")
+	if gs == null or not setup_root.has_method("_on_team_card_pressed"):
+		return
+	var orig_teams: Array = (gs.get("teams") as Array).duplicate(true)
+	var orig_count: int = int(gs.get("active_team_count"))
+
+	# When 8 teams active, pressing a card is a no-op
+	gs.set("active_team_count", 8)
+	setup_root.call("_refresh_all")
+	var before_8 := str((gs.get("teams") as Array)[0]["id"])
+	setup_root.call("_on_team_card_pressed", 0)
+	_assert_eq(str((gs.get("teams") as Array)[0]["id"]), before_8, "Regression: 02_Setup card press is no-op when all 8 teams active")
+
+	# When 4 teams active, pressing slot 1 swaps in teams[4] and pushes old slot 1 to bench tail
+	gs.set("active_team_count", 4)
+	setup_root.call("_refresh_all")
+	var snap: Array[String] = []
+	for t in (gs.get("teams") as Array):
+		snap.append(str(t["id"]))
+	setup_root.call("_on_team_card_pressed", 1)
+	var after: Array = gs.get("teams")
+	var cycle_ok := (
+		str(after[0]["id"]) == snap[0]
+		and str(after[1]["id"]) == snap[4]
+		and str(after[2]["id"]) == snap[2]
+		and str(after[3]["id"]) == snap[3]
+		and str(after[7]["id"]) == snap[1]
+	)
+	_assert_true(
+		cycle_ok,
+		"Regression: 02_Setup card press cycles benched animal FIFO without shifting other active slots"
+	)
+
+	# Restore original GameState
+	gs.set("teams", orig_teams)
+	gs.set("active_team_count", orig_count)
+
+
+func _verify_settings_web_close_orb(settings_root: Node) -> void:
+	if settings_root.has_method("_add_web_close_button"):
+		settings_root.call("_add_web_close_button")
+		var close_btn := _find_node_by_name(settings_root, "BtnWebClose") as Control
+		_assert_true(
+			close_btn != null and close_btn.focus_mode == Control.FOCUS_NONE,
+			"Regression: 05_SettingsBackend Web close orb exists with FOCUS_NONE"
+		)
+		_assert_true(
+			_find_forbidden_strings(settings_root).is_empty(),
+			"Regression: 05_SettingsBackend Web close orb passes forbidden string check"
+		)
+
+
 func _verify_play_stage(play_root: Node) -> void:
+	# Regression: Web pause glass orb button
+	if play_root.has_method("_add_web_pause_button"):
+		play_root.call("_add_web_pause_button")
+		var pause_btn := _find_node_by_name(play_root, "BtnWebPause") as Control
+		_assert_true(
+			pause_btn != null and pause_btn.focus_mode == Control.FOCUS_NONE,
+			"Regression: 03_Play Web pause orb exists with FOCUS_NONE"
+		)
+		_assert_true(
+			_find_forbidden_strings(play_root).is_empty(),
+			"Regression: 03_Play Web pause orb passes forbidden string check"
+		)
+
 	# Visual QA #4: Play stage word card has zero category/difficulty/live-score labels
 	var word_card: Node = _find_node_by_name(play_root, "WordCard")
 	if word_card == null:

@@ -1,48 +1,20 @@
-# 本機資料（SQLite DB、pg 暫存）
+# 本機資料與環境設定
 /data/
 *.db
 *.db-journal
-
-# Vercel / Node
 .vercel/
+.vercel
 node_modules/
 .env
 .env.local
-.vercel
 .env*
 
-# 本機工具產物
+# 本機開發暫存
 .agents/
 .hallmark/
-
-# 音效試聽素材（只在本機／LAN 預覽用，不入 repo）
-_sfx_raw*/
-_audition*.html
-_clock/
-_hb.html
-
-# 一次性情境 demo（不屬 app）
-_demo*.html
-# 音效試聽（本機工具，唔入 repo）
-_sfx_audition*.html
-_sfx_candidates/
-_auditions*/
-
-# 調試頁與音效探測殘留（只在本機用，唔入 repo、唔對外發佈）
-_dbg*.html
-_probe_*/
-_probe_*
-_debug*.html
-
-# 測試覆蓋率報告（SonarCloud 於 CI 產生，唔入 repo）
 coverage/
 
-# Vite build 產物與建置期暫存（唔入 repo）
-dist/
-.vite-public/
-.build-probe/
-*.probe.html
-vite.probe.config.js
-
-# Godot 4 cache / import artifacts
+# Godot 4 本機快取、CI 自動下載字型與建置產物（改由 deploy 分支發佈）
 godot/.godot/
+godot/assets/fonts/jf-openhuninn-2.1.ttf
+public/godot/

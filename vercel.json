@@ -20,12 +20,12 @@
     "api/[...path].ts": {
       "memory": 1024,
       "maxDuration": 10,
-      "includeFiles": "samples/**"
+      "includeFiles": "godot/assets/data/seed.txt"
     },
     "api/index.ts": {
       "memory": 1024,
       "maxDuration": 10,
-      "includeFiles": "samples/**"
+      "includeFiles": "godot/assets/data/seed.txt"
     }
   },
   "rewrites": [
