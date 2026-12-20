@@ -184,7 +184,10 @@ func _finish_ceremony() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not _ceremony_done and event.is_action_pressed("ui_accept"):
+	if not _ceremony_done and (
+		event.is_action_pressed("ui_accept")
+		or (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT)
+	):
 		get_viewport().set_input_as_handled()
 		_finish_ceremony()
 	elif _ceremony_done and event.is_action_pressed("ui_cancel"):

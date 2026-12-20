@@ -204,6 +204,20 @@ func _on_stepper_gui_input(event: InputEvent) -> void:
 			if am != null and am.has_method("play_sfx"):
 				am.call("play_sfx", "tap")
 			_refresh_all()
+	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		var half_w: float = team_count_stepper.size.x * 0.5
+		if event.position.x < half_w and count > 2:
+			get_viewport().set_input_as_handled()
+			gs.set("active_team_count", count - 1)
+			if am != null and am.has_method("play_sfx"):
+				am.call("play_sfx", "tap")
+			_refresh_all()
+		elif event.position.x >= half_w and count < 8:
+			get_viewport().set_input_as_handled()
+			gs.set("active_team_count", count + 1)
+			if am != null and am.has_method("play_sfx"):
+				am.call("play_sfx", "tap")
+			_refresh_all()
 
 
 func _on_team_card_pressed(idx: int) -> void:
