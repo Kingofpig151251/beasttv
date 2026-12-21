@@ -9,12 +9,8 @@
 [ext_resource type="Texture2D" uid="uid://qwfh8n1ufyrv" path="res://assets/art/team/octopus-idle.webp" id="7_octopus"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card_home_glass.tres" id="9_qr_card"]
-[ext_resource type="Texture2D" uid="uid://dnyr4a53b7cxc" path="res://assets/art/ui/icon-phone.png" id="10_phone"]
 [ext_resource type="Texture2D" uid="uid://2nliqn07xujk" path="res://assets/art/ui/icon-gear.png" id="11_gear"]
-[ext_resource type="Texture2D" uid="uid://gua3en4vr1p0" path="res://assets/art/ui/btn-orb-glass.png" id="12_orb"]
-
-[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_orb"]
-texture = ExtResource("12_orb")
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_orb_glass.tres" id="12_orb"]
 
 [node name="Home" type="Control" unique_id=1735610946]
 layout_mode = 3
@@ -126,15 +122,15 @@ text = "開始遊戲"
 
 [node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer" unique_id=1022066850]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(228, 260)
+custom_minimum_size = Vector2(204, 204)
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -228.0
-offset_top = -260.0
+offset_left = -204.0
+offset_top = -204.0
 grow_horizontal = 0
 grow_vertical = 0
 theme_override_styles/normal = ExtResource("9_qr_card")
@@ -149,11 +145,10 @@ anchor_bottom = 1.0
 offset_left = 18.0
 offset_top = 18.0
 offset_right = -18.0
-offset_bottom = -16.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
 alignment = 1
 
 [node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox" unique_id=2033125203]
@@ -162,28 +157,6 @@ custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
 size_flags_horizontal = 4
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="QrIconRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox" unique_id=1967488288]
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 18
-alignment = 1
-
-[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow" unique_id=1720243858]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("10_phone")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow" unique_id=626581992]
-custom_minimum_size = Vector2(30, 30)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("11_gear")
 expand_mode = 1
 stretch_mode = 5
 
@@ -201,9 +174,9 @@ offset_left = -88.0
 offset_top = -88.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_styles/normal = SubResource("StyleBoxTexture_orb")
-theme_override_styles/pressed = SubResource("StyleBoxTexture_orb")
-theme_override_styles/hover = SubResource("StyleBoxTexture_orb")
+theme_override_styles/normal = ExtResource("12_orb")
+theme_override_styles/pressed = ExtResource("12_orb")
+theme_override_styles/hover = ExtResource("12_orb")
 
 [node name="WebGearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnWebSettings" unique_id=1715519004]
 layout_mode = 1

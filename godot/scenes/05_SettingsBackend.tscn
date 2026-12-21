@@ -1,15 +1,13 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/05_SettingsBackend.gd" id="1_script"]
 [ext_resource type="Shader" path="res://shaders/blur_dim.gdshader" id="2_shader"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="3_modal"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/logo-beasttv-marquee.png" id="4_logo"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="5_qr_card"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_pill_glass.tres" id="6_pill"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-music.png" id="7_music"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-sfx.png" id="8_sfx"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/toggle-off.png" id="9_toggle_off"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/toggle-on.png" id="10_toggle_on"]
+[ext_resource type="PackedScene" path="res://scenes/components/ToggleSwitch.tscn" id="9_toggle_switch"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="11_royal_blue"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
@@ -73,13 +71,6 @@ theme_override_constants/separation = 24
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
-
-[node name="MiniLogo" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow"]
-custom_minimum_size = Vector2(140, 56)
-layout_mode = 2
-texture = ExtResource("4_logo")
-expand_mode = 1
-stretch_mode = 5
 
 [node name="ModalTitle" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow"]
 layout_mode = 2
@@ -172,16 +163,9 @@ theme_override_font_sizes/font_size = 32
 text = "背景音樂"
 vertical_alignment = 1
 
-[node name="ToggleBGM" type="TextureButton" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow"]
+[node name="ToggleBGM" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow" instance=ExtResource("9_toggle_switch")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(156, 62)
 layout_mode = 2
-focus_mode = 2
-toggle_mode = true
-texture_normal = ExtResource("9_toggle_off")
-texture_pressed = ExtResource("10_toggle_on")
-ignore_texture_size = true
-stretch_mode = 5
 
 [node name="SfxRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol"]
 layout_mode = 2
@@ -203,16 +187,9 @@ theme_override_font_sizes/font_size = 32
 text = "遊戲音效"
 vertical_alignment = 1
 
-[node name="ToggleSFX" type="TextureButton" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow"]
+[node name="ToggleSFX" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow" instance=ExtResource("9_toggle_switch")]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(156, 62)
 layout_mode = 2
-focus_mode = 2
-toggle_mode = true
-texture_normal = ExtResource("9_toggle_off")
-texture_pressed = ExtResource("10_toggle_on")
-ignore_texture_size = true
-stretch_mode = 5
 
 [node name="BtnResync" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol"]
 unique_name_in_owner = true

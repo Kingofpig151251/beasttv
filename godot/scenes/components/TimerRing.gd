@@ -1,0 +1,97 @@
+extends Control
+
+signal second_ticked(whole_seconds: int)
+
+@onready var timer_progress: TextureProgressBar = $TimerProgress
+@onready var timer_label: Label = $TimerLabel
+
+var _max_seconds: float = 90.0
+var _last_whole_sec: int = 90
+var _pulse_tween: Tween
+
+
+func _ready() -> void:
+	_setup_ring_texture()
+	_update_visuals(_last_whole_sec, _max_seconds, false)
+
+
+func _setup_ring_texture() -> void:
+	var sz := 256
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var center := Vector2(sz * 0.5, sz * 0.5)
+	var outer_r := 118.0
+	var inner_r := 97.0
+	var aa := 2.0
+	for y in range(sz):
+		for x in range(sz):
+			var d := Vector2(x + 0.5, y + 0.5).distance_to(center)
+			var alpha := clampf((outer_r - d) / aa, 0.0, 1.0) * clampf((d - inner_r) / aa, 0.0, 1.0)
+			if alpha > 0.001:
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, alpha))
+			else:
+				img.set_pixel(x, y, Color(0, 0, 0, 0))
+	var tex := ImageTexture.create_from_image(img)
+	timer_progress.texture_under = tex
+	timer_progress.tint_under = Color(0.03, 0.07, 0.16, 0.72)
+	timer_progress.texture_progress = tex
+	timer_progress.tint_progress = Color("#38DA72")
+	if timer_label.label_settings != null:
+		timer_label.label_settings = timer_label.label_settings.duplicate()
+
+
+func reset(total_seconds: float) -> void:
+	stop_pulse()
+	_max_seconds = maxf(1.0, total_seconds)
+	_last_whole_sec = int(ceil(total_seconds))
+	timer_progress.max_value = _max_seconds
+	timer_progress.value = total_seconds
+	_update_visuals(_last_whole_sec, total_seconds, false)
+
+
+func set_time(time_left: float) -> void:
+	timer_progress.value = maxf(0.0, time_left)
+	var whole := int(ceil(maxf(0.0, time_left)))
+	if whole != _last_whole_sec:
+		_last_whole_sec = whole
+		_update_visuals(whole, time_left, true)
+		if whole <= 10 and whole > 0:
+			_start_urgent_pulse()
+		second_ticked.emit(whole)
+
+
+func stop_pulse() -> void:
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		_pulse_tween.kill()
+	_pulse_tween = null
+	scale = Vector2.ONE
+
+
+func _update_visuals(whole: int, time_left: float, pop_digit: bool) -> void:
+	timer_label.text = str(whole)
+	var ratio := time_left / maxf(1.0, _max_seconds)
+	var ring_col := Color("#38DA72")
+	var text_col := Color.WHITE
+	if whole <= 10:
+		ring_col = Color("#F24A4A")
+		text_col = Color("#FFE4E4")
+	elif ratio <= 0.28:
+		ring_col = Color("#F5C542")
+	timer_progress.tint_progress = ring_col
+	if timer_label.label_settings != null:
+		timer_label.label_settings.font_size = 34 if whole >= 100 else 42
+		timer_label.label_settings.font_color = text_col
+	if pop_digit and whole <= 10 and whole > 0:
+		timer_label.pivot_offset = timer_label.size * 0.5
+		timer_label.scale = Vector2(1.22, 1.22)
+		var pop := create_tween()
+		pop.tween_property(timer_label, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
+func _start_urgent_pulse() -> void:
+	timer_progress.tint_progress = Color("#F24A4A")
+	if _pulse_tween != null and _pulse_tween.is_valid():
+		return
+	pivot_offset = size * 0.5
+	_pulse_tween = create_tween().set_loops()
+	_pulse_tween.tween_property(self, "scale", Vector2(1.08, 1.08), 0.5).set_ease(Tween.EASE_IN_OUT)
+	_pulse_tween.tween_property(self, "scale", Vector2.ONE, 0.5).set_ease(Tween.EASE_IN_OUT)

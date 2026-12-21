@@ -1,12 +1,11 @@
-[gd_scene load_steps=25 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scenes/03_Play.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_pill_glass.tres" id="3_pill"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-orb-glass.png" id="4_orb"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_orb_glass.tres" id="4_orb"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-undo.png" id="5_icon_undo"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/logo-beasttv-marquee.png" id="6_logo"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/timer-ring-bezel.webp" id="7_bezel"]
+[ext_resource type="PackedScene" path="res://scenes/components/TimerRing.tscn" id="7_timer_ring"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_word_card.tres" id="8_word_card"]
 [ext_resource type="LabelSettings" path="res://theme/labels/label_word_card.tres" id="9_label_word"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_red.tres" id="10_btn_red"]
@@ -16,22 +15,10 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_amber.tres" id="14_btn_amber"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/icon-skip.png" id="15_icon_skip"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/badge_skip_count.tres" id="16_skip_badge"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="17_modal"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="18_btn_gold"]
-[ext_resource type="LabelSettings" path="res://theme/labels/label_countdown.tres" id="19_label_countdown"]
-[ext_resource type="LabelSettings" path="res://theme/labels/label_timer.tres" id="20_label_timer"]
 [ext_resource type="LabelSettings" path="res://theme/labels/label_hud_pill.tres" id="21_label_hud_pill"]
-[ext_resource type="LabelSettings" path="res://theme/labels/label_banner_gold.tres" id="22_label_banner_gold"]
-[ext_resource type="Shader" path="res://shaders/shine_sweep_glow.gdshader" id="23_shine_shader"]
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_shine"]
-shader = ExtResource("23_shine_shader")
-shader_parameter/shine_color = Color(1, 0.96, 0.78, 1)
-shader_parameter/shine_speed = 1.4
-shader_parameter/shine_width = 0.16
-shader_parameter/shine_angle = 0.35
-shader_parameter/shine_strength = 0.75
-shader_parameter/glow_strength = 0.2
+[ext_resource type="PackedScene" path="res://scenes/overlays/ReadyOverlay.tscn" id="24_ready_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/overlays/CountdownOverlay.tscn" id="25_countdown_overlay"]
+[ext_resource type="PackedScene" path="res://scenes/overlays/SettleOverlay.tscn" id="26_settle_overlay"]
 
 [node name="PlayScene" type="Control"]
 layout_mode = 3
@@ -104,19 +91,9 @@ custom_minimum_size = Vector2(88, 88)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 2
-flat = true
-
-[node name="OrbBg" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/BtnUndo"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("4_orb")
-expand_mode = 1
-stretch_mode = 5
+theme_override_styles/normal = ExtResource("4_orb")
+theme_override_styles/hover = ExtResource("4_orb")
+theme_override_styles/pressed = ExtResource("4_orb")
 
 [node name="UndoIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/BtnUndo"]
 layout_mode = 1
@@ -140,61 +117,9 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="MiniLogo" type="TextureRect" parent="SafeMargin/MainVBox/TopHud"]
-custom_minimum_size = Vector2(220, 88)
+[node name="TimerRing" parent="SafeMargin/MainVBox/TopHud" instance=ExtResource("7_timer_ring")]
 layout_mode = 2
 size_flags_vertical = 4
-texture = ExtResource("6_logo")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SpacerRight" type="Control" parent="SafeMargin/MainVBox/TopHud"]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="TimerRing" type="Control" parent="SafeMargin/MainVBox/TopHud"]
-custom_minimum_size = Vector2(124, 124)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="Bezel" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TimerRing"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-texture = ExtResource("7_bezel")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="TimerProgress" type="TextureProgressBar" parent="SafeMargin/MainVBox/TopHud/TimerRing"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 8.0
-offset_top = 8.0
-offset_right = -8.0
-offset_bottom = -8.0
-grow_horizontal = 2
-grow_vertical = 2
-max_value = 90.0
-value = 90.0
-fill_mode = 4
-nine_patch_stretch = true
-
-[node name="TimerLabel" type="Label" parent="SafeMargin/MainVBox/TopHud/TimerRing"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "90"
-label_settings = ExtResource("20_label_timer")
-horizontal_alignment = 1
-vertical_alignment = 1
 
 [node name="CenterStage" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 layout_mode = 2
@@ -377,149 +302,14 @@ label_settings = ExtResource("21_label_hud_pill")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ReadyOverlay" type="ColorRect" parent="."]
+[node name="ReadyOverlay" parent="." instance=ExtResource("24_ready_overlay")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0470588, 0.101961, 0.258824, 0.82)
 
-[node name="ReadyPanel" type="PanelContainer" parent="ReadyOverlay"]
-custom_minimum_size = Vector2(760, 480)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -380.0
-offset_top = -240.0
-offset_right = 380.0
-offset_bottom = 240.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = ExtResource("17_modal")
-
-[node name="VBox" type="VBoxContainer" parent="ReadyOverlay/ReadyPanel"]
-layout_mode = 2
-theme_override_constants/separation = 24
-alignment = 1
-
-[node name="ReadyMascot" type="TextureRect" parent="ReadyOverlay/ReadyPanel/VBox"]
-custom_minimum_size = Vector2(180, 180)
-layout_mode = 2
-size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 5
-
-[node name="ReadyTeamLabel" type="Label" parent="ReadyOverlay/ReadyPanel/VBox"]
-layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 48
-text = "青蛙隊 · 第 1/2 回合"
-horizontal_alignment = 1
-
-[node name="BtnReadyGo" type="Button" parent="ReadyOverlay/ReadyPanel/VBox"]
-custom_minimum_size = Vector2(360, 108)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-theme_override_font_sizes/font_size = 42
-theme_override_styles/normal = ExtResource("18_btn_gold")
-theme_override_styles/hover = ExtResource("18_btn_gold")
-theme_override_styles/pressed = ExtResource("18_btn_gold")
-text = "開始計時"
-
-[node name="CountdownOverlay" type="ColorRect" parent="."]
+[node name="CountdownOverlay" parent="." instance=ExtResource("25_countdown_overlay")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0470588, 0.101961, 0.258824, 0.72)
 
-[node name="CountdownLabel" type="Label" parent="CountdownOverlay"]
-material = SubResource("ShaderMaterial_shine")
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -220.0
-offset_top = -140.0
-offset_right = 220.0
-offset_bottom = 140.0
-grow_horizontal = 2
-grow_vertical = 2
-text = "3"
-label_settings = ExtResource("19_label_countdown")
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="SettleOverlay" type="ColorRect" parent="."]
+[node name="SettleOverlay" parent="." instance=ExtResource("26_settle_overlay")]
 visible = false
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-color = Color(0.0470588, 0.101961, 0.258824, 0.85)
-
-[node name="SettlePanel" type="PanelContainer" parent="SettleOverlay"]
-custom_minimum_size = Vector2(820, 520)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -410.0
-offset_top = -260.0
-offset_right = 410.0
-offset_bottom = 260.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = ExtResource("17_modal")
-
-[node name="VBox" type="VBoxContainer" parent="SettleOverlay/SettlePanel"]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="SettleTitle" type="Label" parent="SettleOverlay/SettlePanel/VBox"]
-layout_mode = 2
-text = "時間到！"
-label_settings = ExtResource("22_label_banner_gold")
-horizontal_alignment = 1
-
-[node name="SettleMascot" type="TextureRect" parent="SettleOverlay/SettlePanel/VBox"]
-custom_minimum_size = Vector2(160, 160)
-layout_mode = 2
-size_flags_horizontal = 4
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SettleStatsLabel" type="Label" parent="SettleOverlay/SettlePanel/VBox"]
-layout_mode = 2
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 34
-text = "答對 0 · 跳過 0 · 犯規 0"
-horizontal_alignment = 1
-
-[node name="BtnNextTurn" type="Button" parent="SettleOverlay/SettlePanel/VBox"]
-custom_minimum_size = Vector2(360, 108)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-theme_override_font_sizes/font_size = 42
-theme_override_styles/normal = ExtResource("18_btn_gold")
-theme_override_styles/hover = ExtResource("18_btn_gold")
-theme_override_styles/pressed = ExtResource("18_btn_gold")
-text = "下一隊"

@@ -5,8 +5,8 @@ signal closed
 @onready var qr_texture: TextureRect = %QrTexture
 @onready var url_label: Label = %UrlLabel
 @onready var status_label: Label = %StatusLabel
-@onready var toggle_bgm: TextureButton = %ToggleBGM
-@onready var toggle_sfx: TextureButton = %ToggleSFX
+@onready var toggle_bgm: Button = %ToggleBGM
+@onready var toggle_sfx: Button = %ToggleSFX
 @onready var btn_resync: Button = %BtnResync
 
 @onready var left_col: VBoxContainer = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol
@@ -41,8 +41,8 @@ func _ready() -> void:
 
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null:
-		toggle_bgm.button_pressed = bool(am.get("bgm_enabled"))
-		toggle_sfx.button_pressed = bool(am.get("sfx_enabled"))
+		toggle_bgm.call("set_checked_no_signal", bool(am.get("bgm_enabled")))
+		toggle_sfx.call("set_checked_no_signal", bool(am.get("sfx_enabled")))
 
 	toggle_bgm.toggled.connect(_on_bgm_toggled)
 	toggle_sfx.toggled.connect(_on_sfx_toggled)
@@ -374,20 +374,16 @@ func _add_web_close_button() -> void:
 
 	var close_btn := Button.new()
 	close_btn.name = "BtnWebClose"
-	close_btn.flat = true
 	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.custom_minimum_size = Vector2(64, 64)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	if ResourceLoader.exists("res://assets/art/ui/btn-orb-glass.png"):
-		var orb := TextureRect.new()
-		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		orb.texture = load("res://assets/art/ui/btn-orb-glass.png")
-		orb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		orb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		close_btn.add_child(orb)
+	if ResourceLoader.exists("res://theme/styleboxes/btn_orb_glass.tres"):
+		var orb_sb := load("res://theme/styleboxes/btn_orb_glass.tres") as StyleBox
+		close_btn.add_theme_stylebox_override("normal", orb_sb)
+		close_btn.add_theme_stylebox_override("hover", orb_sb)
+		close_btn.add_theme_stylebox_override("pressed", orb_sb)
 
 	if ResourceLoader.exists("res://assets/art/ui/icon-cross.png"):
 		var icon := TextureRect.new()

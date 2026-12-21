@@ -1,14 +1,23 @@
-[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/art/ui/badge-skip-count.png" id="1_tex"]
+[gd_resource type="StyleBoxFlat" format=3]
 
 [resource]
-content_margin_left = 14.0
+content_margin_left = 16.0
 content_margin_top = 6.0
-content_margin_right = 14.0
+content_margin_right = 16.0
 content_margin_bottom = 6.0
-texture = ExtResource("1_tex")
-texture_margin_left = 24.0
-texture_margin_top = 16.0
-texture_margin_right = 24.0
-texture_margin_bottom = 16.0
+bg_color = Color(0.094, 0.184, 0.376, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.953, 0.788, 0.353, 0.92)
+border_blend = true
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+corner_detail = 12
+shadow_color = Color(0, 0.02, 0.08, 0.36)
+shadow_size = 5
+shadow_offset = Vector2(0, 2)
+anti_aliasing_size = 1.2

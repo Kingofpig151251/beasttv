@@ -3,8 +3,7 @@ extends Control
 const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
-
-const CHICK_INK := Color("#3A1F00")
+const TEAM_CARD_SCENE := preload("res://scenes/components/TeamCard.tscn")
 
 @onready var team_count_stepper: Button = %TeamCountStepper
 @onready var btn_settings: Button = %BtnSettings
@@ -81,81 +80,14 @@ func _rebuild_team_cards() -> void:
 	var ffx := _ffx()
 	for i in range(count):
 		var team: Dictionary = teams[i]
-		var card := _create_team_card(team, i, count)
+		var card := TEAM_CARD_SCENE.instantiate() as Button
 		team_cards_row.add_child(card)
+		card.call("setup", team, i, count)
+		card.connect("card_selected", _on_team_card_pressed)
+		card.connect("rename_requested", _on_rename_team_pressed)
 		if ffx != null and ffx.has_method("register_button"):
 			ffx.call("register_button", card)
 		_card_buttons.append(card)
-
-
-func _create_team_card(team: Dictionary, idx: int, total_count: int) -> Button:
-	var btn := Button.new()
-	btn.name = "TeamCard_%d" % idx
-	btn.focus_mode = Control.FOCUS_ALL
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	btn.custom_minimum_size = Vector2(160, 260)
-
-	var style_path: String = str(team.get("card_texture", "res://theme/styleboxes/card_team_green.tres"))
-	if ResourceLoader.exists(style_path):
-		var sb: StyleBox = load(style_path)
-		btn.add_theme_stylebox_override("normal", sb)
-		btn.add_theme_stylebox_override("hover", sb)
-		btn.add_theme_stylebox_override("pressed", sb)
-
-	var vbox := VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 14.0
-	vbox.offset_top = 18.0
-	vbox.offset_right = -14.0
-	vbox.offset_bottom = -18.0
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	vbox.add_theme_constant_override("separation", 10)
-	btn.add_child(vbox)
-
-	var tid: String = str(team.get("id", "frog"))
-	var portrait := TextureRect.new()
-	portrait.name = "Portrait"
-	portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var portrait_path := "res://assets/art/team/%s.webp" % tid
-	if ResourceLoader.exists(portrait_path):
-		portrait.texture = load(portrait_path)
-	vbox.add_child(portrait)
-
-	var name_row := HBoxContainer.new()
-	name_row.name = "NameRow"
-	name_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	name_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_row.add_theme_constant_override("separation", 4)
-
-	var name_btn := Button.new()
-	name_btn.name = "TeamName"
-	name_btn.flat = true
-	name_btn.focus_mode = Control.FOCUS_NONE
-	name_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	name_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	name_btn.text = str(team.get("name", "隊伍 %d" % (idx + 1)))
-	name_btn.add_theme_font_size_override("font_size", 28 if total_count <= 6 else 24)
-
-	var ink: Color = team.get("ink_color", Color.WHITE)
-	if tid == "chick":
-		ink = CHICK_INK
-	name_btn.add_theme_color_override("font_color", ink)
-	name_btn.add_theme_color_override("font_hover_color", ink.lightened(0.2))
-	name_btn.add_theme_color_override("font_pressed_color", ink.darkened(0.1))
-	if tid != "chick":
-		name_btn.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.25, 0.7))
-		name_btn.add_theme_constant_override("outline_size", 3)
-	name_btn.pressed.connect(_on_rename_team_pressed.bind(idx))
-	name_row.add_child(name_btn)
-	vbox.add_child(name_row)
-
-	btn.pressed.connect(_on_team_card_pressed.bind(idx))
-	return btn
 
 
 func _refresh_rule_pills() -> void:
@@ -359,7 +291,6 @@ func _add_web_back_button() -> void:
 		return
 	var back_btn := Button.new()
 	back_btn.name = "BtnWebBack"
-	back_btn.flat = true
 	back_btn.focus_mode = Control.FOCUS_NONE
 	back_btn.custom_minimum_size = Vector2(72, 72)
 	back_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -367,15 +298,11 @@ func _add_web_back_button() -> void:
 	back_btn.text = "←"
 	back_btn.add_theme_font_size_override("font_size", 34)
 	back_btn.add_theme_color_override("font_color", Color.WHITE)
-	if ResourceLoader.exists("res://assets/art/ui/btn-orb-glass.png"):
-		var orb := TextureRect.new()
-		orb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		orb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		orb.show_behind_parent = true
-		orb.texture = load("res://assets/art/ui/btn-orb-glass.png")
-		orb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		orb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		back_btn.add_child(orb)
+	if ResourceLoader.exists("res://theme/styleboxes/btn_orb_glass.tres"):
+		var orb_sb := load("res://theme/styleboxes/btn_orb_glass.tres") as StyleBox
+		back_btn.add_theme_stylebox_override("normal", orb_sb)
+		back_btn.add_theme_stylebox_override("hover", orb_sb)
+		back_btn.add_theme_stylebox_override("pressed", orb_sb)
 	back_btn.pressed.connect(func() -> void:
 		var am := _am()
 		if am != null and am.has_method("play_sfx"):

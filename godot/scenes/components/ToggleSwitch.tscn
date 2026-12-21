@@ -1,0 +1,40 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scenes/components/ToggleSwitch.gd" id="1_script"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/toggle_track_off.tres" id="2_track_off"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/toggle_track_on.tres" id="3_track_on"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/toggle_knob.tres" id="4_knob"]
+
+[node name="ToggleSwitch" type="Button"]
+custom_minimum_size = Vector2(132, 58)
+offset_right = 132.0
+offset_bottom = 58.0
+size_flags_vertical = 4
+focus_mode = 2
+toggle_mode = true
+theme_override_styles/normal = ExtResource("2_track_off")
+theme_override_styles/hover = ExtResource("2_track_off")
+theme_override_styles/pressed = ExtResource("3_track_on")
+theme_override_styles/hover_pressed = ExtResource("3_track_on")
+script = ExtResource("1_script")
+
+[node name="StateLabel" type="Label" parent="."]
+layout_mode = 0
+offset_left = 62.0
+offset_right = 118.0
+offset_bottom = 58.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 0.95, 0.92)
+theme_override_font_sizes/font_size = 22
+text = "關"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ToggleKnob" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 7.0
+offset_top = 7.0
+offset_right = 51.0
+offset_bottom = 51.0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("4_knob")

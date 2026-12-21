@@ -1,0 +1,57 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/card_team_green.tres" id="2_default_card"]
+[ext_resource type="Texture2D" path="res://assets/art/team/frog.webp" id="3_default_portrait"]
+
+[node name="TeamCard" type="Button"]
+custom_minimum_size = Vector2(160, 260)
+offset_right = 220.0
+offset_bottom = 320.0
+size_flags_horizontal = 3
+size_flags_vertical = 3
+focus_mode = 2
+theme_override_styles/normal = ExtResource("2_default_card")
+theme_override_styles/hover = ExtResource("2_default_card")
+theme_override_styles/pressed = ExtResource("2_default_card")
+script = ExtResource("1_script")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_top = 18.0
+offset_right = -14.0
+offset_bottom = -18.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="Portrait" type="TextureRect" parent="VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+texture = ExtResource("3_default_portrait")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="NameRow" type="HBoxContainer" parent="VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="TeamName" type="Button" parent="VBox/NameRow"]
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.25, 0.7)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 28
+text = "青蛙隊"
+flat = true
