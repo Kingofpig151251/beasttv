@@ -13,16 +13,21 @@ config_version=5
 config/name="BeastTV"
 config/description="BeastTV Android TV Party Game"
 run/main_scene="res://scenes/01_Home.tscn"
-config/features=PackedStringArray("4.8", "Forward Plus")
+config/quit_on_go_back=false
+config/features=PackedStringArray("4.8", "GL Compatibility")
 
 [autoload]
 
 BackendSync="*res://autoload/BackendSync.gd"
+ConfigStore="*res://autoload/config_store.gd"
+BankLoader="*res://autoload/bank_loader.gd"
+DeckManager="*res://autoload/deck_manager.gd"
 GameState="*res://autoload/GameState.gd"
 AudioManager="*res://autoload/AudioManager.gd"
 QrGenerator="*res://autoload/QrGenerator.gd"
 FocusFX="*res://autoload/FocusFX.gd"
 WebInputOverlay="*res://autoload/WebInputOverlay.gd"
+LocalControlServer="*res://autoload/local_control_server.gd"
 
 [display]
 
@@ -77,3 +82,9 @@ ui_down={
 , Object(InputEventJoypadButton,"resource_local_to_scene":false,"resource_name":"","device":-1,"button_index":12,"pressure":0.0,"pressed":true,"script":null)
 ]
 }
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
+textures/vram_compression/import_etc2_astc=true

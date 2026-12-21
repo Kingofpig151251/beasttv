@@ -73,6 +73,7 @@ func _run_unit_tests() -> void:
 	_test_audio_manager()
 	_test_backend_sync()
 	_test_qr_generator()
+	_test_local_core_autoloads()
 
 
 func _test_game_state() -> void:
@@ -352,14 +353,50 @@ func _test_qr_generator() -> void:
 	for y in range(0, img.get_height(), 4):
 		for x in range(0, img.get_width(), 4):
 			var p: Color = img.get_pixel(x, y)
-			if p.r < 0.1 and p.g < 0.1 and p.b < 0.1:
+			# 新版 QR 生成器使用深靛藍 #0B1020（ECC M），非純黑
+			if p.r < 0.2 and p.g < 0.2 and p.b < 0.3:
 				has_black_module = true
 				break
 		if has_black_module:
 			break
 
 	_assert_true(has_white_bg, "QrGenerator image has white quiet-zone background", "corner=%s" % str(corner))
-	_assert_true(has_black_module, "QrGenerator image contains black QR modules")
+	_assert_true(has_black_module, "QrGenerator image contains dark QR modules")
+
+	var matrix: Array = qr.call("encode_matrix", "http://192.168.1.88:8080/control")
+	_assert_true(matrix.size() > 0, "QrGenerator.encode_matrix (ECC M, v1-10) returns non-empty matrix")
+	var too_long: Array = qr.call("encode_matrix", "x".repeat(400))
+	_assert_eq(too_long.size(), 0, "QrGenerator.encode_matrix returns empty array beyond Version 10")
+
+
+func _test_local_core_autoloads() -> void:
+	var cfg: Node = root.get_node_or_null("ConfigStore")
+	_assert_true(cfg != null, "ConfigStore autoload exists")
+	if cfg != null:
+		var cfg_dict: Dictionary = cfg.call("to_dict")
+		_assert_eq(cfg_dict.size(), 9, "ConfigStore has 9 settings fields")
+		_assert_true(cfg_dict.has("rounds") and cfg_dict.has("team_names"), "ConfigStore exposes rounds and team_names")
+
+	var bank: Node = root.get_node_or_null("BankLoader")
+	_assert_true(bank != null, "BankLoader autoload exists")
+	if bank != null:
+		_assert_true(bool(bank.call("is_loaded")), "BankLoader loaded res://assets/data/question-bank-v2.json")
+		_assert_eq((bank.call("items") as Array).size(), 320, "BankLoader items() = 320 questions")
+		_assert_eq((bank.call("categories") as Array).size(), 8, "BankLoader categories() = 8 categories")
+
+	var deck: Node = root.get_node_or_null("DeckManager")
+	_assert_true(deck != null, "DeckManager autoload exists")
+	if deck != null:
+		_assert_true(deck.has_method("draw") and deck.has_method("mark_seen") and deck.has_method("reset_seen"),
+			"DeckManager exposes draw/mark_seen/reset_seen")
+
+	var control: Node = root.get_node_or_null("LocalControlServer")
+	_assert_true(control != null, "LocalControlServer autoload exists")
+	if control != null:
+		var url := str(control.call("control_url"))
+		_assert_true(url.begins_with("http://") and url.ends_with("/control"), "LocalControlServer.control_url() has /control form", url)
+		_assert_true(not url.begins_with("http://127.") and not url.begins_with("http://169.254."),
+			"LocalControlServer.control_url() avoids loopback/link-local when a LAN IPv4 exists")
 
 
 # ============================================================================
