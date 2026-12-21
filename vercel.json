@@ -3,11 +3,10 @@
   "framework": null,
   "buildCommand": "",
   "outputDirectory": "public/godot",
-  "installCommand": "npm install --no-audit --no-fund",
   "cleanUrls": true,
   "headers": [
     {
-      "source": "/((?!api/).*)",
+      "source": "/(.*)",
       "headers": [
         {
           "key": "Cache-Control",
@@ -16,18 +15,6 @@
       ]
     }
   ],
-  "functions": {
-    "api/[...path].ts": {
-      "memory": 1024,
-      "maxDuration": 10,
-      "includeFiles": "godot/assets/data/seed.txt"
-    },
-    "api/index.ts": {
-      "memory": 1024,
-      "maxDuration": 10,
-      "includeFiles": "godot/assets/data/seed.txt"
-    }
-  },
   "rewrites": [
     {
       "source": "/b/:slug",
