@@ -1,14 +1,25 @@
-[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/art/ui/panel-modal-glass.png" id="1_tex"]
+[gd_resource type="StyleBoxFlat" format=3]
 
 [resource]
 content_margin_left = 36.0
 content_margin_top = 32.0
 content_margin_right = 36.0
 content_margin_bottom = 32.0
-texture = ExtResource("1_tex")
-texture_margin_left = 36.0
-texture_margin_top = 36.0
-texture_margin_right = 36.0
-texture_margin_bottom = 36.0
+bg_color = Color(0.106, 0.173, 0.333, 0.97)
+draw_center = true
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.91, 0.737, 0.345, 1)
+border_blend = true
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+corner_detail = 12
+shadow_color = Color(0, 0.02, 0.08, 0.42)
+shadow_size = 14
+shadow_offset = Vector2(0, 6)
+anti_aliasing = true
+anti_aliasing_size = 1.0

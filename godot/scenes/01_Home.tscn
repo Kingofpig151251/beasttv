@@ -1,22 +1,22 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene format=3 uid="uid://d2hg721pvokk3"]
 
-[ext_resource type="Script" path="res://scenes/01_Home.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
-[ext_resource type="Texture2D" path="res://assets/art/team/frog-idle.webp" id="4_frog"]
-[ext_resource type="Texture2D" path="res://assets/art/team/fox-idle.webp" id="5_fox"]
-[ext_resource type="Texture2D" path="res://assets/art/team/penguin-idle.webp" id="6_penguin"]
-[ext_resource type="Texture2D" path="res://assets/art/team/octopus-idle.webp" id="7_octopus"]
+[ext_resource type="Script" uid="uid://b6lf3uaskgmo2" path="res://scenes/01_Home.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://cl0lgta4dgaut" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://dwm6hob7fnb6y" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
+[ext_resource type="Texture2D" uid="uid://hge7et8hvd6e" path="res://assets/art/team/frog-idle.webp" id="4_frog"]
+[ext_resource type="Texture2D" uid="uid://c2n2xeyq8d4b2" path="res://assets/art/team/fox-idle.webp" id="5_fox"]
+[ext_resource type="Texture2D" uid="uid://bphv164rabdlq" path="res://assets/art/team/penguin-idle.webp" id="6_penguin"]
+[ext_resource type="Texture2D" uid="uid://qwfh8n1ufyrv" path="res://assets/art/team/octopus-idle.webp" id="7_octopus"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="9_qr_card"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/icon-phone.png" id="10_phone"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/icon-gear.png" id="11_gear"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-orb-glass.png" id="12_orb"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card_home_glass.tres" id="9_qr_card"]
+[ext_resource type="Texture2D" uid="uid://dnyr4a53b7cxc" path="res://assets/art/ui/icon-phone.png" id="10_phone"]
+[ext_resource type="Texture2D" uid="uid://2nliqn07xujk" path="res://assets/art/ui/icon-gear.png" id="11_gear"]
+[ext_resource type="Texture2D" uid="uid://gua3en4vr1p0" path="res://assets/art/ui/btn-orb-glass.png" id="12_orb"]
 
 [sub_resource type="StyleBoxTexture" id="StyleBoxTexture_orb"]
 texture = ExtResource("12_orb")
 
-[node name="Home" type="Control"]
+[node name="Home" type="Control" unique_id=1735610946]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -25,7 +25,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BgStudio" type="TextureRect" parent="."]
+[node name="BgStudio" type="TextureRect" parent="." unique_id=1190571654]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -36,7 +36,7 @@ texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SafeMargin" type="MarginContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="." unique_id=315662781]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,10 +48,10 @@ theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
 theme_override_constants/margin_bottom = 54
 
-[node name="StageLayer" type="Control" parent="SafeMargin"]
+[node name="StageLayer" type="Control" parent="SafeMargin" unique_id=1655179380]
 layout_mode = 2
 
-[node name="MainVBox" type="VBoxContainer" parent="SafeMargin/StageLayer"]
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin/StageLayer" unique_id=1347413973]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -60,20 +60,20 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 20
 
-[node name="LogoMarquee" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox"]
+[node name="LogoMarquee" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox" unique_id=17803731]
 custom_minimum_size = Vector2(0, 260)
 layout_mode = 2
 texture = ExtResource("3_logo")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MascotLineup" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox"]
+[node name="MascotLineup" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox" unique_id=110575226]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="MascotFrog" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+[node name="MascotFrog" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup" unique_id=1991598738]
 custom_minimum_size = Vector2(240, 280)
 layout_mode = 2
 size_flags_vertical = 3
@@ -81,7 +81,7 @@ texture = ExtResource("4_frog")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MascotFox" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+[node name="MascotFox" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup" unique_id=436913246]
 custom_minimum_size = Vector2(240, 280)
 layout_mode = 2
 size_flags_vertical = 3
@@ -89,7 +89,7 @@ texture = ExtResource("5_fox")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MascotPenguin" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+[node name="MascotPenguin" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup" unique_id=1739820619]
 custom_minimum_size = Vector2(240, 280)
 layout_mode = 2
 size_flags_vertical = 3
@@ -97,7 +97,7 @@ texture = ExtResource("6_penguin")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="MascotOctopus" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup"]
+[node name="MascotOctopus" type="TextureRect" parent="SafeMargin/StageLayer/MainVBox/MascotLineup" unique_id=1258509298]
 custom_minimum_size = Vector2(240, 280)
 layout_mode = 2
 size_flags_vertical = 3
@@ -105,27 +105,26 @@ texture = ExtResource("7_octopus")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BottomRow" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox"]
+[node name="BottomRow" type="HBoxContainer" parent="SafeMargin/StageLayer/MainVBox" unique_id=1661144073]
 custom_minimum_size = Vector2(0, 140)
 layout_mode = 2
 alignment = 1
 
-[node name="BtnStart" type="Button" parent="SafeMargin/StageLayer/MainVBox/BottomRow"]
+[node name="BtnStart" type="Button" parent="SafeMargin/StageLayer/MainVBox/BottomRow" unique_id=1680038390]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(400, 120)
 layout_mode = 2
 size_flags_vertical = 4
-focus_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 42
 theme_override_styles/normal = ExtResource("8_btn_gold")
-theme_override_styles/hover = ExtResource("8_btn_gold")
 theme_override_styles/pressed = ExtResource("8_btn_gold")
+theme_override_styles/hover = ExtResource("8_btn_gold")
 text = "開始遊戲"
 
-[node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer"]
+[node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer" unique_id=1022066850]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(228, 260)
 layout_mode = 1
@@ -138,12 +137,11 @@ offset_left = -228.0
 offset_top = -260.0
 grow_horizontal = 0
 grow_vertical = 0
-focus_mode = 2
 theme_override_styles/normal = ExtResource("9_qr_card")
-theme_override_styles/hover = ExtResource("9_qr_card")
 theme_override_styles/pressed = ExtResource("9_qr_card")
+theme_override_styles/hover = ExtResource("9_qr_card")
 
-[node name="QrCardVBox" type="VBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard"]
+[node name="QrCardVBox" type="VBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard" unique_id=1316723018]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -158,7 +156,7 @@ mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+[node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox" unique_id=2033125203]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
@@ -167,13 +165,13 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="QrIconRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox"]
+[node name="QrIconRow" type="HBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox" unique_id=1967488288]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow"]
+[node name="IconPhone" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow" unique_id=1720243858]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 mouse_filter = 2
@@ -181,7 +179,7 @@ texture = ExtResource("10_phone")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow"]
+[node name="IconGear" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox/QrIconRow" unique_id=626581992]
 custom_minimum_size = Vector2(30, 30)
 layout_mode = 2
 mouse_filter = 2
@@ -189,7 +187,7 @@ texture = ExtResource("11_gear")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BtnWebSettings" type="Button" parent="SafeMargin/StageLayer"]
+[node name="BtnWebSettings" type="Button" parent="SafeMargin/StageLayer" unique_id=1442477667]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(88, 88)
@@ -203,12 +201,11 @@ offset_left = -88.0
 offset_top = -88.0
 grow_horizontal = 0
 grow_vertical = 0
-focus_mode = 2
 theme_override_styles/normal = SubResource("StyleBoxTexture_orb")
-theme_override_styles/hover = SubResource("StyleBoxTexture_orb")
 theme_override_styles/pressed = SubResource("StyleBoxTexture_orb")
+theme_override_styles/hover = SubResource("StyleBoxTexture_orb")
 
-[node name="WebGearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnWebSettings"]
+[node name="WebGearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnWebSettings" unique_id=1715519004]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5

@@ -1,14 +1,24 @@
-[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-navy-glass.png" id="1_tex"]
+[gd_resource type="StyleBoxFlat" format=3]
 
 [resource]
 content_margin_left = 30.0
 content_margin_top = 14.0
 content_margin_right = 30.0
 content_margin_bottom = 18.0
-texture = ExtResource("1_tex")
-texture_margin_left = 42.0
-texture_margin_top = 26.0
-texture_margin_right = 42.0
-texture_margin_bottom = 30.0
+bg_color = Color(0.133333, 0.247059, 0.470588, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 10
+border_color = Color(0.039216, 0.094118, 0.219608, 1)
+border_blend = true
+corner_radius_top_left = 38
+corner_radius_top_right = 38
+corner_radius_bottom_right = 38
+corner_radius_bottom_left = 38
+corner_detail = 20
+shadow_color = Color(0.011765, 0.027451, 0.098039, 0.55)
+shadow_size = 5
+shadow_offset = Vector2(0, 5)
+anti_aliasing = true
+anti_aliasing_size = 1.0

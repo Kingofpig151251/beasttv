@@ -1,14 +1,24 @@
-[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
-
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-green.png" id="1_tex"]
+[gd_resource type="StyleBoxFlat" format=3]
 
 [resource]
 content_margin_left = 28.0
 content_margin_top = 16.0
 content_margin_right = 28.0
 content_margin_bottom = 20.0
-texture = ExtResource("1_tex")
-texture_margin_left = 36.0
-texture_margin_top = 28.0
-texture_margin_right = 36.0
-texture_margin_bottom = 32.0
+bg_color = Color(0.168627, 0.698039, 0.376471, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 11
+border_color = Color(0.043137, 0.321569, 0.160784, 1)
+border_blend = true
+corner_radius_top_left = 30
+corner_radius_top_right = 30
+corner_radius_bottom_right = 30
+corner_radius_bottom_left = 30
+corner_detail = 20
+shadow_color = Color(0.011765, 0.035294, 0.101961, 0.55)
+shadow_size = 5
+shadow_offset = Vector2(0, 5)
+anti_aliasing = true
+anti_aliasing_size = 1.0
