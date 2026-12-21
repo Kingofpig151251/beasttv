@@ -10,6 +10,13 @@ var _failures: Array[String] = []
 
 
 func _initialize() -> void:
+	# Defer until the SceneTree root and autoloads are active; otherwise
+	# instantiated scenes have no @onready vars and get_node("/root/...") fails.
+	_run_all.call_deferred()
+
+
+func _run_all() -> void:
+	await process_frame
 	print("============================================================")
 	print("BeastTV Godot 4.8 — E2E / Unit / Scene / Visual QA Test Suite")
 	print("============================================================")
