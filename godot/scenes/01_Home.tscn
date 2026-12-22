@@ -4,10 +4,9 @@
 [ext_resource type="Texture2D" path="res://assets/art/ui/home-bg-royal.jpeg" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://dwm6hob7fnb6y" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card_home_glass.tres" id="9_qr_card"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn-settings-royal.png" id="11_gear"]
 
-[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_settings"]
 
 [node name="Home" type="Control" unique_id=1735610946]
 layout_mode = 3
@@ -84,49 +83,8 @@ theme_override_styles/pressed = ExtResource("8_btn_gold")
 theme_override_styles/hover = ExtResource("8_btn_gold")
 text = "開始遊戲"
 
-[node name="BtnQrCard" type="Button" parent="SafeMargin/StageLayer" unique_id=1022066850]
+[node name="BtnSettings" type="Button" parent="SafeMargin/StageLayer" unique_id=1442477667]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(204, 204)
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -204.0
-offset_top = -204.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_styles/normal = ExtResource("9_qr_card")
-theme_override_styles/pressed = ExtResource("9_qr_card")
-theme_override_styles/hover = ExtResource("9_qr_card")
-
-[node name="QrCardVBox" type="VBoxContainer" parent="SafeMargin/StageLayer/BtnQrCard" unique_id=1316723018]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 18.0
-offset_top = 18.0
-offset_right = -18.0
-offset_bottom = -18.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-alignment = 1
-
-[node name="QrTexture" type="TextureRect" parent="SafeMargin/StageLayer/BtnQrCard/QrCardVBox" unique_id=2033125203]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(168, 168)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BtnWebSettings" type="Button" parent="SafeMargin/StageLayer" unique_id=1442477667]
-unique_name_in_owner = true
-visible = false
 custom_minimum_size = Vector2(88, 88)
 layout_mode = 1
 anchors_preset = 3
@@ -138,11 +96,13 @@ offset_left = -88.0
 offset_top = -88.0
 grow_horizontal = 0
 grow_vertical = 0
-theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
-theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+mouse_default_cursor_shape = 2
+tooltip_text = "設定"
+theme_override_styles/normal = SubResource("StyleBoxEmpty_settings")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_settings")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_settings")
 
-[node name="WebGearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnWebSettings" unique_id=1715519004]
+[node name="GearIcon" type="TextureRect" parent="SafeMargin/StageLayer/BtnSettings" unique_id=1715519004]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

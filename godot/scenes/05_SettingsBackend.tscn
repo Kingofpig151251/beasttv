@@ -52,20 +52,20 @@ theme_override_constants/margin_bottom = 54
 layout_mode = 2
 
 [node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox"]
-custom_minimum_size = Vector2(1180, 680)
+custom_minimum_size = Vector2(1180, 800)
 layout_mode = 2
 theme_override_styles/panel = ExtResource("3_modal")
 
 [node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel"]
 layout_mode = 2
 theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 32
+theme_override_constants/margin_top = 30
 theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 28
+theme_override_constants/margin_bottom = 26
 
 [node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 22
 
 [node name="HeaderRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
 layout_mode = 2
@@ -76,7 +76,7 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 38
-text = "後端與音效設定"
+text = "設定與題庫"
 vertical_alignment = 1
 
 [node name="ColumnsRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
@@ -88,8 +88,17 @@ theme_override_constants/separation = 48
 layout_mode = 2
 size_flags_horizontal = 3
 focus_mode = 0
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
+
+[node name="WordbankHeading" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.772549, 0.258824, 1)
+theme_override_colors/font_shadow_color = Color(0, 0.02, 0.08, 0.6)
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 30
+text = "題庫編輯"
+horizontal_alignment = 1
 
 [node name="QrFrame" type="PanelContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
 custom_minimum_size = Vector2(316, 316)
@@ -111,16 +120,28 @@ stretch_mode = 5
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 28
-text = "手機掃碼進入後端"
+text = "手機掃碼編輯題庫"
 horizontal_alignment = 1
 
 [node name="UrlLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.89, 1, 1)
-theme_override_font_sizes/font_size = 24
-text = "http://localhost:3000"
+theme_override_font_sizes/font_size = 22
+text = ""
 horizontal_alignment = 1
+
+[node name="QrOfflineLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
+theme_override_font_sizes/font_size = 24
+text = "本機控制服務未啟動，暫時無法顯示 QR Code"
+horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="StatusPill" type="PanelContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
 layout_mode = 2
@@ -133,7 +154,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.219608, 0.854902, 0.447059, 1)
 theme_override_font_sizes/font_size = 24
-text = "● 離線模式（內建題庫）"
+text = "● 目前共 0 題 · 本機自動儲存"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -202,11 +223,11 @@ theme_override_font_sizes/font_size = 36
 theme_override_styles/normal = ExtResource("11_royal_blue")
 theme_override_styles/hover = ExtResource("11_royal_blue")
 theme_override_styles/pressed = ExtResource("11_royal_blue")
-text = "重新同步題庫"
+text = "編輯題庫"
 
 [node name="FooterLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.86, 0.96, 1)
 theme_override_font_sizes/font_size = 24
-text = "規則與題庫由後端管理 · 按「返回」關閉"
+text = "題庫修改後即時套用 · 按「返回」關閉"
 horizontal_alignment = 1

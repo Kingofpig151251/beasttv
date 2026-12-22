@@ -5,11 +5,13 @@ signal closed
 @onready var qr_texture: TextureRect = %QrTexture
 @onready var url_label: Label = %UrlLabel
 @onready var status_label: Label = %StatusLabel
+@onready var qr_offline_label: Label = %QrOfflineLabel
 @onready var toggle_bgm: Button = %ToggleBGM
 @onready var toggle_sfx: Button = %ToggleSFX
 @onready var btn_resync: Button = %BtnResync
 
 @onready var left_col: VBoxContainer = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol
+@onready var wordbank_heading: Label = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/WordbankHeading
 @onready var qr_frame: Control = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/QrFrame
 @onready var qr_hint_label: Label = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/QrHintLabel
 @onready var status_pill: Control = $SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/StatusPill
@@ -47,37 +49,116 @@ func _ready() -> void:
 	toggle_bgm.toggled.connect(_on_bgm_toggled)
 	toggle_sfx.toggled.connect(_on_sfx_toggled)
 
+	# 「編輯題庫」：Web 版開啟網頁內題庫編輯器；原生端退回內建文字編輯對話框。
+	btn_resync.pressed.connect(_on_edit_wordbank_pressed)
+
+	var gs := get_node_or_null("/root/GameState")
+	if gs != null and gs.has_signal("state_changed"):
+		gs.connect("state_changed", _on_game_state_changed)
+
 	if _is_web:
 		_setup_web_mode()
 	else:
-		btn_resync.pressed.connect(_on_resync_pressed)
-		var bs := get_node_or_null("/root/BackendSync")
-		if bs != null:
-			if bs.has_signal("config_synced"):
-				bs.connect("config_synced", _on_config_synced)
-			if bs.has_signal("sync_failed"):
-				bs.connect("sync_failed", _on_sync_failed)
-		_refresh_backend_info()
+		_setup_native_mode()
+	_refresh_status_pill()
 
 	btn_resync.grab_focus()
 
 
+## Web 版：不顯示 QR code，直接在「題庫編輯」區塊提供網頁內編輯器入口與規則調整。
 func _setup_web_mode() -> void:
+	modal_title.text = "設定與題庫"
+	footer_label.text = "題庫在網頁內直接編輯 · 點擊空白處或右上角 ✕ 關閉"
+	btn_resync.text = "編輯題庫"
 	qr_frame.visible = false
 	qr_hint_label.visible = false
 	url_label.visible = false
-	status_pill.visible = false
-
-	modal_title.text = "規則、題庫與音效設定"
-	footer_label.text = "本機模式自動儲存 · 點擊空白處或右上角 ✕ 關閉"
-	btn_resync.text = "編輯題庫"
+	qr_offline_label.visible = false
 	_add_web_close_button()
-	btn_resync.pressed.connect(_on_edit_wordbank_pressed)
+	_add_web_editor_hint()
+	_add_rules_box()
+	status_pill.visible = true
 
+
+## TV／原生端：只有「題庫編輯」區塊會顯示 QR code，且僅在 LocalControlServer 正在監聽時顯示。
+func _setup_native_mode() -> void:
+	modal_title.text = "設定與題庫"
+	footer_label.text = "題庫修改後即時套用 · 按「返回」關閉"
+	btn_resync.text = "編輯題庫"
+	wordbank_heading.visible = true
+	_refresh_wordbank_qr()
+
+
+func _refresh_wordbank_qr() -> void:
+	if _is_web:
+		qr_frame.visible = false
+		qr_hint_label.visible = false
+		url_label.visible = false
+		qr_offline_label.visible = false
+		qr_texture.texture = null
+		return
+
+	var control := get_node_or_null("/root/LocalControlServer")
+	var running: bool = (
+		control != null
+		and control.has_method("is_running")
+		and bool(control.call("is_running"))
+	)
+	qr_frame.visible = running
+	qr_hint_label.visible = running
+	url_label.visible = running
+	qr_offline_label.visible = not running
+	if not running:
+		qr_texture.texture = null
+		url_label.text = ""
+		return
+
+	var url: String = str(control.call("control_url")) if control.has_method("control_url") else ""
+	url_label.text = url
+	var qr := get_node_or_null("/root/QrGenerator")
+	if qr != null and qr.has_method("generate_texture") and not url.is_empty():
+		qr_texture.texture = qr.call("generate_texture", url, 280)
+	else:
+		qr_texture.texture = null
+
+
+func _refresh_status_pill() -> void:
+	var gs := get_node_or_null("/root/GameState")
+	var count := 0
+	if gs != null:
+		var words = gs.get("words")
+		if words is PackedStringArray:
+			count = (words as PackedStringArray).size()
+	if _is_web:
+		status_label.text = "● 目前共 %d 題 · 儲存後即時套用" % count
+	else:
+		status_label.text = "● 目前共 %d 題 · 本機自動儲存" % count
+	status_label.add_theme_color_override("font_color", Color("#38DA72"))
+
+
+func _add_web_editor_hint() -> void:
+	if left_col.get_node_or_null("WebEditorHint") != null:
+		return
+	var hint := Label.new()
+	hint.name = "WebEditorHint"
+	hint.text = "在網頁內直接編輯題庫，一行一題，儲存後即時套用。"
+	hint.custom_minimum_size = Vector2(420, 0)
+	hint.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_size_override("font_size", 26)
+	hint.add_theme_color_override("font_color", Color(0.82, 0.89, 1, 1))
+	left_col.add_child(hint)
+	left_col.move_child(hint, 1)
+
+
+func _add_rules_box() -> void:
+	if left_col.get_node_or_null("RulesBox") != null:
+		return
 	var rules_box := VBoxContainer.new()
 	rules_box.name = "RulesBox"
 	rules_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rules_box.add_theme_constant_override("separation", 14)
+	rules_box.add_theme_constant_override("separation", 12)
 	left_col.add_child(rules_box)
 
 	var heading := Label.new()
@@ -228,24 +309,8 @@ func _toggle_foul_penalty(_dir: int) -> void:
 	_refresh_rule_labels()
 
 
-func _refresh_backend_info() -> void:
-	var bs := get_node_or_null("/root/BackendSync")
-	var url: String = str(bs.get("backend_url")) if bs != null else ""
-	if url.is_empty():
-		url = "http://localhost:3000"
-	url_label.text = url
-
-	var qr := get_node_or_null("/root/QrGenerator")
-	if qr != null and qr.has_method("generate_texture"):
-		qr_texture.texture = qr.call("generate_texture", url, 280)
-
-	var connected: bool = bool(bs.get("is_connected")) if bs != null else false
-	var status_str: String = str(bs.get("status_text")) if bs != null else "離線模式（內建題庫）"
-	status_label.text = "● %s" % status_str
-	if connected:
-		status_label.add_theme_color_override("font_color", Color("#38DA72"))
-	else:
-		status_label.add_theme_color_override("font_color", Color("#FFC234"))
+func _on_game_state_changed() -> void:
+	_refresh_status_pill()
 
 
 func _on_bgm_toggled(pressed_state: bool) -> void:
@@ -260,14 +325,7 @@ func _on_sfx_toggled(pressed_state: bool) -> void:
 		am.call("set_sfx_enabled", pressed_state)
 
 
-func _on_resync_pressed() -> void:
-	status_label.text = "● 正在同步題庫…"
-	status_label.add_theme_color_override("font_color", Color("#FFE876"))
-	var bs := get_node_or_null("/root/BackendSync")
-	if bs != null and bs.has_method("fetch_config"):
-		bs.call("fetch_config")
-
-
+## 開啟題庫編輯器：Web 版用網頁內編輯器，原生端用內建文字編輯對話框。
 func _on_edit_wordbank_pressed() -> void:
 	var gs := get_node_or_null("/root/GameState")
 	var current_words: PackedStringArray = gs.get("words") if gs != null else PackedStringArray()
@@ -277,11 +335,13 @@ func _on_edit_wordbank_pressed() -> void:
 		var gs_inner := get_node_or_null("/root/GameState")
 		if gs_inner != null and gs_inner.has_method("set_words"):
 			gs_inner.call("set_words", lines)
+		_refresh_status_pill()
 
 	var on_restore := func() -> void:
 		var gs_inner := get_node_or_null("/root/GameState")
 		if gs_inner != null and gs_inner.has_method("restore_default_words"):
 			gs_inner.call("restore_default_words")
+		_refresh_status_pill()
 
 	var web_overlay := get_node_or_null("/root/WebInputOverlay")
 	if web_overlay != null and web_overlay.has_method("open_wordbank_editor"):
@@ -303,23 +363,58 @@ func _open_fallback_wordbank_dialog(
 	on_save: Callable,
 	on_restore: Callable
 ) -> void:
-	var dialog := AcceptDialog.new()
+	# 原生端的內建題庫編輯器：無邊框嵌入視窗 + 遊戲同款深藍金框面板。
+	var dialog := Window.new()
+	dialog.name = "WordbankEditorDialog"
 	dialog.title = "編輯題庫（一行一題）"
-	dialog.ok_button_text = "儲存題庫"
-	dialog.custom_minimum_size = Vector2(640, 480)
+	dialog.borderless = true
+	dialog.unresizable = true
+	dialog.exclusive = true
+	dialog.min_size = Vector2i(920, 700)
+	dialog.size = Vector2i(920, 700)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var panel_sb := load("res://theme/styleboxes/panel_modal_glass.tres")
+	if panel_sb is StyleBox:
+		panel.add_theme_stylebox_override("panel", panel_sb)
+	dialog.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 10)
-	dialog.add_child(vbox)
+	vbox.add_theme_constant_override("separation", 14)
+	panel.add_child(vbox)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "編輯題庫（一行一題）"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.add_theme_font_size_override("font_size", 34)
+	title_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+	vbox.add_child(title_lbl)
 
 	var count_lbl := Label.new()
 	count_lbl.add_theme_color_override("font_color", Color("#FFC234"))
+	count_lbl.add_theme_font_size_override("font_size", 24)
 	vbox.add_child(count_lbl)
 
 	var edit := TextEdit.new()
 	edit.text = "\n".join(initial_lines)
 	edit.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	edit.custom_minimum_size = Vector2(600, 340)
+	edit.add_theme_font_size_override("font_size", 22)
+	edit.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+	edit.add_theme_color_override("caret_color", Color("#FFC234"))
+	var edit_sb := StyleBoxFlat.new()
+	edit_sb.bg_color = Color(0.035, 0.075, 0.17, 0.95)
+	edit_sb.border_color = Color(1.0, 0.76, 0.2, 0.55)
+	edit_sb.set_border_width_all(2)
+	edit_sb.set_corner_radius_all(12)
+	edit_sb.content_margin_left = 14.0
+	edit_sb.content_margin_right = 14.0
+	edit_sb.content_margin_top = 12.0
+	edit_sb.content_margin_bottom = 12.0
+	edit.add_theme_stylebox_override("normal", edit_sb)
+	edit.add_theme_stylebox_override("focus", edit_sb)
+	edit.add_theme_stylebox_override("read_only", edit_sb)
 	vbox.add_child(edit)
 
 	var update_count := func() -> void:
@@ -327,37 +422,65 @@ func _open_fallback_wordbank_dialog(
 		for line in edit.text.replace("\r\n", "\n").split("\n"):
 			if not line.strip_edges().is_empty():
 				c += 1
-		count_lbl.text = "目前共 %d 題" % c
+		count_lbl.text = "目前共 %d 題（一行一題，空行會自動忽略）" % c
 	update_count.call()
 	edit.text_changed.connect(update_count)
 
-	var restore_btn := Button.new()
-	restore_btn.text = "還原預設"
-	restore_btn.pressed.connect(func() -> void:
-		on_restore.call()
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 24)
+	vbox.add_child(btn_row)
+
+	var close_dialog := func() -> void:
 		dialog.hide()
 		dialog.queue_free()
-	)
-	vbox.add_child(restore_btn)
 
-	dialog.confirmed.connect(func() -> void:
-		on_save.call(edit.text)
-		dialog.queue_free()
+	var restore_btn := _make_dialog_button("還原預設", "res://theme/styleboxes/btn_royal_blue.tres", Vector2(280, 100), 28)
+	restore_btn.pressed.connect(func() -> void:
+		on_restore.call()
+		close_dialog.call()
 	)
-	dialog.canceled.connect(func() -> void:
-		dialog.queue_free()
+	btn_row.add_child(restore_btn)
+
+	var cancel_btn := _make_dialog_button("取消", "res://theme/styleboxes/btn_royal_blue.tres", Vector2(210, 100), 28)
+	cancel_btn.pressed.connect(func() -> void: close_dialog.call())
+	btn_row.add_child(cancel_btn)
+
+	var save_btn := _make_dialog_button("儲存題庫", "res://theme/styleboxes/btn_gold.tres", Vector2(300, 100), 30)
+	save_btn.pressed.connect(func() -> void:
+		on_save.call(edit.text)
+		close_dialog.call()
+	)
+	btn_row.add_child(save_btn)
+
+	dialog.close_requested.connect(func() -> void: close_dialog.call())
+	dialog.window_input.connect(func(ev: InputEvent) -> void:
+		if ev.is_action_pressed("ui_cancel"):
+			dialog.set_input_as_handled()
+			close_dialog.call()
 	)
 	add_child(dialog)
 	dialog.popup_centered()
 	edit.grab_focus()
 
 
-func _on_config_synced(_cfg: Dictionary) -> void:
-	_refresh_backend_info()
-
-
-func _on_sync_failed(_reason: String) -> void:
-	_refresh_backend_info()
+func _make_dialog_button(text_val: String, sb_path: String, min_size: Vector2, font_size: int) -> Button:
+	var b := Button.new()
+	b.text = text_val
+	b.custom_minimum_size = min_size
+	b.focus_mode = Control.FOCUS_NONE
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	b.add_theme_font_size_override("font_size", font_size)
+	b.add_theme_color_override("font_color", Color(1, 1, 1, 1))
+	b.add_theme_color_override("font_outline_color", Color(0.227451, 0.121569, 0, 1))
+	b.add_theme_constant_override("outline_size", 4)
+	var sb = load(sb_path)
+	if sb is StyleBox:
+		b.add_theme_stylebox_override("normal", sb)
+		b.add_theme_stylebox_override("hover", sb)
+		b.add_theme_stylebox_override("pressed", sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	return b
 
 
 func _add_web_close_button() -> void:
@@ -435,6 +558,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _has_open_dialog():
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		_close_modal()

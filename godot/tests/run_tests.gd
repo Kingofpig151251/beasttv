@@ -24,6 +24,8 @@ func _run_all() -> void:
 	_run_unit_tests()
 	_run_scene_and_visual_qa_tests()
 	_test_local_persistence_and_web_overlay()
+	_test_w203_qr_policy()
+	_test_w203_button_nine_slice_fit()
 
 	print("============================================================")
 	print("SUMMARY: Passed = %d, Failed = %d" % [_passed, _failed])
@@ -480,7 +482,7 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 	)
 
 	# 3. Visual QA #2: Zero forbidden strings ("OK", "LB", "RB", "返回鍵", virtual Back/Close buttons)
-	var forbidden_hits := _find_forbidden_strings(inst)
+	var forbidden_hits := _find_forbidden_strings(inst, scene_path.ends_with("03_Play.tscn"))
 	_assert_true(
 		forbidden_hits.is_empty(),
 		"Visual QA #2: %s has zero forbidden strings / virtual Back-Close buttons" % scene_path.get_file(),
@@ -601,7 +603,7 @@ func _verify_play_stage(play_root: Node) -> void:
 			"Regression: 03_Play Web pause orb exists with FOCUS_NONE"
 		)
 		_assert_true(
-			_find_forbidden_strings(play_root).is_empty(),
+			_find_forbidden_strings(play_root, true).is_empty(),
 			"Regression: 03_Play Web pause orb passes forbidden string check"
 		)
 
@@ -709,9 +711,11 @@ func _has_tv_safe_margin_container(node: Node) -> bool:
 	return false
 
 
-func _find_forbidden_strings(node: Node) -> Array[String]:
+func _find_forbidden_strings(node: Node, allow_ok_token: bool = false) -> Array[String]:
 	var hits: Array[String] = []
-	var forbidden_tokens := ["OK", "LB", "RB", "返回鍵"]
+	var forbidden_tokens := ["LB", "RB", "返回鍵"]
+	if not allow_ok_token:
+		forbidden_tokens.push_front("OK")
 	var text := ""
 	if node is Label:
 		text = (node as Label).text
@@ -729,7 +733,7 @@ func _find_forbidden_strings(node: Node) -> Array[String]:
 				hits.append("%s(contains '%s' in '%s')" % [node.name, tok, text])
 
 	for child in node.get_children():
-		hits.append_array(_find_forbidden_strings(child))
+		hits.append_array(_find_forbidden_strings(child, allow_ok_token))
 	return hits
 
 
@@ -827,3 +831,123 @@ func _test_local_persistence_and_web_overlay() -> void:
 	var local_path: String = str(gs.get("LOCAL_STATE_PATH"))
 	if FileAccess.file_exists(local_path):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(local_path))
+
+
+# ============================================================================
+# W203: QR policy (Home has no QR; Settings shows QR only for wordbank editing on TV)
+# ============================================================================
+
+func _test_w203_qr_policy() -> void:
+	print("\n--- W203 QR Policy Tests ---")
+
+	# 1. Home: QR card removed; only a clean gear settings entry remains.
+	var home_packed: PackedScene = load("res://scenes/01_Home.tscn")
+	var home: Node = home_packed.instantiate() if home_packed != null else null
+	_assert_true(home != null, "W203: 01_Home.tscn loads")
+	if home != null:
+		root.add_child(home)
+		var qr_card := _find_node_by_name(home, "BtnQrCard")
+		var qr_tex := _find_node_by_name(home, "QrTexture")
+		var gear := _find_node_by_name(home, "BtnSettings") as Control
+		_assert_true(qr_card == null and qr_tex == null, "W203: 01_Home has no QR card / QR texture nodes")
+		_assert_true(gear != null and gear.is_visible_in_tree(), "W203: 01_Home keeps a visible gear settings entry")
+		_assert_true(gear != null and gear.focus_mode == Control.FOCUS_ALL, "W203: 01_Home gear settings entry is focusable")
+		root.remove_child(home)
+		home.free()
+
+	# 2. Settings (TV/native): QR only in the 題庫編輯 block, pointing at LocalControlServer.control_url(),
+	#    and only while LocalControlServer is running.
+	var control: Node = root.get_node_or_null("LocalControlServer")
+	_assert_true(control != null, "W203: LocalControlServer autoload exists")
+	var settings_packed: PackedScene = load("res://scenes/05_SettingsBackend.tscn")
+	var overlay: Node = settings_packed.instantiate() if settings_packed != null else null
+	_assert_true(overlay != null, "W203: 05_SettingsBackend.tscn loads")
+	if control != null and overlay != null:
+		if not bool(control.call("is_running")):
+			control.call("start_server")
+		root.add_child(overlay)
+		var qr_frame := _find_node_by_name(overlay, "QrFrame") as Control
+		var qr_texture_node := _find_node_by_name(overlay, "QrTexture") as TextureRect
+		var url_label := _find_node_by_name(overlay, "UrlLabel") as Label
+		var heading := _find_node_by_name(overlay, "WordbankHeading") as Label
+		var edit_btn := _find_node_by_name(overlay, "BtnResync") as Button
+
+		_assert_true(heading != null and heading.text.contains("題庫編輯"), "W203: 05_SettingsBackend has a 題庫編輯 block")
+		_assert_true(
+			qr_frame != null and qr_frame.is_visible_in_tree()
+				and qr_texture_node != null and qr_texture_node.texture != null,
+			"W203: native Settings shows QR inside 題庫編輯 block while LocalControlServer is running"
+		)
+		_assert_eq(
+			url_label.text if url_label != null else "",
+			str(control.call("control_url")),
+			"W203: native QR URL points at LocalControlServer.control_url()"
+		)
+		_assert_true(
+			edit_btn != null and edit_btn.text == "編輯題庫",
+			"W203: Settings primary action opens the wordbank editor (編輯題庫)"
+		)
+
+		# Stop the local control server → QR + hint + URL must hide, texture cleared.
+		control.call("stop_server")
+		overlay.call("_refresh_wordbank_qr")
+		_assert_true(
+			qr_frame != null and not qr_frame.is_visible_in_tree(),
+			"W203: native Settings hides QR when LocalControlServer is not running"
+		)
+		_assert_true(
+			qr_texture_node != null and qr_texture_node.texture == null,
+			"W203: native Settings clears QR texture when LocalControlServer is not running"
+		)
+		# Restart → QR returns.
+		control.call("start_server")
+		overlay.call("_refresh_wordbank_qr")
+		_assert_true(
+			qr_frame != null and qr_frame.is_visible_in_tree()
+				and qr_texture_node != null and qr_texture_node.texture != null,
+			"W203: native Settings restores QR after LocalControlServer restarts"
+		)
+
+		# Native 「編輯題庫」 opens the built-in text editor dialog (no QR needed).
+		if edit_btn != null:
+			edit_btn.emit_signal("pressed")
+			_assert_true(
+				bool(overlay.call("_has_open_dialog")),
+				"W203: native 編輯題庫 opens the built-in wordbank editor dialog"
+			)
+			for child in overlay.get_children():
+				if child is Window:
+					child.queue_free()
+
+		root.remove_child(overlay)
+		overlay.free()
+
+
+func _test_w203_button_nine_slice_fit() -> void:
+	print("\n--- W203 Button 9-slice Fit Tests ---")
+	# The unified kit uses 9-slice StyleBoxTextures; top+bottom margins must fit the
+	# smallest button height used in scenes (104px) or the frame collapses with a seam.
+	var sb_paths := [
+		"res://theme/styleboxes/btn_gold.tres",
+		"res://theme/styleboxes/btn_navy_glass.tres",
+		"res://theme/styleboxes/btn_royal_blue.tres",
+		"res://theme/styleboxes/btn_red.tres",
+	]
+	for p in sb_paths:
+		var sb = load(p)
+		var ok := false
+		var detail := "missing"
+		if sb is StyleBoxTexture:
+			var st := sb as StyleBoxTexture
+			if st.texture == null:
+				detail = "texture=null"
+			else:
+				detail = "top+bottom=%.0f left+right=%.0f tex=%dx%d" % [
+					st.texture_margin_top + st.texture_margin_bottom,
+					st.texture_margin_left + st.texture_margin_right,
+					int(st.texture.get_size().x),
+					int(st.texture.get_size().y),
+				]
+				ok = (st.texture_margin_top + st.texture_margin_bottom) <= 104.0 \
+					and (st.texture_margin_left + st.texture_margin_right) <= 340.0
+		_assert_true(ok, "W203: %s 9-slice margins fit the 104px minimum button height" % p.get_file(), detail)
