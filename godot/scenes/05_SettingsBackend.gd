@@ -2,6 +2,15 @@ extends Control
 
 signal closed
 
+# 與 ConfigStore 合法範圍對齊（手機控制頁與電視設定共用同一組值）。
+const TURN_SECONDS_OPTIONS: Array[int] = [30, 60, 90, 120]
+const ROUNDS_MIN := 1
+const ROUNDS_MAX := 5
+const SKIPS_MIN := 0
+const SKIPS_MAX := 20
+const FOUL_MIN := 0
+const FOUL_MAX := 5
+
 @onready var qr_texture: TextureRect = %QrTexture
 @onready var url_label: Label = %UrlLabel
 @onready var status_label: Label = %StatusLabel
@@ -42,9 +51,7 @@ func _ready() -> void:
 	btn_resync.focus_neighbor_top = btn_resync.get_path_to(toggle_sfx)
 
 	var am := get_node_or_null("/root/AudioManager")
-	if am != null:
-		toggle_bgm.call("set_checked_no_signal", bool(am.get("bgm_enabled")))
-		toggle_sfx.call("set_checked_no_signal", bool(am.get("sfx_enabled")))
+	_refresh_sound_toggles()
 
 	toggle_bgm.toggled.connect(_on_bgm_toggled)
 	toggle_sfx.toggled.connect(_on_sfx_toggled)
@@ -55,6 +62,9 @@ func _ready() -> void:
 	var gs := get_node_or_null("/root/GameState")
 	if gs != null and gs.has_signal("state_changed"):
 		gs.connect("state_changed", _on_game_state_changed)
+	var store := get_node_or_null("/root/ConfigStore")
+	if store != null and store.has_signal("changed") and not store.is_connected("changed", _on_config_changed):
+		store.connect("changed", _on_config_changed)
 
 	if _is_web:
 		_setup_web_mode()
@@ -255,7 +265,7 @@ func _refresh_rule_labels() -> void:
 		else:
 			_rule_skips_val.text = "%d 次" % skips
 	if _rule_foul_val != null:
-		_rule_foul_val.text = "−1 分" if foul < 0 else "不扣分"
+		_rule_foul_val.text = ("−%d 分" % -foul) if foul < 0 else "不扣分"
 
 
 func _step_round_seconds(dir: int) -> void:
@@ -263,7 +273,15 @@ func _step_round_seconds(dir: int) -> void:
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("round_seconds", 90))
-	gs.call("set_rule", "round_seconds", clampi(cur + dir * 15, 15, 300))
+	var idx := 0
+	var best := 1 << 30
+	for i in range(TURN_SECONDS_OPTIONS.size()):
+		var d: int = absi(int(TURN_SECONDS_OPTIONS[i]) - cur)
+		if d < best:
+			best = d
+			idx = i
+	idx = clampi(idx + dir, 0, TURN_SECONDS_OPTIONS.size() - 1)
+	gs.call("set_rule", "round_seconds", int(TURN_SECONDS_OPTIONS[idx]))
 	_refresh_rule_labels()
 
 
@@ -272,7 +290,7 @@ func _step_rounds_per_team(dir: int) -> void:
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("rounds_per_team", 2))
-	gs.call("set_rule", "rounds_per_team", clampi(cur + dir, 1, 10))
+	gs.call("set_rule", "rounds_per_team", clampi(cur + dir, ROUNDS_MIN, ROUNDS_MAX))
 	_refresh_rule_labels()
 
 
@@ -281,48 +299,56 @@ func _step_max_skips(dir: int) -> void:
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("max_skips", 3))
-	var next := cur
-	if dir > 0:
-		if cur < 0:
-			next = 0
-		elif cur >= 10:
-			next = -1
-		else:
-			next = cur + 1
-	else:
-		if cur < 0:
-			next = 10
-		elif cur == 0:
-			next = -1
-		else:
-			next = cur - 1
-	gs.call("set_rule", "max_skips", next)
+	var base := maxi(cur, SKIPS_MIN)
+	gs.call("set_rule", "max_skips", clampi(base + dir, SKIPS_MIN, SKIPS_MAX))
 	_refresh_rule_labels()
 
 
-func _toggle_foul_penalty(_dir: int) -> void:
+func _toggle_foul_penalty(dir: int) -> void:
 	var gs := get_node_or_null("/root/GameState")
 	if gs == null or not gs.has_method("set_rule"):
 		return
-	var cur := int(gs.get("rules").get("foul_penalty", -1))
-	gs.call("set_rule", "foul_penalty", 0 if cur < 0 else -1)
+	var foul := int(gs.get("rules").get("foul_penalty", -1))
+	var cur := clampi(-foul, FOUL_MIN, FOUL_MAX) if foul < 0 else FOUL_MIN
+	var span := FOUL_MAX - FOUL_MIN + 1
+	var next: int = FOUL_MIN + posmod(cur - FOUL_MIN + dir, span)
+	gs.call("set_rule", "foul_penalty", -next if next > 0 else 0)
 	_refresh_rule_labels()
 
 
 func _on_game_state_changed() -> void:
 	_refresh_status_pill()
+	_refresh_rule_labels()
+
+
+func _on_config_changed(keys: Array) -> void:
+	if keys.has("sound_on"):
+		_refresh_sound_toggles()
+	_refresh_rule_labels()
+
+
+func _refresh_sound_toggles() -> void:
+	var am := get_node_or_null("/root/AudioManager")
+	if am == null:
+		return
+	if toggle_bgm != null:
+		toggle_bgm.call("set_checked_no_signal", bool(am.get("bgm_enabled")))
+	if toggle_sfx != null:
+		toggle_sfx.call("set_checked_no_signal", bool(am.get("sfx_enabled")))
 
 
 func _on_bgm_toggled(pressed_state: bool) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("set_bgm_enabled"):
 		am.call("set_bgm_enabled", pressed_state)
+	_refresh_sound_toggles()
 
 
 func _on_sfx_toggled(pressed_state: bool) -> void:
 	var am := get_node_or_null("/root/AudioManager")
 	if am != null and am.has_method("set_sfx_enabled"):
 		am.call("set_sfx_enabled", pressed_state)
+	_refresh_sound_toggles()
 
 
 ## 開啟題庫編輯器：Web 版用網頁內編輯器，原生端用內建文字編輯對話框。
@@ -343,17 +369,20 @@ func _on_edit_wordbank_pressed() -> void:
 			gs_inner.call("restore_default_words")
 		_refresh_status_pill()
 
-	var web_overlay := get_node_or_null("/root/WebInputOverlay")
-	if web_overlay != null and web_overlay.has_method("open_wordbank_editor"):
-		var opened: bool = bool(web_overlay.call(
-			"open_wordbank_editor",
-			"編輯題庫（一行一題）",
-			current_words,
-			on_save,
-			on_restore
-		))
-		if opened:
-			return
+	# 單一平台分流：Web 直接開網頁內題庫編輯器（WebInputOverlay）；原生端不經 Web overlay，
+	# 直接使用內建文字編輯對話框（QR code 只在原生端「題庫編輯」區塊顯示）。
+	if _is_web:
+		var web_overlay := get_node_or_null("/root/WebInputOverlay")
+		if web_overlay != null and web_overlay.has_method("open_wordbank_editor"):
+			var opened: bool = bool(web_overlay.call(
+				"open_wordbank_editor",
+				"編輯題庫（一行一題）",
+				current_words,
+				on_save,
+				on_restore
+			))
+			if opened:
+				return
 
 	_open_fallback_wordbank_dialog(current_words, on_save, on_restore)
 

@@ -16,8 +16,23 @@ const SFX_MAP := {
 	"champion": "res://assets/sfx/champion.mp3",
 }
 
-var bgm_enabled: bool = true
-var sfx_enabled: bool = true
+# 各聲道偏好（存 user://settings.cfg）；總開關 sound_on 唯一來源是 ConfigStore.sound_on。
+var _bgm_pref: bool = true
+var _sfx_pref: bool = true
+var _master_on: bool = true
+var _syncing_config: bool = false
+
+## 有效開關：總開關（ConfigStore.sound_on）關閉時一律為 false。
+var bgm_enabled: bool:
+	get:
+		return _bgm_pref and _master_on
+var sfx_enabled: bool:
+	get:
+		return _sfx_pref and _master_on
+## ConfigStore.sound_on 的鏡像（總開關）。
+var sound_on: bool:
+	get:
+		return _master_on
 
 var _streams: Dictionary = {}
 var _sfx_pool: Array[AudioStreamPlayer] = []
@@ -41,6 +56,58 @@ func _ready() -> void:
 	_drums_player = AudioStreamPlayer.new()
 	add_child(_drums_player)
 
+	var store := _config_store()
+	if store != null:
+		if store.has_signal("changed") and not store.is_connected("changed", _on_config_changed):
+			store.connect("changed", _on_config_changed)
+		_sync_from_config_store()
+
+
+func _config_store() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/ConfigStore")
+
+
+func _sync_from_config_store() -> void:
+	var store := _config_store()
+	if store == null:
+		return
+	_apply_master(bool(store.call("get_value", "sound_on", true)))
+
+
+func _on_config_changed(keys: Array) -> void:
+	if _syncing_config or not keys.has("sound_on"):
+		return
+	_sync_from_config_store()
+
+
+func _apply_master(on: bool) -> void:
+	_master_on = on
+	if not on:
+		stop_bgm()
+		stop_drums()
+		_stop_all_sfx()
+
+
+func _stop_all_sfx() -> void:
+	for p in _sfx_pool:
+		if p != null:
+			p.stop()
+
+
+## 寫入 ConfigStore.sound_on（總開關）；ConfigStore 缺席時只改本機記憶體。
+func set_sound_on(on: bool) -> void:
+	var store := _config_store()
+	if store != null and store.has_method("set_value"):
+		_syncing_config = true
+		var ok: bool = bool(store.call("set_value", "sound_on", on))
+		_syncing_config = false
+		if ok:
+			_apply_master(bool(store.call("get_value", "sound_on", on)))
+			return
+	_apply_master(on)
+
 
 func _preload_streams() -> void:
 	for key in SFX_MAP.keys():
@@ -54,29 +121,33 @@ func _preload_streams() -> void:
 func _load_settings() -> void:
 	var cfg := ConfigFile.new()
 	if cfg.load(SETTINGS_PATH) == OK:
-		bgm_enabled = bool(cfg.get_value("audio", "bgm_enabled", true))
-		sfx_enabled = bool(cfg.get_value("audio", "sfx_enabled", true))
+		_bgm_pref = bool(cfg.get_value("audio", "bgm_enabled", true))
+		_sfx_pref = bool(cfg.get_value("audio", "sfx_enabled", true))
 
 
 func _save_settings() -> void:
 	var cfg := ConfigFile.new()
 	cfg.load(SETTINGS_PATH)
-	cfg.set_value("audio", "bgm_enabled", bgm_enabled)
-	cfg.set_value("audio", "sfx_enabled", sfx_enabled)
+	cfg.set_value("audio", "bgm_enabled", _bgm_pref)
+	cfg.set_value("audio", "sfx_enabled", _sfx_pref)
 	cfg.save(SETTINGS_PATH)
 
 
 func set_bgm_enabled(v: bool) -> void:
-	bgm_enabled = v
+	_bgm_pref = v
 	_save_settings()
+	if v and not _master_on:
+		set_sound_on(true)  # 在電視上重新開啟聲道時，同步解除 ConfigStore 的總靜音
 	if not bgm_enabled:
 		stop_bgm()
 		stop_drums()
 
 
 func set_sfx_enabled(v: bool) -> void:
-	sfx_enabled = v
+	_sfx_pref = v
 	_save_settings()
+	if v and not _master_on:
+		set_sound_on(true)
 
 
 func play_sfx(key: String, vol_db: float = 0.0) -> void:

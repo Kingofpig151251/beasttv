@@ -26,6 +26,7 @@ func _run_all() -> void:
 	_test_local_persistence_and_web_overlay()
 	_test_w203_qr_policy()
 	_test_w203_button_nine_slice_fit()
+	_test_w204_config_single_source()
 
 	print("============================================================")
 	print("SUMMARY: Passed = %d, Failed = %d" % [_passed, _failed])
@@ -951,3 +952,110 @@ func _test_w203_button_nine_slice_fit() -> void:
 				ok = (st.texture_margin_top + st.texture_margin_bottom) <= 104.0 \
 					and (st.texture_margin_left + st.texture_margin_right) <= 340.0
 		_assert_true(ok, "W203: %s 9-slice margins fit the 104px minimum button height" % p.get_file(), detail)
+
+
+# ============================================================================
+# W204: ConfigStore single source of truth (GameState + AudioManager sound_on)
+# ============================================================================
+
+func _test_w204_config_single_source() -> void:
+	print("\n--- W204 ConfigStore Single-Source Tests ---")
+	var gs: Node = root.get_node_or_null("GameState")
+	var cfg: Node = root.get_node_or_null("ConfigStore")
+	var am: Node = root.get_node_or_null("AudioManager")
+	_assert_true(gs != null and cfg != null and am != null, "W204: GameState/ConfigStore/AudioManager autoloads exist")
+	if gs == null or cfg == null or am == null:
+		return
+
+	# Snapshot so later runs / restored user state stay intact
+	var orig_cfg: Dictionary = (cfg.call("to_dict") as Dictionary).duplicate(true)
+	var orig_teams: Array = (gs.get("teams") as Array).duplicate(true)
+	var orig_rules: Dictionary = (gs.get("rules") as Dictionary).duplicate(true)
+	var orig_words: PackedStringArray = gs.get("words")
+	var orig_bgm_pref: bool = bool(am.get("bgm_enabled"))
+	var orig_sfx_pref: bool = bool(am.get("sfx_enabled"))
+
+	# 1) ConfigStore -> GameState
+	cfg.call("apply", {
+		"turn_seconds": 120,
+		"rounds": 3,
+		"skip_limit": 5,
+		"foul_penalty": 2,
+		"team_count": 3,
+		"team_names": ["甲隊", "乙隊", "丙隊", "丁隊"],
+	})
+	var r: Dictionary = gs.get("rules")
+	_assert_eq(int(r.get("round_seconds", -1)), 120, "W204: ConfigStore turn_seconds syncs to rules.round_seconds")
+	_assert_eq(int(r.get("rounds_per_team", -1)), 3, "W204: ConfigStore rounds syncs to rules.rounds_per_team")
+	_assert_eq(int(r.get("max_skips", -1)), 5, "W204: ConfigStore skip_limit syncs to rules.max_skips")
+	_assert_eq(int(r.get("foul_penalty", 0)), -2, "W204: ConfigStore foul_penalty 2 syncs to rules.foul_penalty -2")
+	_assert_eq(int(gs.get("active_team_count")), 3, "W204: ConfigStore team_count syncs to active_team_count")
+	var t0: Array = gs.get("teams")
+	_assert_eq(str(t0[0].get("name", "")), "甲隊", "W204: ConfigStore team_names[0] syncs to teams[0]")
+	_assert_eq(str(t0[2].get("name", "")), "丙隊", "W204: ConfigStore team_names[2] syncs to teams[2]")
+
+	# 2) GameState setters -> ConfigStore (single persistence)
+	gs.call("set_rule", "round_seconds", 60)
+	gs.call("set_rule", "rounds_per_team", 4)
+	gs.call("set_rule", "max_skips", 6)
+	gs.call("set_rule", "foul_penalty", -1)
+	_assert_eq(int(cfg.call("get_value", "turn_seconds", -1)), 60, "W204: set_rule round_seconds persists ConfigStore.turn_seconds")
+	_assert_eq(int(cfg.call("get_value", "rounds", -1)), 4, "W204: set_rule rounds_per_team persists ConfigStore.rounds")
+	_assert_eq(int(cfg.call("get_value", "skip_limit", -1)), 6, "W204: set_rule max_skips persists ConfigStore.skip_limit")
+	_assert_eq(int(cfg.call("get_value", "foul_penalty", -1)), 1, "W204: set_rule foul_penalty -1 persists ConfigStore.foul_penalty 1")
+	_assert_true(not FileAccess.file_exists("user://local_state.cfg"), "W204: set_rule no longer writes legacy local_state.cfg")
+	gs.call("set_team_name", 0, "  新甲隊  ")
+	_assert_eq(str((cfg.call("get_value", "team_names", []) as Array)[0]), "新甲隊", "W204: set_team_name persists ConfigStore.team_names")
+	gs.call("set_active_team_count", 4)
+	_assert_eq(int(cfg.call("get_value", "team_count", -1)), 4, "W204: set_active_team_count persists ConfigStore.team_count")
+
+	# 3) External change mid-round (same path as phone POST /api/config -> ConfigStore.apply)
+	gs.call("start_new_game")
+	gs.call("start_round")
+	gs.call("judge_correct")
+	var before_word := str(gs.get("current_word"))
+	var before_turn := int(gs.get("turn_index"))
+	var before_round := int(gs.get("current_round"))
+	var before_skip_left := int(gs.get("skip_left"))
+	var before_team_index := int(gs.get("current_team_index"))
+	var before_score := int((gs.get("teams") as Array)[before_team_index]["score"])
+	var before_round_ok := int(gs.get("round_ok"))
+	cfg.call("apply", {"turn_seconds": 30, "rounds": 5, "skip_limit": 9, "foul_penalty": 4})
+	var r2: Dictionary = gs.get("rules")
+	_assert_eq(int(r2.get("round_seconds", -1)), 30, "W204: mid-round ConfigStore change updates round_seconds")
+	_assert_eq(int(r2.get("rounds_per_team", -1)), 5, "W204: mid-round ConfigStore change updates rounds_per_team")
+	_assert_eq(int(r2.get("max_skips", -1)), 9, "W204: mid-round ConfigStore change updates max_skips")
+	_assert_eq(int(r2.get("foul_penalty", 0)), -4, "W204: mid-round ConfigStore change updates foul_penalty")
+	_assert_eq(str(gs.get("current_word")), before_word, "W204: mid-round sync keeps current_word")
+	_assert_eq(int(gs.get("turn_index")), before_turn, "W204: mid-round sync keeps turn_index")
+	_assert_eq(int(gs.get("current_round")), before_round, "W204: mid-round sync keeps current_round")
+	_assert_eq(int(gs.get("current_team_index")), before_team_index, "W204: mid-round sync keeps current_team_index")
+	_assert_eq(int(gs.get("skip_left")), before_skip_left, "W204: mid-round sync keeps skip_left")
+	_assert_eq(int(gs.get("round_ok")), before_round_ok, "W204: mid-round sync keeps round_ok")
+	_assert_eq(int((gs.get("teams") as Array)[before_team_index]["score"]), before_score, "W204: mid-round sync keeps team score")
+
+	# 4) AudioManager <-> ConfigStore.sound_on master switch
+	cfg.call("apply", {"sound_on": false})
+	_assert_eq(bool(am.get("sound_on")), false, "W204: ConfigStore sound_on=false syncs AudioManager.sound_on")
+	_assert_eq(bool(am.get("sfx_enabled")), false, "W204: sound_on=false mutes effective sfx_enabled")
+	_assert_eq(bool(am.get("bgm_enabled")), false, "W204: sound_on=false mutes effective bgm_enabled")
+	cfg.call("apply", {"sound_on": true})
+	_assert_eq(bool(am.get("sound_on")), true, "W204: ConfigStore sound_on=true syncs AudioManager.sound_on")
+	_assert_eq(bool(am.get("sfx_enabled")), true, "W204: sound_on=true restores effective sfx_enabled")
+	_assert_eq(bool(am.get("bgm_enabled")), true, "W204: sound_on=true restores effective bgm_enabled")
+	am.call("set_sound_on", false)
+	_assert_eq(bool(cfg.call("get_value", "sound_on", true)), false, "W204: AudioManager.set_sound_on(false) persists ConfigStore.sound_on")
+	am.call("set_sound_on", true)
+	_assert_eq(bool(cfg.call("get_value", "sound_on", true)), true, "W204: AudioManager.set_sound_on(true) persists ConfigStore.sound_on")
+
+	# Restore snapshot
+	cfg.call("apply", orig_cfg)
+	gs.set("teams", orig_teams)
+	gs.set("rules", orig_rules)
+	gs.set("words", orig_words)
+	am.call("set_bgm_enabled", orig_bgm_pref)
+	am.call("set_sfx_enabled", orig_sfx_pref)
+	_assert_true(
+		int((cfg.call("get_value", "team_count", -1))) == int(orig_cfg.get("team_count", -1)),
+		"W204: ConfigStore snapshot restored"
+	)

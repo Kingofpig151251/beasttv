@@ -254,6 +254,10 @@ func _step_slot_character(idx: int, delta: int) -> void:
 		teams[idx] = prev_team
 		_pick_steps_from_entry = maxi(0, _pick_steps_from_entry - 1)
 
+	# 隊名隨隊伍輪替後，同步回 ConfigStore（手機控制頁與電視顯示一致）。
+	if gs.has_method("sync_team_names_to_config"):
+		gs.call("sync_team_names_to_config")
+
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
 	_refresh_all()

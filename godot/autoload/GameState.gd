@@ -4,11 +4,18 @@ signal state_changed
 signal config_applied
 
 const LOCAL_STATE_PATH := "user://local_state.cfg"
+const CONFIG_TEAM_SLOTS := 4
+
+var _config_writing: bool = false
+var _config_syncing: bool = false
 
 var teams: Array[Dictionary] = []
 var active_team_count: int = 4:
 	set(value):
 		active_team_count = clampi(value, 2, 4)
+		if not _config_syncing:
+			_persist_team_count()
+			sync_team_names_to_config()
 		state_changed.emit()
 
 var rules: Dictionary = {
@@ -45,6 +52,10 @@ func _init() -> void:
 func _ready() -> void:
 	if teams.is_empty():
 		_init_default_teams()
+	var store := _config_store()
+	if store != null and store.has_signal("changed"):
+		if not store.is_connected("changed", _on_config_changed):
+			store.connect("changed", _on_config_changed)
 	load_local_state()
 	_ensure_words_loaded()
 
@@ -160,6 +171,109 @@ func _ensure_words_loaded() -> void:
 			words = loaded
 
 
+# ---------------------------------------------------------------------------
+# ConfigStore 單一設定來源（user://config.json）
+# 舊 API（rules / set_rule / set_team_name / active_team_count）保持不變，
+# 但持久化一律寫入 ConfigStore；ConfigStore.changed（含手機 POST /api/config）
+# 會即時同步回來，且不清空 current_word、分數、turn_index 或 skip_left。
+# ---------------------------------------------------------------------------
+
+func _config_store() -> Node:
+	if not is_inside_tree():
+		return null
+	return get_node_or_null("/root/ConfigStore")
+
+
+func _store_set(key: String, value: Variant) -> void:
+	var store := _config_store()
+	if store == null or not store.has_method("set_value"):
+		return
+	_config_writing = true
+	store.call("set_value", key, value)
+	_config_writing = false
+
+
+func _on_config_changed(_keys: Array) -> void:
+	if _config_syncing or _config_writing:
+		return
+	_sync_from_config_store(true)
+
+
+## 讀取 ConfigStore 並套用設定欄位；只更新設定，不重置進行中的回合狀態。
+func _sync_from_config_store(emit_signals: bool = false) -> bool:
+	var store := _config_store()
+	if store == null or not store.has_method("to_dict"):
+		return false
+	var data: Dictionary = store.call("to_dict")
+	_config_syncing = true
+	if data.has("turn_seconds"):
+		rules["round_seconds"] = clampi(int(data.get("turn_seconds", 90)), 5, 600)
+	if data.has("rounds"):
+		rules["rounds_per_team"] = clampi(int(data.get("rounds", 2)), 1, 10)
+	if data.has("skip_limit"):
+		rules["max_skips"] = clampi(int(data.get("skip_limit", 3)), 0, 20)
+	if data.has("foul_penalty"):
+		# ConfigStore：0 = 不扣分、1–5 = 扣 N 分；GameState 舊介面以負數表示扣分。
+		rules["foul_penalty"] = -clampi(int(data.get("foul_penalty", 1)), 0, 5)
+	if data.has("team_count"):
+		active_team_count = clampi(int(data.get("team_count", 2)), 2, 4)
+	var names: Variant = data.get("team_names", [])
+	if typeof(names) == TYPE_ARRAY:
+		_apply_team_names_from_config(names)
+	_config_syncing = false
+	if emit_signals:
+		config_applied.emit()
+		state_changed.emit()
+	return true
+
+
+func _apply_team_names_from_config(raw_names: Array) -> void:
+	var limit := mini(CONFIG_TEAM_SLOTS, mini(raw_names.size(), teams.size()))
+	for i in range(limit):
+		if typeof(raw_names[i]) != TYPE_STRING and typeof(raw_names[i]) != TYPE_STRING_NAME:
+			continue
+		var nm := str(raw_names[i]).strip_edges()
+		if nm.is_empty():
+			continue
+		teams[i]["name"] = nm
+		if str(teams[i].get("id", "")) == "chick":
+			teams[i]["ink_color"] = Color("#3A1F00")
+
+
+## 把目前前 4 個隊伍的隊名寫回 ConfigStore（2–4 個字串；值相同時 ConfigStore 不發訊號）。
+func sync_team_names_to_config() -> void:
+	if _config_syncing or teams.is_empty():
+		return
+	var names: Array = []
+	for i in range(mini(CONFIG_TEAM_SLOTS, teams.size())):
+		var nm := str(teams[i].get("name", "")).strip_edges()
+		if nm.is_empty():
+			nm = "隊伍 %d" % (i + 1)
+		names.append(nm)
+	if names.size() < 2:
+		return
+	_store_set("team_names", names)
+
+
+func _persist_team_count() -> void:
+	_store_set("team_count", active_team_count)
+
+
+func _persist_rule_to_config(key: String) -> void:
+	match key:
+		"round_seconds":
+			_store_set("turn_seconds", int(rules.get("round_seconds", 90)))
+		"rounds_per_team":
+			_store_set("rounds", clampi(int(rules.get("rounds_per_team", 2)), 1, 5))
+		"max_skips":
+			var ms := int(rules.get("max_skips", 3))
+			if ms >= 0:
+				_store_set("skip_limit", clampi(ms, 0, 20))
+			# -1（無限跳過）是舊版專用 sentinel，ConfigStore 無對應值，只保留於本局記憶體。
+		"foul_penalty":
+			_store_set("foul_penalty", clampi(-int(rules.get("foul_penalty", -1)), 0, 5))
+
+
 func set_active_team_count(n: int) -> void:
 	active_team_count = clampi(n, 2, 4)
 
@@ -190,10 +304,14 @@ func apply_config(cfg: Dictionary) -> void:
 			if ms < 0:
 				rules["max_skips"] = -1
 			else:
-				rules["max_skips"] = clampi(ms, 0, 10)
+				rules["max_skips"] = clampi(ms, 0, 20)
 		if r.has("foul_penalty"):
 			var fp := int(r["foul_penalty"])
 			rules["foul_penalty"] = -1 if fp < 0 else 0
+		# 可表示的規則值同步寫入 ConfigStore（唯一持久化來源）；-1 無限跳過僅存在本局記憶體。
+		for key in ["round_seconds", "rounds_per_team", "max_skips", "foul_penalty"]:
+			if r.has(key):
+				_persist_rule_to_config(key)
 
 	if cfg.has("teams_override") and typeof(cfg["teams_override"]) == TYPE_ARRAY:
 		var overrides: Array = cfg["teams_override"]
@@ -232,24 +350,13 @@ func apply_config(cfg: Dictionary) -> void:
 
 
 func load_local_state() -> void:
+	# 規則／隊數／隊名唯一來源是 ConfigStore（user://config.json）。
+	_sync_from_config_store(false)
+
+	# local_state.cfg 只保留自訂題庫文字（words）這類 ConfigStore 沒有的內容。
 	var cfg := ConfigFile.new()
 	if cfg.load(LOCAL_STATE_PATH) != OK:
 		return
-
-	if cfg.has_section("rules"):
-		for key in ["round_seconds", "rounds_per_team", "max_skips", "foul_penalty"]:
-			if cfg.has_section_key("rules", key):
-				_apply_single_rule(key, cfg.get_value("rules", key))
-
-	if cfg.has_section("team_names"):
-		for t in teams:
-			var tid := str(t["id"])
-			if cfg.has_section_key("team_names", tid):
-				var saved_name := str(cfg.get_value("team_names", tid, "")).strip_edges()
-				if not saved_name.is_empty():
-					t["name"] = saved_name
-					if tid == "chick":
-						t["ink_color"] = Color("#3A1F00")
 
 	if cfg.has_section_key("words", "list"):
 		var raw = cfg.get_value("words", "list", [])
@@ -260,24 +367,17 @@ func load_local_state() -> void:
 
 func save_local_state() -> void:
 	var cfg := ConfigFile.new()
-	for key in ["round_seconds", "rounds_per_team", "max_skips", "foul_penalty"]:
-		cfg.set_value("rules", key, int(rules.get(key, 0)))
-
-	for t in teams:
-		cfg.set_value("team_names", str(t["id"]), str(t["name"]))
-
 	var words_arr: Array[String] = []
 	for w in words:
 		words_arr.append(str(w))
 	cfg.set_value("words", "list", words_arr)
-
 	cfg.save(LOCAL_STATE_PATH)
 
 
 func set_rule(key: String, value: Variant) -> void:
 	if not _apply_single_rule(key, value):
 		return
-	save_local_state()
+	_persist_rule_to_config(key)
 	state_changed.emit()
 
 
@@ -291,10 +391,11 @@ func _apply_single_rule(key: String, value: Variant) -> bool:
 			return true
 		"max_skips":
 			var ms := int(value)
-			rules["max_skips"] = -1 if ms < 0 else clampi(ms, 0, 10)
+			rules["max_skips"] = -1 if ms < 0 else clampi(ms, 0, 20)
 			return true
 		"foul_penalty":
-			rules["foul_penalty"] = -1 if int(value) < 0 else 0
+			var fp := int(value)
+			rules["foul_penalty"] = -clampi(-fp, 0, 5) if fp < 0 else 0
 			return true
 	return false
 
@@ -339,7 +440,7 @@ func set_team_name(idx: int, new_name: String) -> void:
 	teams[idx]["name"] = trimmed
 	if str(teams[idx]["id"]) == "chick":
 		teams[idx]["ink_color"] = Color("#3A1F00")
-	save_local_state()
+	sync_team_names_to_config()
 	state_changed.emit()
 
 
