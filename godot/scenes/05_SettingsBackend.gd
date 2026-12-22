@@ -127,15 +127,25 @@ func _add_stepper_row(parent: VBoxContainer, label_text: String, on_step: Callab
 
 func _make_step_btn(text_val: String) -> Button:
 	var b := Button.new()
-	b.text = text_val
-	b.custom_minimum_size = Vector2(56, 48)
-	b.add_theme_font_size_override("font_size", 26)
-	b.add_theme_color_override("font_color", Color.WHITE)
-	if ResourceLoader.exists("res://theme/styleboxes/btn_royal_blue.tres"):
-		var sb: StyleBox = load("res://theme/styleboxes/btn_royal_blue.tres")
-		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
+	b.custom_minimum_size = Vector2(56, 56)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var tex_path := "res://assets/art/ui/btn-minus-royal.png" if text_val == "－" else "res://assets/art/ui/btn-plus-royal.png"
+	if ResourceLoader.exists(tex_path):
+		var empty_sb := StyleBoxEmpty.new()
+		b.add_theme_stylebox_override("normal", empty_sb)
+		b.add_theme_stylebox_override("hover", empty_sb)
+		b.add_theme_stylebox_override("pressed", empty_sb)
+		var icon := TextureRect.new()
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.texture = load(tex_path)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		b.add_child(icon)
+	else:
+		b.text = text_val
+		b.add_theme_font_size_override("font_size", 26)
+		b.add_theme_color_override("font_color", Color.WHITE)
 	var ffx := get_node_or_null("/root/FocusFX")
 	if ffx != null and ffx.has_method("register_button"):
 		ffx.call("register_button", b)
@@ -375,25 +385,20 @@ func _add_web_close_button() -> void:
 	var close_btn := Button.new()
 	close_btn.name = "BtnWebClose"
 	close_btn.focus_mode = Control.FOCUS_NONE
-	close_btn.custom_minimum_size = Vector2(64, 64)
+	close_btn.custom_minimum_size = Vector2(68, 68)
 	close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
-	if ResourceLoader.exists("res://theme/styleboxes/btn_orb_glass.tres"):
-		var orb_sb := load("res://theme/styleboxes/btn_orb_glass.tres") as StyleBox
-		close_btn.add_theme_stylebox_override("normal", orb_sb)
-		close_btn.add_theme_stylebox_override("hover", orb_sb)
-		close_btn.add_theme_stylebox_override("pressed", orb_sb)
+	var empty_sb := StyleBoxEmpty.new()
+	close_btn.add_theme_stylebox_override("normal", empty_sb)
+	close_btn.add_theme_stylebox_override("hover", empty_sb)
+	close_btn.add_theme_stylebox_override("pressed", empty_sb)
 
-	if ResourceLoader.exists("res://assets/art/ui/icon-cross.png"):
+	if ResourceLoader.exists("res://assets/art/ui/btn-close-royal.png"):
 		var icon := TextureRect.new()
-		icon.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-		icon.offset_left = -16.0
-		icon.offset_top = -16.0
-		icon.offset_right = 16.0
-		icon.offset_bottom = 16.0
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = load("res://assets/art/ui/icon-cross.png")
+		icon.texture = load("res://assets/art/ui/btn-close-royal.png")
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		close_btn.add_child(icon)

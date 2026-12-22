@@ -5,7 +5,7 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="3_modal"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="4_btn_gold"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="5_royal_blue"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_navy_glass.tres" id="6_navy_glass"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_red.tres" id="6_navy_glass"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("2_shader")

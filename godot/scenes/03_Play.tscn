@@ -2,25 +2,160 @@
 
 [ext_resource type="Script" uid="uid://c4jqi0xdr0laf" path="res://scenes/03_Play.gd" id="1_script"]
 [ext_resource type="Texture2D" uid="uid://cl0lgta4dgaut" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_pill_glass.tres" id="3_pill"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_orb_glass.tres" id="4_orb"]
-[ext_resource type="Texture2D" uid="uid://b4gu34hwi7aks" path="res://assets/art/ui/icon-undo.png" id="5_icon_undo"]
 [ext_resource type="PackedScene" path="res://scenes/components/TimerRing.tscn" id="7_timer_ring"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_word_card.tres" id="8_word_card"]
 [ext_resource type="LabelSettings" path="res://theme/labels/label_word_card.tres" id="9_label_word"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_red.tres" id="10_btn_red"]
-[ext_resource type="Texture2D" uid="uid://bec4358yikqwo" path="res://assets/art/ui/icon-cross.png" id="11_icon_cross"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_green.tres" id="12_btn_green"]
-[ext_resource type="Texture2D" uid="uid://ch76q2bs25xpx" path="res://assets/art/ui/icon-check.png" id="13_icon_check"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_amber.tres" id="14_btn_amber"]
-[ext_resource type="Texture2D" uid="uid://db1sbdqm1v3he" path="res://assets/art/ui/icon-skip.png" id="15_icon_skip"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/badge_skip_count.tres" id="16_skip_badge"]
-[ext_resource type="LabelSettings" path="res://theme/labels/label_hud_pill.tres" id="21_label_hud_pill"]
+[ext_resource type="Texture2D" uid="uid://ch76q2bs25xpx" path="res://assets/art/ui/icon-check.png" id="10_icon_check"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/badge_skip_count.tres" id="11_skip_badge"]
+[ext_resource type="LabelSettings" path="res://theme/labels/label_hud_pill.tres" id="12_label_hud_pill"]
+[ext_resource type="FontVariation" path="res://theme/fonts/font_numeric.tres" id="13_font_numeric"]
 [ext_resource type="PackedScene" path="res://scenes/overlays/ReadyOverlay.tscn" id="24_ready_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/overlays/CountdownOverlay.tscn" id="25_countdown_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/overlays/SettleOverlay.tscn" id="26_settle_overlay"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-foul.png" id="27_btn_foul"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-correct.png" id="28_btn_correct"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-skip.png" id="29_btn_skip"]
 
-[node name="PlayScene" type="Control" unique_id=437698246]
+[sub_resource type="Shader" id="Shader_foul_vignette"]
+code = "shader_type canvas_item;\n\nuniform float strength : hint_range(0.0, 1.0) = 0.0;\n\nvoid fragment() {\n\tvec2 p = UV * 2.0 - 1.0;\n\tfloat d = length(p * vec2(1.0, 0.92));\n\tfloat v = smoothstep(0.52, 1.20, d);\n\tCOLOR = vec4(0.96, 0.06, 0.04, v * strength * 0.92);\n}\n"
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_foul"]
+shader = SubResource("Shader_foul_vignette")
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_score_pill"]
+content_margin_left = 30.0
+content_margin_top = 4.0
+content_margin_right = 30.0
+content_margin_bottom = 8.0
+bg_color = Color(0.972, 0.776, 0.286, 1)
+draw_center = true
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 7
+border_color = Color(0.725, 0.478, 0.102, 1)
+border_blend = true
+corner_radius_top_left = 48
+corner_radius_top_right = 48
+corner_radius_bottom_right = 48
+corner_radius_bottom_left = 48
+corner_detail = 16
+shadow_color = Color(0.02, 0.03, 0.08, 0.45)
+shadow_size = 10
+shadow_offset = Vector2(0, 5)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_foul"]
+content_margin_left = 24.0
+content_margin_top = 8.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0.46, 0.13, 0.14, 0.3)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(1, 0.72, 0.68, 0.42)
+border_blend = true
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 10
+shadow_color = Color(0, 0.02, 0.06, 0.3)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_ok"]
+content_margin_left = 24.0
+content_margin_top = 8.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0.12, 0.38, 0.25, 0.3)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(0.72, 1, 0.78, 0.44)
+border_blend = true
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 10
+shadow_color = Color(0, 0.02, 0.06, 0.3)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_skip"]
+content_margin_left = 24.0
+content_margin_top = 8.0
+content_margin_right = 24.0
+content_margin_bottom = 12.0
+bg_color = Color(0.38, 0.27, 0.09, 0.3)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 4
+border_color = Color(1, 0.84, 0.48, 0.42)
+border_blend = true
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+corner_detail = 10
+shadow_color = Color(0, 0.02, 0.06, 0.3)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_score"]
+font = ExtResource("13_font_numeric")
+font_size = 64
+font_color = Color(0.078, 0.137, 0.267, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_delta"]
+font = ExtResource("13_font_numeric")
+font_size = 46
+font_color = Color(1, 0.87, 0.45, 1)
+outline_size = 5
+outline_color = Color(0.047, 0.102, 0.259, 0.9)
+shadow_size = 2
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_offset = Vector2(0, 2)
+
+[sub_resource type="LabelSettings" id="LabelSettings_countdown"]
+font = ExtResource("13_font_numeric")
+font_size = 460
+font_color = Color(1, 0.89, 0.58, 1)
+outline_size = 10
+outline_color = Color(0.04, 0.07, 0.16, 0.55)
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_offset = Vector2(0, 8)
+
+[sub_resource type="LabelSettings" id="LabelSettings_stamp"]
+font = ExtResource("13_font_numeric")
+font_size = 210
+font_color = Color(0.95, 0.18, 0.13, 0.92)
+outline_size = 12
+outline_color = Color(0.35, 0.03, 0.04, 0.95)
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_offset = Vector2(0, 8)
+
+[node name="PlayScene" type="Control"]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -29,7 +164,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BgStudio" type="TextureRect" parent="." unique_id=1905672135]
+[node name="BgStudio" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -40,7 +175,17 @@ texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="SafeMargin" type="MarginContainer" parent="." unique_id=146515801]
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.004, 0.008, 0.025, 0)
+
+[node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -52,268 +197,415 @@ theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
 theme_override_constants/margin_bottom = 54
 
-[node name="MainVBox" type="VBoxContainer" parent="SafeMargin" unique_id=1016746519]
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 14
 
-[node name="TopHud" type="HBoxContainer" parent="SafeMargin/MainVBox" unique_id=1330454978]
-custom_minimum_size = Vector2(0, 124)
+[node name="TopHud" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 18
 alignment = 1
 
-[node name="TeamRoundPill" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud" unique_id=720199634]
-custom_minimum_size = Vector2(440, 84)
+[node name="TopLeft" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_styles/panel = ExtResource("3_pill")
+size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="HBox" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TeamRoundPill" unique_id=43241865]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="TeamRoundLabel" type="Label" parent="SafeMargin/MainVBox/TopHud/TeamRoundPill/HBox" unique_id=295067517]
-layout_mode = 2
-text = "第 1/2 回合"
-label_settings = ExtResource("21_label_hud_pill")
+[node name="RoundLabel" type="Label" parent="SafeMargin/MainVBox/TopHud/TopLeft"]
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -28.0
+offset_right = 268.0
+offset_bottom = 28.0
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.89, 1, 0.82)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 30
+text = "第1/2回合"
 vertical_alignment = 1
 
-[node name="BtnUndo" type="Button" parent="SafeMargin/MainVBox/TopHud" unique_id=1449944551]
-custom_minimum_size = Vector2(88, 88)
+[node name="TopCenter" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_styles/normal = ExtResource("4_orb")
-theme_override_styles/pressed = ExtResource("4_orb")
-theme_override_styles/hover = ExtResource("4_orb")
+size_flags_horizontal = 3
+mouse_filter = 2
 
-[node name="UndoIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/BtnUndo" unique_id=333118314]
+[node name="ScorePill" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter"]
+custom_minimum_size = Vector2(340, 96)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -26.0
-offset_top = -26.0
-offset_right = 26.0
-offset_bottom = 26.0
+offset_left = -170.0
+offset_top = -48.0
+offset_right = 170.0
+offset_bottom = 48.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("5_icon_undo")
+theme_override_styles/panel = SubResource("StyleBoxFlat_score_pill")
+
+[node name="ScoreRow" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="ScoreCheckIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow"]
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("10_icon_check")
+modulate = Color(0.078, 0.137, 0.267, 1)
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SpacerLeft" type="Control" parent="SafeMargin/MainVBox/TopHud" unique_id=520269227]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="TimerRing" parent="SafeMargin/MainVBox/TopHud" unique_id=1922232143 instance=ExtResource("7_timer_ring")]
+[node name="ScoreValue" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow"]
 layout_mode = 2
 size_flags_vertical = 4
+mouse_filter = 2
+text = "0"
+label_settings = SubResource("LabelSettings_score")
+vertical_alignment = 1
 
-[node name="CenterStage" type="Control" parent="SafeMargin/MainVBox" unique_id=333990253]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="WordCardWrap" type="Control" parent="SafeMargin/MainVBox/CenterStage" unique_id=1070171417]
+[node name="ScoreDelta" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter"]
+modulate = Color(1, 1, 1, 0)
 layout_mode = 1
-anchors_preset = 13
+anchors_preset = 8
 anchor_left = 0.5
+anchor_top = 0.5
 anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -460.0
-offset_right = 460.0
+anchor_bottom = 0.5
+offset_left = -120.0
+offset_top = -92.0
+offset_right = 120.0
+offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+text = "+1"
+label_settings = SubResource("LabelSettings_delta")
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="WordCard" type="PanelContainer" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap" unique_id=135745512]
+[node name="TopRight" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+custom_minimum_size = Vector2(300, 120)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="TimerRing" parent="SafeMargin/MainVBox/TopHud/TopRight" instance=ExtResource("7_timer_ring")]
+custom_minimum_size = Vector2(168, 168)
+layout_mode = 1
+anchors_preset = 6
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -176.0
+offset_top = -84.0
+offset_right = -8.0
+offset_bottom = 84.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="CenterStage" type="Control" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 600)
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="CountdownBackdrop" type="Label" parent="SafeMargin/MainVBox/CenterStage"]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -930.0
+offset_top = -300.0
+offset_right = -590.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "3"
+label_settings = SubResource("LabelSettings_countdown")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="WordCardWrap" type="Control" parent="SafeMargin/MainVBox/CenterStage"]
+custom_minimum_size = Vector2(1280, 600)
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -300.0
+offset_right = 640.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="WordCard" type="PanelContainer" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 24.0
-offset_bottom = -24.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = ExtResource("8_word_card")
 
-[node name="WordLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard" unique_id=973081356]
+[node name="WordLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-text = "茶餐廳"
+mouse_filter = 2
+text = "準備開始"
 label_settings = ExtResource("9_label_word")
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
 max_lines_visible = 2
 
-[node name="MascotArea" type="Control" parent="SafeMargin/MainVBox/CenterStage" unique_id=581414795]
+[node name="MascotSprite" type="TextureRect" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap"]
+layout_mode = 0
+offset_left = -64.0
+offset_top = 364.0
+offset_right = 236.0
+offset_bottom = 664.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FoulStamp" type="Label" parent="SafeMargin/MainVBox/CenterStage"]
+visible = false
+z_index = 20
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -190.0
+offset_right = 260.0
+offset_bottom = 190.0
+grow_horizontal = 2
+grow_vertical = 2
+rotation = -0.14
+mouse_filter = 2
+text = "−1"
+label_settings = SubResource("LabelSettings_stamp")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BottomArea" type="Control" parent="SafeMargin/MainVBox"]
+custom_minimum_size = Vector2(0, 144)
+layout_mode = 2
+size_flags_vertical = 0
+
+[node name="BottomActionDock" type="HBoxContainer" parent="SafeMargin/MainVBox/BottomArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 56
+alignment = 1
+
+[node name="BtnFoul" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+
+[node name="IconFoul" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnFoul"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("27_btn_foul")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BtnCorrect" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+custom_minimum_size = Vector2(138, 138)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+
+[node name="IconCorrect" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnCorrect"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("28_btn_correct")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkipWrap" type="Control" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+custom_minimum_size = Vector2(108, 108)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="BtnSkip" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_focus")
+
+[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/BtnSkip"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("29_btn_skip")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SkipBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap"]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -46.0
+offset_top = -12.0
+offset_right = 24.0
+offset_bottom = 34.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = ExtResource("11_skip_badge")
+
+[node name="SkipBadgeLabel" type="Label" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/SkipBadge"]
+layout_mode = 2
+text = "×3"
+label_settings = ExtResource("12_label_hud_pill")
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HintBack" type="Label" parent="SafeMargin/MainVBox/BottomArea"]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -336.0
-offset_top = -356.0
-offset_bottom = -8.0
+offset_left = -220.0
+offset_top = -36.0
+offset_right = 0.0
+offset_bottom = 0.0
 grow_horizontal = 0
 grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.82, 0.88, 1, 0.72)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 22
+text = "Back 暫停"
+horizontal_alignment = 2
+vertical_alignment = 1
 
-[node name="MascotSprite" type="TextureRect" parent="SafeMargin/MainVBox/CenterStage/MascotArea" unique_id=1504009970]
+[node name="HintUndo" type="Label" parent="SafeMargin/MainVBox/BottomArea"]
+modulate = Color(1, 1, 1, 0)
 layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
+anchors_preset = 2
+anchor_top = 1.0
 anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="FloatingPenalty" type="Label" parent="SafeMargin/MainVBox/CenterStage/MascotArea" unique_id=5906859]
-visible = false
-layout_mode = 1
-anchors_preset = 5
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -60.0
+offset_left = 0.0
 offset_top = -36.0
-offset_right = 60.0
-offset_bottom = 50.0
-grow_horizontal = 2
-theme_override_colors/font_color = Color(1, 0.231373, 0.188235, 1)
-theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 64
-text = "-1"
-horizontal_alignment = 1
+offset_right = 220.0
+offset_bottom = 0.0
+grow_horizontal = 1
+grow_vertical = 0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.99, 0.87, 0.55, 0.95)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 24
+text = "↑ 撤回"
 vertical_alignment = 1
 
-[node name="BottomActionDock" type="HBoxContainer" parent="SafeMargin/MainVBox" unique_id=1886791163]
-custom_minimum_size = Vector2(0, 140)
-layout_mode = 2
-theme_override_constants/separation = 36
-alignment = 1
-
-[node name="BtnFoul" type="Button" parent="SafeMargin/MainVBox/BottomActionDock" unique_id=575012476]
-custom_minimum_size = Vector2(300, 104)
-layout_mode = 2
-size_flags_vertical = 4
-focus_mode = 0
-theme_override_styles/normal = ExtResource("10_btn_red")
-theme_override_styles/pressed = ExtResource("10_btn_red")
-theme_override_styles/hover = ExtResource("10_btn_red")
-
-[node name="IconCross" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/BtnFoul" unique_id=1925971499]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -28.0
-offset_top = -30.0
-offset_right = 28.0
-offset_bottom = 26.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("11_icon_cross")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BtnCorrect" type="Button" parent="SafeMargin/MainVBox/BottomActionDock" unique_id=1948528352]
-custom_minimum_size = Vector2(360, 120)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_styles/normal = ExtResource("12_btn_green")
-theme_override_styles/pressed = ExtResource("12_btn_green")
-theme_override_styles/hover = ExtResource("12_btn_green")
-
-[node name="IconCheck" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/BtnCorrect" unique_id=1244749793]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -36.0
-offset_top = -38.0
-offset_right = 36.0
-offset_bottom = 34.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("13_icon_check")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SkipWrap" type="Control" parent="SafeMargin/MainVBox/BottomActionDock" unique_id=945200302]
-custom_minimum_size = Vector2(300, 104)
-layout_mode = 2
-size_flags_vertical = 4
-
-[node name="BtnSkip" type="Button" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap" unique_id=1300638409]
-custom_minimum_size = Vector2(300, 104)
+[node name="FoulFlash" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-focus_mode = 0
-theme_override_styles/normal = ExtResource("14_btn_amber")
-theme_override_styles/pressed = ExtResource("14_btn_amber")
-theme_override_styles/hover = ExtResource("14_btn_amber")
-
-[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap/BtnSkip" unique_id=1278276442]
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -28.0
-offset_top = -30.0
-offset_right = 28.0
-offset_bottom = 26.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("15_icon_skip")
-expand_mode = 1
-stretch_mode = 5
+color = Color(1, 1, 1, 1)
+material = SubResource("ShaderMaterial_foul")
 
-[node name="SkipBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap" unique_id=595408436]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -100.0
-offset_top = -16.0
-offset_right = 12.0
-offset_bottom = 38.0
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_styles/panel = ExtResource("16_skip_badge")
+[node name="SparkBurst" type="CPUParticles2D" parent="."]
+z_index = 30
+position = Vector2(960, 140)
+emitting = false
+amount = 24
+lifetime = 0.7
+one_shot = true
+explosiveness = 1.0
+randomness = 0.35
+local_coords = false
+direction = Vector2(0, -1)
+spread = 180.0
+gravity = Vector2(0, 520)
+initial_velocity_min = 220.0
+initial_velocity_max = 480.0
+scale_amount_min = 0.35
+scale_amount_max = 0.85
+color = Color(1, 0.86, 0.38, 1)
 
-[node name="SkipBadgeLabel" type="Label" parent="SafeMargin/MainVBox/BottomActionDock/SkipWrap/SkipBadge" unique_id=1651750825]
-layout_mode = 2
-text = "×3"
-label_settings = ExtResource("21_label_hud_pill")
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ReadyOverlay" parent="." unique_id=2000393535 instance=ExtResource("24_ready_overlay")]
+[node name="ReadyOverlay" parent="." instance=ExtResource("24_ready_overlay")]
 visible = false
 layout_mode = 1
 
-[node name="CountdownOverlay" parent="." unique_id=343949224 instance=ExtResource("25_countdown_overlay")]
+[node name="CountdownOverlay" parent="." instance=ExtResource("25_countdown_overlay")]
 visible = false
 layout_mode = 1
 
-[node name="SettleOverlay" parent="." unique_id=45749300 instance=ExtResource("26_settle_overlay")]
+[node name="SettleOverlay" parent="." instance=ExtResource("26_settle_overlay")]
 visible = false
 layout_mode = 1

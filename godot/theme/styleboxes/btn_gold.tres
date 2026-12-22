@@ -1,24 +1,14 @@
-[gd_resource type="StyleBoxFlat" format=3]
+[gd_resource type="StyleBoxTexture" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-primary-gold.png" id="1_tex"]
 
 [resource]
-content_margin_left = 32.0
-content_margin_top = 16.0
-content_margin_right = 32.0
+content_margin_left = 36.0
+content_margin_top = 18.0
+content_margin_right = 36.0
 content_margin_bottom = 20.0
-bg_color = Color(0.964706, 0.713725, 0.176471, 1)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 11
-border_color = Color(0.619608, 0.301961, 0.023529, 1)
-border_blend = true
-corner_radius_top_left = 40
-corner_radius_top_right = 40
-corner_radius_bottom_right = 40
-corner_radius_bottom_left = 40
-corner_detail = 20
-shadow_color = Color(0.019608, 0.039216, 0.109804, 0.55)
-shadow_size = 5
-shadow_offset = Vector2(0, 5)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+texture = ExtResource("1_tex")
+texture_margin_left = 110.0
+texture_margin_top = 72.0
+texture_margin_right = 110.0
+texture_margin_bottom = 72.0

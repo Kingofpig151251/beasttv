@@ -306,21 +306,29 @@ func _add_web_back_button() -> void:
 	var back_btn := Button.new()
 	back_btn.name = "BtnWebBack"
 	back_btn.focus_mode = Control.FOCUS_NONE
-	back_btn.custom_minimum_size = Vector2(76, 76)
+	back_btn.custom_minimum_size = Vector2(84, 84)
 	back_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	back_btn.offset_left = 0.0
-	back_btn.offset_right = 76.0
-	back_btn.offset_top = -38.0
-	back_btn.offset_bottom = 38.0
+	back_btn.offset_right = 84.0
+	back_btn.offset_top = -42.0
+	back_btn.offset_bottom = 42.0
 	back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	back_btn.text = "←"
-	back_btn.add_theme_font_size_override("font_size", 34)
-	back_btn.add_theme_color_override("font_color", Color.WHITE)
-	if ResourceLoader.exists("res://theme/styleboxes/btn_orb_glass.tres"):
-		var orb_sb := load("res://theme/styleboxes/btn_orb_glass.tres") as StyleBox
-		back_btn.add_theme_stylebox_override("normal", orb_sb)
-		back_btn.add_theme_stylebox_override("hover", orb_sb)
-		back_btn.add_theme_stylebox_override("pressed", orb_sb)
+	var empty_sb := StyleBoxEmpty.new()
+	back_btn.add_theme_stylebox_override("normal", empty_sb)
+	back_btn.add_theme_stylebox_override("hover", empty_sb)
+	back_btn.add_theme_stylebox_override("pressed", empty_sb)
+	if ResourceLoader.exists("res://assets/art/ui/btn-back-royal.png"):
+		var icon := TextureRect.new()
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.texture = load("res://assets/art/ui/btn-back-royal.png")
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		back_btn.add_child(icon)
+	else:
+		back_btn.text = "←"
+		back_btn.add_theme_font_size_override("font_size", 34)
+		back_btn.add_theme_color_override("font_color", Color.WHITE)
 	back_btn.pressed.connect(func() -> void:
 		var am := _am()
 		if am != null and am.has_method("play_sfx"):
