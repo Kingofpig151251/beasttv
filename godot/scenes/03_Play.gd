@@ -13,9 +13,7 @@ const WATERMARK_ALPHA := 0.12
 const URGENT_EXTRA_BORDER_MIN := 5
 const URGENT_EXTRA_BORDER_MAX := 6
 
-@onready var team_badge: PanelContainer = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/TeamBadge
-@onready var team_avatar: TextureRect = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/TeamBadge/TeamAvatar
-@onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/RoundDots
+@onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopLeft/RoundPlaque/RoundDots
 @onready var score_pill: PanelContainer = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill
 @onready var score_value: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow/ScoreValue
 @onready var score_delta: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScoreDelta
@@ -62,7 +60,6 @@ var _word_style_gold_color: Color = Color(0.871, 0.671, 0.267, 1)
 var _word_style_gold_shadow: Color = Color(0.02, 0.04, 0.1, 0.36)
 var _word_style_gold_widths: Array[int] = [5, 5, 5, 7]
 var _word_label_settings: LabelSettings = null
-var _team_badge_style: StyleBoxFlat = null
 var _score_pill_style: StyleBoxFlat = null
 var _focused_action: Control = null
 var _focus_ring_tween: Tween = null
@@ -152,11 +149,6 @@ func _setup_word_label_settings() -> void:
 
 ## 隊伍頭像徽章與計分膠囊的樣式需逐場依隊伍色改寫，先複製一份獨立 StyleBoxFlat。
 func _setup_team_styles() -> void:
-	if team_badge != null:
-		var badge_base := team_badge.get_theme_stylebox("panel")
-		if badge_base is StyleBoxFlat:
-			_team_badge_style = (badge_base as StyleBoxFlat).duplicate() as StyleBoxFlat
-			team_badge.add_theme_stylebox_override("panel", _team_badge_style)
 	if score_pill != null:
 		var pill_base := score_pill.get_theme_stylebox("panel")
 		if pill_base is StyleBoxFlat:
@@ -341,28 +333,22 @@ func _refresh_ui() -> void:
 	_refresh_mascot_idle()
 
 
-## 左上以「隊伍頭像徽章 + 回合圓點」取代文字；同時把當前隊伍色套進計分膠囊。
+## 左上以皇家金點（1–3 粒）顯示回合進度，不再重複放隊伍頭像；同時把當前隊伍色套進計分膠囊。
 func _refresh_team_hud() -> void:
 	var gs := _gs()
 	if gs == null:
 		return
 	var team: Dictionary = gs.call("get_current_team")
-	var tid := str(team.get("id", "frog"))
 	var team_color := _team_color(team)
 	var rules: Dictionary = gs.get("rules")
 	var cur_round := maxi(1, int(gs.get("current_round")))
-	var total_rounds := clampi(int(rules.get("rounds_per_team", 2)), 1, 10)
+	var total_rounds := clampi(int(rules.get("rounds_per_team", 2)), 1, 3)
 
-	if team_avatar != null:
-		team_avatar.texture = _load_team_tex(tid, "portrait")
-	if _team_badge_style != null:
-		_team_badge_style.bg_color = team_color
-		_team_badge_style.shadow_color = Color(team_color.r, team_color.g, team_color.b, 0.55)
 	if _score_pill_style != null:
-		_score_pill_style.bg_color = SCORE_GOLD_BG.lerp(team_color, 0.32)
+		_score_pill_style.bg_color = SCORE_GOLD_BG.lerp(team_color, 0.22)
 		_score_pill_style.border_color = team_color.darkened(0.18)
-		_score_pill_style.shadow_color = Color(team_color.r, team_color.g, team_color.b, 0.55)
-		_score_pill_style.shadow_size = 18
+		_score_pill_style.shadow_color = Color(team_color.r, team_color.g, team_color.b, 0.50)
+		_score_pill_style.shadow_size = 14
 	_refresh_round_dots(cur_round, total_rounds)
 
 
@@ -394,7 +380,7 @@ func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
 			continue
 		var is_current := (i + 1) == cur_round
 		var is_done := (i + 1) < cur_round
-		var dot_size := 30.0 if is_current else 20.0
+		var dot_size := 28.0 if is_current else 18.0
 		dot.custom_minimum_size = Vector2(dot_size, dot_size)
 		var sb := StyleBoxFlat.new()
 		sb.corner_radius_top_left = int(dot_size * 0.5)
@@ -405,28 +391,28 @@ func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
 		sb.anti_aliasing = true
 		sb.anti_aliasing_size = 1.2
 		if is_current:
-			# 當前回合：大金點 + 白邊 + 金光暈
-			sb.bg_color = Color(1.0, 0.83, 0.29, 1.0)
-			sb.border_color = Color(1, 1, 1, 0.95)
+			# 當前回合：皇家亮金寶石點 + 象牙金邊 + 柔光暈
+			sb.bg_color = Color(1.0, 0.84, 0.30, 1.0)
+			sb.border_color = Color(1.0, 0.96, 0.82, 0.96)
 			sb.set_border_width_all(3)
-			sb.shadow_color = Color(1.0, 0.72, 0.2, 0.75)
-			sb.shadow_size = 10
+			sb.shadow_color = Color(1.0, 0.74, 0.20, 0.72)
+			sb.shadow_size = 9
 			sb.shadow_offset = Vector2.ZERO
 		elif is_done:
-			# 已完成的回合：實心金點
-			sb.bg_color = Color(0.96, 0.77, 0.26, 0.95)
-			sb.border_color = Color(0.45, 0.3, 0.05, 0.75)
+			# 已完成的回合：古金實心點
+			sb.bg_color = Color(0.88, 0.68, 0.22, 0.92)
+			sb.border_color = Color(0.45, 0.30, 0.06, 0.75)
 			sb.set_border_width_all(2)
-			sb.shadow_color = Color(0, 0, 0, 0.35)
-			sb.shadow_size = 4
+			sb.shadow_color = Color(0, 0, 0, 0.30)
+			sb.shadow_size = 3
 			sb.shadow_offset = Vector2(0, 2)
 		else:
-			# 未到的回合：深藍空心圓
-			sb.bg_color = Color(0.05, 0.1, 0.24, 0.5)
-			sb.border_color = Color(0.92, 0.95, 1.0, 0.92)
-			sb.set_border_width_all(3)
-			sb.shadow_color = Color(0, 0, 0, 0.4)
-			sb.shadow_size = 4
+			# 未到的回合：深皇室藍凹點 + 香檳金細框
+			sb.bg_color = Color(0.05, 0.11, 0.26, 0.72)
+			sb.border_color = Color(0.92, 0.82, 0.56, 0.78)
+			sb.set_border_width_all(2)
+			sb.shadow_color = Color(0, 0, 0, 0.30)
+			sb.shadow_size = 3
 			sb.shadow_offset = Vector2(0, 2)
 		dot.add_theme_stylebox_override("panel", sb)
 
@@ -467,7 +453,7 @@ func _update_word_label(word: String) -> void:
 func _current_team_id() -> String:
 	var gs := _gs()
 	var team: Dictionary = gs.call("get_current_team") if gs != null else {}
-	return str(team.get("id", "frog"))
+	return str(team.get("id", "lion"))
 
 
 func _refresh_mascot_idle() -> void:
@@ -1083,7 +1069,7 @@ func _show_settle_overlay() -> void:
 	var gs := _gs()
 	var team: Dictionary = gs.call("get_current_team") if gs != null else {}
 	var rules: Dictionary = gs.get("rules") if gs != null else {}
-	var tid := str(team.get("id", "frog"))
+	var tid := str(team.get("id", "lion"))
 	var delta_score := int(gs.get("round_score_delta")) if gs != null else 0
 	var r_ok := int(gs.get("round_ok")) if gs != null else 0
 	var r_skip := int(gs.get("round_skip")) if gs != null else 0

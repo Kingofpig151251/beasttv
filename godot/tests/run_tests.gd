@@ -821,21 +821,21 @@ func _verify_play_stage(play_root: Node) -> void:
 			]
 		)
 
-	# Visual QA #6: SkipBadge handles max_skips = 10 ("×10") and -1 ("∞")
+	# Visual QA #6: SkipBadge handles max_skips = 5 ("×5") and -1 ("∞")
 	var gs: Node = root.get_node_or_null("GameState")
 	if gs != null and skip_badge != null:
-		gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 10, "foul_penalty": -1}})
+		gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 5, "foul_penalty": -1}})
 		gs.call("start_new_game")
 		gs.call("start_round")
 		if play_root.has_method("_refresh_ui"):
 			play_root.call("_refresh_ui")
 		elif play_root.has_method("refresh_ui"):
 			play_root.call("refresh_ui")
-		var badge_text_10 := _extract_text(skip_badge)
+		var badge_text_5 := _extract_text(skip_badge)
 		_assert_true(
-			badge_text_10.contains("10"),
-			"Visual QA #6: SkipBadge displays ×10 when max_skips=10",
-			"got '%s'" % badge_text_10
+			badge_text_5.contains("5"),
+			"Visual QA #6: SkipBadge displays ×5 when max_skips=5",
+			"got '%s'" % badge_text_5
 		)
 
 		gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": -1, "foul_penalty": -1}})
@@ -966,10 +966,10 @@ func _test_local_persistence_and_web_overlay() -> void:
 	var orig_name_0: String = str((gs.get("teams") as Array)[0]["name"])
 
 	# Test set_rule + clamping
-	gs.call("set_rule", "round_seconds", 120)
-	_assert_eq(int(gs.get("rules")["round_seconds"]), 120, "set_rule updates round_seconds")
+	gs.call("set_rule", "round_seconds", 60)
+	_assert_eq(int(gs.get("rules")["round_seconds"]), 60, "set_rule updates round_seconds")
 	gs.call("set_rule", "rounds_per_team", 99)
-	_assert_eq(int(gs.get("rules")["rounds_per_team"]), 10, "set_rule clamps rounds_per_team to 10")
+	_assert_eq(int(gs.get("rules")["rounds_per_team"]), 3, "set_rule clamps rounds_per_team to 3")
 	gs.call("set_rule", "max_skips", -5)
 	_assert_eq(int(gs.get("rules")["max_skips"]), -1, "set_rule normalizes negative max_skips to -1")
 	gs.call("set_rule", "foul_penalty", 0)
@@ -987,7 +987,7 @@ func _test_local_persistence_and_web_overlay() -> void:
 
 	# Verify persistence file reload
 	gs.call("load_local_state")
-	_assert_eq(int(gs.get("rules")["round_seconds"]), 120, "load_local_state restores round_seconds")
+	_assert_eq(int(gs.get("rules")["round_seconds"]), 60, "load_local_state restores round_seconds")
 	_assert_eq((gs.get("words") as PackedStringArray).size(), 2, "load_local_state restores words")
 	_assert_eq(str((gs.get("teams") as Array)[0]["name"]), "超級青蛙", "load_local_state restores team name")
 
@@ -1147,18 +1147,18 @@ func _test_w204_config_single_source() -> void:
 
 	# 1) ConfigStore -> GameState
 	cfg.call("apply", {
-		"turn_seconds": 120,
+		"turn_seconds": 90,
 		"rounds": 3,
 		"skip_limit": 5,
-		"foul_penalty": 2,
+		"foul_penalty": 1,
 		"team_count": 3,
 		"team_names": ["甲隊", "乙隊", "丙隊", "丁隊"],
 	})
 	var r: Dictionary = gs.get("rules")
-	_assert_eq(int(r.get("round_seconds", -1)), 120, "W204: ConfigStore turn_seconds syncs to rules.round_seconds")
+	_assert_eq(int(r.get("round_seconds", -1)), 90, "W204: ConfigStore turn_seconds syncs to rules.round_seconds")
 	_assert_eq(int(r.get("rounds_per_team", -1)), 3, "W204: ConfigStore rounds syncs to rules.rounds_per_team")
 	_assert_eq(int(r.get("max_skips", -1)), 5, "W204: ConfigStore skip_limit syncs to rules.max_skips")
-	_assert_eq(int(r.get("foul_penalty", 0)), -2, "W204: ConfigStore foul_penalty 2 syncs to rules.foul_penalty -2")
+	_assert_eq(int(r.get("foul_penalty", 0)), -1, "W204: ConfigStore foul_penalty 1 syncs to rules.foul_penalty -1")
 	_assert_eq(int(gs.get("active_team_count")), 3, "W204: ConfigStore team_count syncs to active_team_count")
 	var t0: Array = gs.get("teams")
 	_assert_eq(str(t0[0].get("name", "")), "甲隊", "W204: ConfigStore team_names[0] syncs to teams[0]")
@@ -1166,13 +1166,13 @@ func _test_w204_config_single_source() -> void:
 
 	# 2) GameState setters -> ConfigStore (single persistence)
 	gs.call("set_rule", "round_seconds", 60)
-	gs.call("set_rule", "rounds_per_team", 4)
-	gs.call("set_rule", "max_skips", 6)
-	gs.call("set_rule", "foul_penalty", -1)
+	gs.call("set_rule", "rounds_per_team", 2)
+	gs.call("set_rule", "max_skips", 4)
+	gs.call("set_rule", "foul_penalty", 0)
 	_assert_eq(int(cfg.call("get_value", "turn_seconds", -1)), 60, "W204: set_rule round_seconds persists ConfigStore.turn_seconds")
-	_assert_eq(int(cfg.call("get_value", "rounds", -1)), 4, "W204: set_rule rounds_per_team persists ConfigStore.rounds")
-	_assert_eq(int(cfg.call("get_value", "skip_limit", -1)), 6, "W204: set_rule max_skips persists ConfigStore.skip_limit")
-	_assert_eq(int(cfg.call("get_value", "foul_penalty", -1)), 1, "W204: set_rule foul_penalty -1 persists ConfigStore.foul_penalty 1")
+	_assert_eq(int(cfg.call("get_value", "rounds", -1)), 2, "W204: set_rule rounds_per_team persists ConfigStore.rounds")
+	_assert_eq(int(cfg.call("get_value", "skip_limit", -1)), 4, "W204: set_rule max_skips persists ConfigStore.skip_limit")
+	_assert_eq(int(cfg.call("get_value", "foul_penalty", -1)), 0, "W204: set_rule foul_penalty 0 persists ConfigStore.foul_penalty 0")
 	_assert_true(not FileAccess.file_exists("user://local_state.cfg"), "W204: set_rule no longer writes legacy local_state.cfg")
 	gs.call("set_team_name", 0, "  新甲隊  ")
 	_assert_eq(str((cfg.call("get_value", "team_names", []) as Array)[0]), "新甲隊", "W204: set_team_name persists ConfigStore.team_names")
@@ -1190,12 +1190,12 @@ func _test_w204_config_single_source() -> void:
 	var before_team_index := int(gs.get("current_team_index"))
 	var before_score := int((gs.get("teams") as Array)[before_team_index]["score"])
 	var before_round_ok := int(gs.get("round_ok"))
-	cfg.call("apply", {"turn_seconds": 30, "rounds": 5, "skip_limit": 9, "foul_penalty": 4})
+	cfg.call("apply", {"turn_seconds": 90, "rounds": 1, "skip_limit": 2, "foul_penalty": 1})
 	var r2: Dictionary = gs.get("rules")
-	_assert_eq(int(r2.get("round_seconds", -1)), 30, "W204: mid-round ConfigStore change updates round_seconds")
-	_assert_eq(int(r2.get("rounds_per_team", -1)), 5, "W204: mid-round ConfigStore change updates rounds_per_team")
-	_assert_eq(int(r2.get("max_skips", -1)), 9, "W204: mid-round ConfigStore change updates max_skips")
-	_assert_eq(int(r2.get("foul_penalty", 0)), -4, "W204: mid-round ConfigStore change updates foul_penalty")
+	_assert_eq(int(r2.get("round_seconds", -1)), 90, "W204: mid-round ConfigStore change updates round_seconds")
+	_assert_eq(int(r2.get("rounds_per_team", -1)), 1, "W204: mid-round ConfigStore change updates rounds_per_team")
+	_assert_eq(int(r2.get("max_skips", -1)), 2, "W204: mid-round ConfigStore change updates max_skips")
+	_assert_eq(int(r2.get("foul_penalty", 0)), -1, "W204: mid-round ConfigStore change updates foul_penalty")
 	_assert_eq(str(gs.get("current_word")), before_word, "W204: mid-round sync keeps current_word")
 	_assert_eq(int(gs.get("turn_index")), before_turn, "W204: mid-round sync keeps turn_index")
 	_assert_eq(int(gs.get("current_round")), before_round, "W204: mid-round sync keeps current_round")
@@ -1258,35 +1258,19 @@ func _test_w206_icon_first_play() -> void:
 	await process_frame
 	await process_frame
 
-	# 1) 舊文字回合標籤已移除；左上只有隊伍頭像徽章 + 回合圓點。
+	# 1) 舊文字回合標籤與冗餘頂部頭像已移除；左上只留皇家回合進度圓點（1–3 粒）。
 	var top_left: Node = _find_node_by_name(play, "TopLeft")
 	_assert_true(_find_node_by_name(play, "RoundLabel") == null, "W206: old text RoundLabel is removed")
+	_assert_true(_find_node_by_name(play, "TeamBadge") == null, "W206: redundant TopLeft TeamBadge avatar is removed")
 	_assert_true(
 		top_left != null and _collect_labels(top_left).is_empty(),
-		"W206: TopLeft has no text label (avatar badge + round dots only)"
+		"W206: TopLeft has no text label (royal round dots plaque only)"
 	)
-	var badge := _find_node_by_name(play, "TeamBadge") as PanelContainer
-	var avatar := _find_node_by_name(play, "TeamAvatar") as TextureRect
 	var dots := _find_node_by_name(play, "RoundDots") as HBoxContainer
-	_assert_true(
-		badge != null and avatar != null and avatar.texture != null,
-		"W206: current team avatar badge is present with a headshot texture"
-	)
-	_assert_true(
-		avatar != null and avatar.texture != null and avatar.texture.resource_path.ends_with("/lion.webp"),
-		"W206: team avatar reuses existing team sprite asset",
-		avatar.texture.resource_path if avatar != null and avatar.texture != null else "null"
-	)
-	_assert_true(dots != null and dots.get_child_count() == 2, "W206: RoundDots renders total_rounds (2) icon dots")
+	_assert_true(dots != null and dots.get_child_count() == 2, "W206: RoundDots renders total_rounds (2) royal dots")
 
-	# 隊伍色：徽章外圈與 ScorePill 邊框／底色／光暈（獅子紅）。
+	# 隊伍色：ScorePill 邊框／底色／光暈反映當前隊伍色（獅子紅）。
 	var lion_color := Color("#DC2626")
-	if badge != null:
-		var badge_sb := badge.get_theme_stylebox("panel")
-		_assert_true(
-			badge_sb is StyleBoxFlat and _color_matches((badge_sb as StyleBoxFlat).bg_color, lion_color, 0.03),
-			"W206: TeamBadge ring uses current team colour (lion crimson)"
-		)
 	var pill := _find_node_by_name(play, "ScorePill") as PanelContainer
 	var pill_sb = pill.get_theme_stylebox("panel") if pill != null else null
 	if pill_sb is StyleBoxFlat:
@@ -1321,19 +1305,16 @@ func _test_w206_icon_first_play() -> void:
 		gs.set("current_round", 1)
 		play.call("_refresh_ui")
 
-	# 換隊時徽章外圈與頭像跟著換（熊貓翡翠綠）。
+	# 換隊時 ScorePill 光暈與大吉祥物跟著換（熊貓翡翠綠）。
 	gs.set("current_team_index", 1)
 	play.call("_refresh_ui")
-	if badge != null:
-		var badge_sb2 := badge.get_theme_stylebox("panel")
+	var pill_sb2 = pill.get_theme_stylebox("panel") if pill != null else null
+	if pill_sb2 is StyleBoxFlat:
+		var psb2 := pill_sb2 as StyleBoxFlat
 		_assert_true(
-			badge_sb2 is StyleBoxFlat and _color_matches((badge_sb2 as StyleBoxFlat).bg_color, Color("#10B981"), 0.03),
-			"W206: TeamBadge ring follows the current team when the turn changes (panda jade)"
+			absf(psb2.shadow_color.g - Color("#10B981").g) < 0.05,
+			"W206: ScorePill glow follows the current team when the turn changes (panda jade)"
 		)
-	_assert_true(
-		avatar != null and avatar.texture != null and avatar.texture.resource_path.ends_with("/panda.webp"),
-		"W206: team avatar switches with the current team"
-	)
 	gs.set("current_team_index", 0)
 	play.call("_refresh_ui")
 

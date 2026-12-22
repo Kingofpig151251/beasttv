@@ -3,13 +3,13 @@ extends Control
 signal closed
 
 # 與 ConfigStore 合法範圍對齊（手機控制頁與電視設定共用同一組值）。
-const TURN_SECONDS_OPTIONS: Array[int] = [30, 60, 90, 120]
+const TURN_SECONDS_OPTIONS: Array[int] = [60, 90]
 const ROUNDS_MIN := 1
-const ROUNDS_MAX := 5
+const ROUNDS_MAX := 3
 const SKIPS_MIN := 0
-const SKIPS_MAX := 20
+const SKIPS_MAX := 5
 const FOUL_MIN := 0
-const FOUL_MAX := 5
+const FOUL_MAX := 1
 
 @onready var qr_texture: TextureRect = %QrTexture
 @onready var url_label: Label = %UrlLabel

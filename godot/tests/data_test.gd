@@ -114,11 +114,11 @@ func _test_config() -> void:
 		"unknown_key": 1,
 		"team_names": "not-an-array",
 	})
-	check(store.get_value("rounds", 0) == 5, "apply rounds 99 → clamp 5")
-	check(store.get_value("turn_seconds", 0) == 30, "apply turn_seconds 1 → clamp 30")
+	check(store.get_value("rounds", 0) == 3, "apply rounds 99 → clamp 3")
+	check(store.get_value("turn_seconds", 0) == 60, "apply turn_seconds 1 → clamp 60")
 	check(store.get_value("team_count", 0) == 4, "apply team_count 8 → clamp 4")
 	check(store.get_value("skip_limit", -1) == 0, "apply skip_limit -3 → clamp 0")
-	check(store.get_value("foul_penalty", -1) == 5, "apply foul_penalty 10 → clamp 5")
+	check(store.get_value("foul_penalty", -1) == 1, "apply foul_penalty 10 → clamp 1")
 	check(store.get_value("difficulty", "") == "all", "無效 difficulty 被忽略並保留原值")
 	check(not store.to_dict().has("unknown_key"), "未知鍵被忽略且不寫入")
 	check(errs.size() >= 3, "apply 回傳錯誤／忽略清單")
@@ -133,9 +133,9 @@ func _test_config() -> void:
 	# 另一端 clamp
 	store.apply({"rounds": -9, "turn_seconds": 999, "team_count": 0, "skip_limit": 30, "foul_penalty": -2})
 	check(store.get_value("rounds", 0) == 1, "apply rounds -9 → clamp 1")
-	check(store.get_value("turn_seconds", 0) == 120, "apply turn_seconds 999 → clamp 120")
+	check(store.get_value("turn_seconds", 0) == 90, "apply turn_seconds 999 → clamp 90")
 	check(store.get_value("team_count", 0) == 2, "apply team_count 0 → clamp 2")
-	check(store.get_value("skip_limit", -1) == 20, "apply skip_limit 30 → clamp 20")
+	check(store.get_value("skip_limit", -1) == 5, "apply skip_limit 30 → clamp 5")
 	check(store.get_value("foul_penalty", -1) == 0, "apply foul_penalty -2 → clamp 0")
 	check(changed_events.size() == 2, "第二次 apply 再次觸發 changed")
 
@@ -155,8 +155,8 @@ func _test_config() -> void:
 	check(changed_events.size() == marker + 1, "合法 apply 觸發 changed")
 
 	# set_value
-	check(store.set_value("rounds", 4) == true, "set_value 合法值回傳 true")
-	check(store.get_value("rounds", 0) == 4, "set_value 更新值")
+	check(store.set_value("rounds", 3) == true, "set_value 合法值回傳 true")
+	check(store.get_value("rounds", 0) == 3, "set_value 更新值")
 	check(store.set_value("difficulty", "easy") == true, "set_value difficulty easy")
 	check(store.get_value("difficulty", "") == "easy", "set_value 更新 difficulty")
 	check(store.set_value("difficulty", "bad") == false, "set_value 非法值回傳 false")
@@ -174,7 +174,7 @@ func _test_config() -> void:
 	var store2: Variant = ConfigStoreScript.new()
 	store2.load_config()
 	check(store2.get_value("difficulty", "") == "easy", "重新載入保留 difficulty")
-	check(store2.get_value("rounds", 0) == 4, "重新載入保留 rounds")
+	check(store2.get_value("rounds", 0) == 3, "重新載入保留 rounds")
 	check(store2.get_value("team_names", []) == ["甲隊", "乙隊", "丙隊"], "重新載入保留 team_names")
 
 	# 壞 JSON／缺檔安全降級

@@ -395,10 +395,8 @@
       <div class="field">
         <span class="label" id="turnLabel">每回合時間</span>
         <div class="chips" role="radiogroup" aria-labelledby="turnLabel">
-          <label class="chip"><input type="radio" name="turnSeconds" value="30"><span>30 秒</span></label>
           <label class="chip"><input type="radio" name="turnSeconds" value="60"><span>60 秒</span></label>
           <label class="chip"><input type="radio" name="turnSeconds" value="90"><span>90 秒</span></label>
-          <label class="chip"><input type="radio" name="turnSeconds" value="120"><span>120 秒</span></label>
         </div>
       </div>
 
@@ -410,8 +408,6 @@
               <option value="1">1 回合</option>
               <option value="2">2 回合</option>
               <option value="3">3 回合</option>
-              <option value="4">4 回合</option>
-              <option value="5">5 回合</option>
             </select>
           </div>
         </div>
@@ -429,13 +425,9 @@
           <select id="foulPenalty" name="foulPenalty">
             <option value="0">不扣分</option>
             <option value="1">扣 1 分</option>
-            <option value="2">扣 2 分</option>
-            <option value="3">扣 3 分</option>
-            <option value="4">扣 4 分</option>
-            <option value="5">扣 5 分</option>
           </select>
         </div>
-        <p class="hint">犯規時每題扣除的分數（0–5 分）。</p>
+        <p class="hint">犯規時是否扣除 1 分（0 或 −1 分）。</p>
       </div>
     </section>
 
@@ -518,10 +510,10 @@
   var statusEl = document.getElementById("status");
   var saveBtn = document.getElementById("saveBtn");
 
-  for (var skip = 0; skip <= 20; skip++) {
+  for (var skip = 0; skip <= 5; skip++) {
     var opt = document.createElement("option");
     opt.value = String(skip);
-    opt.textContent = skip === 0 ? "無限制" : skip + " 次";
+    opt.textContent = skip === 0 ? "停用（0 次）" : skip + " 次";
     skipLimit.appendChild(opt);
   }
 
@@ -597,10 +589,10 @@
     soundOn.checked = cfg.sound_on !== false;
     setSelect(bankId, typeof cfg.bank_id === "string" && cfg.bank_id.trim() ? cfg.bank_id.trim() : DEFAULTS.bank_id);
     setRadio("difficulty", ["all", "easy", "medium", "hard"].indexOf(cfg.difficulty) >= 0 ? cfg.difficulty : DEFAULTS.difficulty);
-    setRadio("turnSeconds", [30, 60, 90, 120].indexOf(Number(cfg.turn_seconds)) >= 0 ? cfg.turn_seconds : DEFAULTS.turn_seconds);
-    setSelect(rounds, clampInt(cfg.rounds, DEFAULTS.rounds, 1, 5));
-    setSelect(skipLimit, clampInt(cfg.skip_limit, DEFAULTS.skip_limit, 0, 20));
-    setSelect(foulPenalty, clampInt(cfg.foul_penalty, DEFAULTS.foul_penalty, 0, 5));
+    setRadio("turnSeconds", [60, 90].indexOf(Number(cfg.turn_seconds)) >= 0 ? cfg.turn_seconds : DEFAULTS.turn_seconds);
+    setSelect(rounds, clampInt(cfg.rounds, DEFAULTS.rounds, 1, 3));
+    setSelect(skipLimit, clampInt(cfg.skip_limit, DEFAULTS.skip_limit, 0, 5));
+    setSelect(foulPenalty, clampInt(cfg.foul_penalty, DEFAULTS.foul_penalty, 0, 1));
     setRadio("teamCount", clampInt(cfg.team_count, DEFAULTS.team_count, 2, 4));
 
     var storedNames = Array.isArray(cfg.team_names) ? cfg.team_names : [];
@@ -642,10 +634,10 @@
       sound_on: soundOn.checked,
       bank_id: bank,
       difficulty: getRadio("difficulty") || DEFAULTS.difficulty,
-      turn_seconds: clampInt(getRadio("turnSeconds"), DEFAULTS.turn_seconds, 30, 120),
-      rounds: clampInt(rounds.value, DEFAULTS.rounds, 1, 5),
-      skip_limit: clampInt(skipLimit.value, DEFAULTS.skip_limit, 0, 20),
-      foul_penalty: clampInt(foulPenalty.value, DEFAULTS.foul_penalty, 0, 5),
+      turn_seconds: clampInt(getRadio("turnSeconds"), DEFAULTS.turn_seconds, 60, 90),
+      rounds: clampInt(rounds.value, DEFAULTS.rounds, 1, 3),
+      skip_limit: clampInt(skipLimit.value, DEFAULTS.skip_limit, 0, 5),
+      foul_penalty: clampInt(foulPenalty.value, DEFAULTS.foul_penalty, 0, 1),
       team_count: teamCount,
       team_names: names
     };

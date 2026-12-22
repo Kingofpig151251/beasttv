@@ -8,6 +8,8 @@ signal second_ticked(whole_seconds: int)
 var _max_seconds: float = 90.0
 var _last_whole_sec: int = 90
 var _pulse_tween: Tween
+var _urgent: bool = false
+var _current_font_size: int = 44
 
 
 func _ready() -> void:
@@ -59,6 +61,23 @@ func set_time(time_left: float) -> void:
 		second_ticked.emit(whole)
 
 
+func is_urgent() -> bool:
+	return _urgent
+
+
+func get_digit_font_size() -> int:
+	return _current_font_size
+
+
+func clear_urgent() -> void:
+	_urgent = false
+	stop_pulse()
+	_current_font_size = 44
+	if timer_label != null and timer_label.label_settings != null:
+		timer_label.label_settings.font_size = _current_font_size
+		timer_label.label_settings.font_color = Color.WHITE
+
+
 func stop_pulse() -> void:
 	if _pulse_tween != null and _pulse_tween.is_valid():
 		_pulse_tween.kill()
@@ -72,13 +91,19 @@ func _update_visuals(whole: int, time_left: float, pop_digit: bool) -> void:
 	var ring_col := Color("#38DA72")
 	var text_col := Color.WHITE
 	if whole <= 10:
+		_urgent = true
 		ring_col = Color("#F24A4A")
-		text_col = Color("#FFE4E4")
-	elif ratio <= 0.28:
-		ring_col = Color("#F5C542")
+		text_col = Color("#FF4D4D")
+		_current_font_size = 76
+	else:
+		_urgent = false
+		stop_pulse()
+		_current_font_size = 44
+		if ratio <= 0.28:
+			ring_col = Color("#F5C542")
 	timer_progress.tint_progress = ring_col
 	if timer_label.label_settings != null:
-		timer_label.label_settings.font_size = 34 if whole >= 100 else 42
+		timer_label.label_settings.font_size = _current_font_size
 		timer_label.label_settings.font_color = text_col
 	if pop_digit and whole <= 10 and whole > 0:
 		timer_label.pivot_offset = timer_label.size * 0.5

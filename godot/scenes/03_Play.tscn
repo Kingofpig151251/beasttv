@@ -25,28 +25,92 @@ shader = SubResource("Shader_foul_vignette")
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_score_pill"]
-content_margin_left = 30.0
+content_margin_left = 24.0
 content_margin_top = 4.0
-content_margin_right = 30.0
-content_margin_bottom = 8.0
+content_margin_right = 24.0
+content_margin_bottom = 6.0
 bg_color = Color(0.972, 0.776, 0.286, 1)
 draw_center = true
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 7
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 5
 border_color = Color(0.725, 0.478, 0.102, 1)
 border_blend = true
-corner_radius_top_left = 48
-corner_radius_top_right = 48
-corner_radius_bottom_right = 48
-corner_radius_bottom_left = 48
+corner_radius_top_left = 42
+corner_radius_top_right = 42
+corner_radius_bottom_right = 42
+corner_radius_bottom_left = 42
 corner_detail = 16
-shadow_color = Color(0.02, 0.03, 0.08, 0.45)
+shadow_color = Color(0.02, 0.03, 0.08, 0.42)
 shadow_size = 10
+shadow_offset = Vector2(0, 4)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_round_plaque"]
+content_margin_left = 22.0
+content_margin_top = 10.0
+content_margin_right = 22.0
+content_margin_bottom = 10.0
+bg_color = Color(0.04, 0.09, 0.22, 0.72)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.87, 0.68, 0.28, 0.85)
+border_blend = true
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+corner_detail = 14
+shadow_color = Color(0.01, 0.02, 0.06, 0.38)
+shadow_size = 8
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_plate"]
+bg_color = Color(0.04, 0.08, 0.2, 0.52)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.87, 0.68, 0.28, 0.45)
+border_blend = true
+corner_radius_top_left = 40
+corner_radius_top_right = 40
+corner_radius_bottom_right = 40
+corner_radius_bottom_left = 40
+corner_detail = 16
+shadow_color = Color(0.01, 0.02, 0.06, 0.42)
+shadow_size = 12
 shadow_offset = Vector2(0, 5)
 anti_aliasing = true
 anti_aliasing_size = 1.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus_ring"]
+bg_color = Color(1, 0.84, 0.3, 0.08)
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.84, 0.3, 0.96)
+border_blend = true
+corner_radius_top_left = 96
+corner_radius_top_right = 96
+corner_radius_bottom_right = 96
+corner_radius_bottom_left = 96
+corner_detail = 20
+shadow_color = Color(1, 0.78, 0.22, 0.6)
+shadow_size = 12
+shadow_offset = Vector2(0, 0)
+anti_aliasing = true
+anti_aliasing_size = 1.2
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_foul"]
 content_margin_left = 24.0
@@ -122,7 +186,7 @@ anti_aliasing_size = 1.0
 
 [sub_resource type="LabelSettings" id="LabelSettings_score"]
 font = ExtResource("13_font_numeric")
-font_size = 64
+font_size = 58
 font_color = Color(0.078, 0.137, 0.267, 1)
 
 [sub_resource type="LabelSettings" id="LabelSettings_delta"]
@@ -137,13 +201,10 @@ shadow_offset = Vector2(0, 2)
 
 [sub_resource type="LabelSettings" id="LabelSettings_countdown"]
 font = ExtResource("13_font_numeric")
-font_size = 460
-font_color = Color(1, 0.89, 0.58, 1)
-outline_size = 10
-outline_color = Color(0.04, 0.07, 0.16, 0.55)
-shadow_size = 4
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_offset = Vector2(0, 8)
+font_size = 420
+font_color = Color(0.95, 0.16, 0.12, 1)
+outline_size = 0
+shadow_size = 0
 
 [sub_resource type="LabelSettings" id="LabelSettings_stamp"]
 font = ExtResource("13_font_numeric")
@@ -213,23 +274,24 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="RoundLabel" type="Label" parent="SafeMargin/MainVBox/TopHud/TopLeft"]
+[node name="RoundPlaque" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopLeft"]
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = 8.0
-offset_top = -28.0
-offset_right = 268.0
-offset_bottom = 28.0
+offset_top = -26.0
+offset_right = 152.0
+offset_bottom = 26.0
 grow_vertical = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.82, 0.89, 1, 0.82)
-theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 30
-text = "第1/2回合"
-vertical_alignment = 1
+theme_override_styles/panel = SubResource("StyleBoxFlat_round_plaque")
+
+[node name="RoundDots" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopLeft/RoundPlaque"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 16
+alignment = 1
 
 [node name="TopCenter" type="Control" parent="SafeMargin/MainVBox/TopHud"]
 custom_minimum_size = Vector2(300, 120)
@@ -238,17 +300,17 @@ size_flags_horizontal = 3
 mouse_filter = 2
 
 [node name="ScorePill" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter"]
-custom_minimum_size = Vector2(340, 96)
+custom_minimum_size = Vector2(240, 84)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -170.0
-offset_top = -48.0
-offset_right = 170.0
-offset_bottom = 48.0
+offset_left = -120.0
+offset_top = -42.0
+offset_right = 120.0
+offset_bottom = 42.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -257,11 +319,11 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_score_pill")
 [node name="ScoreRow" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="ScoreCheckIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow"]
-custom_minimum_size = Vector2(44, 44)
+custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -325,26 +387,6 @@ layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="CountdownBackdrop" type="Label" parent="SafeMargin/MainVBox/CenterStage"]
-modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -930.0
-offset_top = -300.0
-offset_right = -590.0
-offset_bottom = 300.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-text = "3"
-label_settings = SubResource("LabelSettings_countdown")
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="WordCardWrap" type="Control" parent="SafeMargin/MainVBox/CenterStage"]
 custom_minimum_size = Vector2(1280, 600)
 layout_mode = 1
@@ -369,6 +411,25 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = ExtResource("8_word_card")
+
+[node name="WatermarkLayer" type="Control" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="CountdownWatermark" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WatermarkLayer"]
+visible = false
+modulate = Color(1, 1, 1, 0.12)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+text = "3"
+label_settings = SubResource("LabelSettings_countdown")
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="WordLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard"]
 layout_mode = 2
@@ -418,6 +479,30 @@ vertical_alignment = 1
 custom_minimum_size = Vector2(0, 144)
 layout_mode = 2
 size_flags_vertical = 0
+
+[node name="DockPlate" type="Panel" parent="SafeMargin/MainVBox/BottomArea"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -292.0
+offset_top = -76.0
+offset_right = 292.0
+offset_bottom = 76.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_dock_plate")
+
+[node name="FocusRing" type="Panel" parent="SafeMargin/MainVBox/BottomArea"]
+visible = false
+layout_mode = 0
+offset_right = 162.0
+offset_bottom = 162.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_focus_ring")
 
 [node name="BottomActionDock" type="HBoxContainer" parent="SafeMargin/MainVBox/BottomArea"]
 layout_mode = 1
@@ -544,7 +629,7 @@ theme_override_colors/font_color = Color(0.82, 0.88, 1, 0.72)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 22
-text = "Back 暫停"
+text = "返回 暫停"
 horizontal_alignment = 2
 vertical_alignment = 1
 

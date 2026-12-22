@@ -125,6 +125,12 @@ func _update_picking_visuals() -> void:
 		var card := _card_buttons[i]
 		if card.has_method("set_picking"):
 			card.call("set_picking", i == _picking_slot)
+	var hint_row := get_node_or_null("%HintRow")
+	if hint_row != null:
+		var alpha := 1.0 if _picking_slot >= 0 else 0.55
+		for child in hint_row.get_children():
+			if child is CanvasItem:
+				(child as CanvasItem).modulate.a = alpha
 
 
 func _exit_picking_mode() -> void:

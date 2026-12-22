@@ -1,12 +1,28 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scenes/02_Setup.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn-settings-royal.png" id="6_gear"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/plaque-title-royal.png" id="12_title_plaque"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="13_chevron"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint_confirm"]
+bg_color = Color(0.972, 0.776, 0.286, 1)
+draw_center = true
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.94, 0.72, 0.95)
+corner_radius_top_left = 19
+corner_radius_top_right = 19
+corner_radius_bottom_right = 19
+corner_radius_bottom_left = 19
+corner_detail = 12
+anti_aliasing = true
 
 [node name="Setup" type="Control"]
 layout_mode = 3
@@ -151,6 +167,52 @@ theme_override_colors/font_color = Color(0.227451, 0.121569, 0, 1)
 theme_override_font_sizes/font_size = 28
 text = "小雞隊"
 horizontal_alignment = 1
+
+[node name="HintRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="HintLeft" type="TextureRect" parent="SafeMargin/MainVBox/HintRow"]
+modulate = Color(1, 1, 1, 0.55)
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("13_chevron")
+expand_mode = 1
+stretch_mode = 5
+flip_h = true
+
+[node name="HintRight" type="TextureRect" parent="SafeMargin/MainVBox/HintRow"]
+modulate = Color(1, 1, 1, 0.55)
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("13_chevron")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HintConfirm" type="PanelContainer" parent="SafeMargin/MainVBox/HintRow"]
+modulate = Color(1, 1, 1, 0.55)
+custom_minimum_size = Vector2(38, 38)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_hint_confirm")
+
+[node name="HintConfirmCheck" type="Label" parent="SafeMargin/MainVBox/HintRow/HintConfirm"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.078, 0.137, 0.267, 1)
+theme_override_font_sizes/font_size = 24
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 120)

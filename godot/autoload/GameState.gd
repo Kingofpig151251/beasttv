@@ -159,14 +159,14 @@ func _sync_from_config_store(emit_signals: bool = false) -> bool:
 	var data: Dictionary = store.call("to_dict")
 	_config_syncing = true
 	if data.has("turn_seconds"):
-		rules["round_seconds"] = clampi(int(data.get("turn_seconds", 90)), 5, 600)
+		rules["round_seconds"] = clampi(int(data.get("turn_seconds", 90)), 60, 90)
 	if data.has("rounds"):
-		rules["rounds_per_team"] = clampi(int(data.get("rounds", 2)), 1, 10)
+		rules["rounds_per_team"] = clampi(int(data.get("rounds", 2)), 1, 3)
 	if data.has("skip_limit"):
-		rules["max_skips"] = clampi(int(data.get("skip_limit", 3)), 0, 20)
+		rules["max_skips"] = clampi(int(data.get("skip_limit", 3)), 0, 5)
 	if data.has("foul_penalty"):
-		# ConfigStore：0 = 不扣分、1–5 = 扣 N 分；GameState 舊介面以負數表示扣分。
-		rules["foul_penalty"] = -clampi(int(data.get("foul_penalty", 1)), 0, 5)
+		# ConfigStore：0 = 不扣分、1 = 扣 1 分；GameState 舊介面以負數表示扣分。
+		rules["foul_penalty"] = -clampi(int(data.get("foul_penalty", 1)), 0, 1)
 	if data.has("team_count"):
 		active_team_count = clampi(int(data.get("team_count", 2)), 2, 4)
 	var names: Variant = data.get("team_names", [])
@@ -188,8 +188,6 @@ func _apply_team_names_from_config(raw_names: Array) -> void:
 		if nm.is_empty():
 			continue
 		teams[i]["name"] = nm
-		if str(teams[i].get("id", "")) == "chick":
-			teams[i]["ink_color"] = Color("#3A1F00")
 
 
 ## 把目前前 4 個隊伍的隊名寫回 ConfigStore（2–4 個字串；值相同時 ConfigStore 不發訊號）。
@@ -216,14 +214,14 @@ func _persist_rule_to_config(key: String) -> void:
 		"round_seconds":
 			_store_set("turn_seconds", int(rules.get("round_seconds", 90)))
 		"rounds_per_team":
-			_store_set("rounds", clampi(int(rules.get("rounds_per_team", 2)), 1, 5))
+			_store_set("rounds", clampi(int(rules.get("rounds_per_team", 2)), 1, 3))
 		"max_skips":
 			var ms := int(rules.get("max_skips", 3))
 			if ms >= 0:
-				_store_set("skip_limit", clampi(ms, 0, 20))
+				_store_set("skip_limit", clampi(ms, 0, 5))
 			# -1（無限跳過）是舊版專用 sentinel，ConfigStore 無對應值，只保留於本局記憶體。
 		"foul_penalty":
-			_store_set("foul_penalty", clampi(-int(rules.get("foul_penalty", -1)), 0, 5))
+			_store_set("foul_penalty", clampi(-int(rules.get("foul_penalty", -1)), 0, 1))
 
 
 func set_active_team_count(n: int) -> void:
@@ -248,15 +246,15 @@ func apply_config(cfg: Dictionary) -> void:
 	if cfg.has("rules") and typeof(cfg["rules"]) == TYPE_DICTIONARY:
 		var r: Dictionary = cfg["rules"]
 		if r.has("round_seconds"):
-			rules["round_seconds"] = clampi(int(r["round_seconds"]), 5, 600)
+			rules["round_seconds"] = clampi(int(r["round_seconds"]), 60, 90)
 		if r.has("rounds_per_team"):
-			rules["rounds_per_team"] = clampi(int(r["rounds_per_team"]), 1, 5)
+			rules["rounds_per_team"] = clampi(int(r["rounds_per_team"]), 1, 3)
 		if r.has("max_skips"):
 			var ms := int(r["max_skips"])
 			if ms < 0:
 				rules["max_skips"] = -1
 			else:
-				rules["max_skips"] = clampi(ms, 0, 20)
+				rules["max_skips"] = clampi(ms, 0, 5)
 		if r.has("foul_penalty"):
 			var fp := int(r["foul_penalty"])
 			rules["foul_penalty"] = -1 if fp < 0 else 0
@@ -277,8 +275,6 @@ func apply_config(cfg: Dictionary) -> void:
 			for t in teams:
 				if str(t["id"]) == tid:
 					t["name"] = tname
-					if tid == "chick":
-						t["ink_color"] = Color("#3A1F00")
 					break
 
 	if cfg.has("words"):
@@ -336,18 +332,18 @@ func set_rule(key: String, value: Variant) -> void:
 func _apply_single_rule(key: String, value: Variant) -> bool:
 	match key:
 		"round_seconds":
-			rules["round_seconds"] = clampi(int(value), 5, 600)
+			rules["round_seconds"] = clampi(int(value), 60, 90)
 			return true
 		"rounds_per_team":
-			rules["rounds_per_team"] = clampi(int(value), 1, 10)
+			rules["rounds_per_team"] = clampi(int(value), 1, 3)
 			return true
 		"max_skips":
 			var ms := int(value)
-			rules["max_skips"] = -1 if ms < 0 else clampi(ms, 0, 20)
+			rules["max_skips"] = -1 if ms < 0 else clampi(ms, 0, 5)
 			return true
 		"foul_penalty":
 			var fp := int(value)
-			rules["foul_penalty"] = -clampi(-fp, 0, 5) if fp < 0 else 0
+			rules["foul_penalty"] = -clampi(-fp, 0, 1) if fp < 0 else 0
 			return true
 	return false
 
@@ -390,8 +386,6 @@ func set_team_name(idx: int, new_name: String) -> void:
 	if trimmed.is_empty():
 		return
 	teams[idx]["name"] = trimmed
-	if str(teams[idx]["id"]) == "chick":
-		teams[idx]["ink_color"] = Color("#3A1F00")
 	sync_team_names_to_config()
 	state_changed.emit()
 
