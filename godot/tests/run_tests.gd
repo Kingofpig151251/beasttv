@@ -113,19 +113,19 @@ func _test_game_state() -> void:
 	_assert_true(chick_found, "GameState default teams include 'chick'")
 	_assert_true(chick_ink_ok, "GameState Chick team ink_color is #3A1F00")
 
-	# 2. Active team count clamping (2..8)
+	# 2. Active team count clamping (2..4)
 	if gs.has_method("set_active_team_count"):
 		gs.call("set_active_team_count", 1)
 		_assert_eq(int(gs.get("active_team_count")), 2, "active_team_count clamps low (1 -> 2)")
 		gs.call("set_active_team_count", 12)
-		_assert_eq(int(gs.get("active_team_count")), 8, "active_team_count clamps high (12 -> 8)")
+		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count clamps high (12 -> 4)")
 		gs.call("set_active_team_count", 4)
 		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count accepts valid (4)")
 	else:
 		gs.set("active_team_count", 1)
 		_assert_eq(int(gs.get("active_team_count")), 2, "active_team_count property clamps low (1 -> 2)")
 		gs.set("active_team_count", 12)
-		_assert_eq(int(gs.get("active_team_count")), 8, "active_team_count property clamps high (12 -> 8)")
+		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count property clamps high (12 -> 4)")
 		gs.set("active_team_count", 4)
 		_assert_eq(int(gs.get("active_team_count")), 4, "active_team_count property accepts valid (4)")
 
@@ -429,13 +429,13 @@ func _run_scene_and_visual_qa_tests() -> void:
 		"missing/invalid: %s" % str(missing_sprites)
 	)
 
-	# Prepare GameState for scene instantiation
+	# Prepare GameState for scene instantiation (4 active teams includes Chick)
 	var gs: Node = root.get_node_or_null("GameState")
 	if gs != null:
 		if gs.has_method("set_active_team_count"):
-			gs.call("set_active_team_count", 8)
+			gs.call("set_active_team_count", 4)
 		else:
-			gs.set("active_team_count", 8)
+			gs.set("active_team_count", 4)
 		gs.call("start_new_game")
 
 	var scene_specs := [
@@ -532,27 +532,34 @@ func _verify_setup_regressions(setup_root: Node) -> void:
 			"Regression: 02_Setup Web back orb passes forbidden string check"
 		)
 
-	# 2. Benched animal FIFO cycling on team card press
+	# 2. Fixed 4-slot layout: 2-4 teams, empty ? slot adds team, remove button removes team, active card cycles bench FIFO
 	var gs: Node = root.get_node_or_null("GameState")
 	if gs == null or not setup_root.has_method("_on_team_card_pressed"):
 		return
 	var orig_teams: Array = (gs.get("teams") as Array).duplicate(true)
 	var orig_count: int = int(gs.get("active_team_count"))
 
-	# When 8 teams active, pressing a card is a no-op
-	gs.set("active_team_count", 8)
+	# When 2 teams active, 4 fixed arcade pods are rendered (2 active + 2 empty ? shutters)
+	# Clicking an empty ? shutter opens it (2 -> 3) in picking mode; stepping left (-1) drops shutter back (3 -> 2)
+	gs.set("active_team_count", 2)
 	setup_root.call("_refresh_all")
-	var before_8 := str((gs.get("teams") as Array)[0]["id"])
-	setup_root.call("_on_team_card_pressed", 0)
-	_assert_eq(str((gs.get("teams") as Array)[0]["id"]), before_8, "Regression: 02_Setup card press is no-op when all 8 teams active")
+	var cards_row := _find_node_by_name(setup_root, "TeamCardsRow")
+	_assert_eq(cards_row.get_child_count() if cards_row != null else 0, 4, "Regression: 02_Setup always renders 4 fixed team slots at 2 teams")
+	setup_root.call("_on_team_card_pressed", 2)
+	_assert_eq(int(gs.get("active_team_count")), 3, "Regression: 02_Setup pressing empty '?' slot adds a team (2 -> 3)")
+	if setup_root.has_method("_step_slot_character"):
+		setup_root.call("_step_slot_character", 2, -1)
+		_assert_eq(int(gs.get("active_team_count")), 2, "Regression: 02_Setup stepping left on 3P drops shutter back to 2 teams")
 
-	# When 4 teams active, pressing slot 1 swaps in teams[4] and pushes old slot 1 to bench tail
+	# When 4 teams active, stepping slot 1 forward (+1) swaps in teams[4] and pushes old slot 1 to bench tail
 	gs.set("active_team_count", 4)
 	setup_root.call("_refresh_all")
 	var snap: Array[String] = []
 	for t in (gs.get("teams") as Array):
 		snap.append(str(t["id"]))
 	setup_root.call("_on_team_card_pressed", 1)
+	if setup_root.has_method("_step_slot_character"):
+		setup_root.call("_step_slot_character", 1, 1)
 	var after: Array = gs.get("teams")
 	var cycle_ok := (
 		str(after[0]["id"]) == snap[0]

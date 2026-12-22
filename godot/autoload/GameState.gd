@@ -8,7 +8,7 @@ const LOCAL_STATE_PATH := "user://local_state.cfg"
 var teams: Array[Dictionary] = []
 var active_team_count: int = 4:
 	set(value):
-		active_team_count = clampi(value, 2, 8)
+		active_team_count = clampi(value, 2, 4)
 		state_changed.emit()
 
 var rules: Dictionary = {
@@ -88,11 +88,11 @@ func _init_default_teams() -> void:
 			"order": 2,
 		},
 		{
-			"id": "octopus",
-			"name": "章魚隊",
-			"color": Color("#EF4444"),
-			"ink_color": Color.WHITE,
-			"card_texture": "res://theme/styleboxes/card_team_red.tres",
+			"id": "chick",
+			"name": "小雞隊",
+			"color": Color("#F5C400"),
+			"ink_color": Color("#3A1F00"),
+			"card_texture": "res://theme/styleboxes/card_team_yellow.tres",
 			"score": 0,
 			"ok": 0,
 			"skip": 0,
@@ -100,11 +100,11 @@ func _init_default_teams() -> void:
 			"order": 3,
 		},
 		{
-			"id": "chick",
-			"name": "小雞隊",
-			"color": Color("#F5C400"),
-			"ink_color": Color("#3A1F00"),
-			"card_texture": "res://theme/styleboxes/card_team_yellow.tres",
+			"id": "octopus",
+			"name": "章魚隊",
+			"color": Color("#EF4444"),
+			"ink_color": Color.WHITE,
+			"card_texture": "res://theme/styleboxes/card_team_red.tres",
 			"score": 0,
 			"ok": 0,
 			"skip": 0,
@@ -161,7 +161,7 @@ func _ensure_words_loaded() -> void:
 
 
 func set_active_team_count(n: int) -> void:
-	active_team_count = clampi(n, 2, 8)
+	active_team_count = clampi(n, 2, 4)
 
 
 func get_active_teams() -> Array[Dictionary]:

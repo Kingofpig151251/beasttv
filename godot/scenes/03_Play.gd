@@ -5,7 +5,7 @@ enum Phase { READY, COUNTDOWN, PLAYING, SETTLE }
 const PAUSE_SCENE_PATH := "res://scenes/06_Pause.tscn"
 const RESULT_SCENE_PATH := "res://scenes/04_Result.tscn"
 
-@onready var team_portrait: TextureRect = $SafeMargin/MainVBox/TopHud/TeamRoundPill/HBox/TeamPortrait
+@onready var team_portrait: TextureRect = get_node_or_null("SafeMargin/MainVBox/TopHud/TeamRoundPill/HBox/TeamPortrait") as TextureRect
 @onready var team_round_label: Label = $SafeMargin/MainVBox/TopHud/TeamRoundPill/HBox/TeamRoundLabel
 @onready var btn_undo: Button = $SafeMargin/MainVBox/TopHud/BtnUndo
 @onready var timer_ring: Control = $SafeMargin/MainVBox/TopHud/TimerRing
