@@ -7,7 +7,6 @@ const CHICK_INK := Color("#3A1F00")
 const EMPTY_TEXT_COLOR := Color(0.84, 0.9, 0.98, 0.95)
 const POD_SHADER := preload("res://shaders/team_pod_tint.gdshader")
 
-@onready var pod_backdrop: Panel = $PodBackdrop
 @onready var portrait: TextureRect = $Portrait
 @onready var pod_frame_active: TextureRect = $PodFrameActive
 @onready var pod_frame_empty: TextureRect = $PodFrameEmpty
@@ -20,7 +19,6 @@ var _slot_index: int = 0
 var _is_empty: bool = false
 var _is_picking: bool = false
 var _pod_mat: ShaderMaterial = null
-var _backdrop_sb: StyleBoxFlat = null
 var _arrow_tween: Tween = null
 
 
@@ -28,10 +26,6 @@ func _ready() -> void:
 	_pod_mat = ShaderMaterial.new()
 	_pod_mat.shader = POD_SHADER
 	pod_frame_active.material = _pod_mat
-
-	var orig_sb := pod_backdrop.get_theme_stylebox("panel") as StyleBoxFlat
-	_backdrop_sb = orig_sb.duplicate() if orig_sb != null else StyleBoxFlat.new()
-	pod_backdrop.add_theme_stylebox_override("panel", _backdrop_sb)
 
 	pressed.connect(func() -> void:
 		card_selected.emit(_slot_index)
@@ -85,29 +79,23 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	slot_tag_label.text = "%dP" % (slot_index + 1)
 	slot_tag_label.add_theme_color_override("font_color", Color(1, 1, 1, 0.98))
 
-	pod_backdrop.visible = true
 	portrait.visible = true
 	pod_frame_active.visible = true
 	pod_frame_empty.visible = false
 
-	# 用 Shader 將銀白街機艙母版實時染成對應隊色並保留高光
+	# 用 Shader 將銀白街機艙母版實時染成對應隊色並保留高光（中空透出舞台背景）
 	var base_col: Color = team.get("color", Color("#34C759"))
 	var dark_col: Color = base_col.darkened(0.68)
 	var hi_col: Color = base_col.lightened(0.64)
-	if _backdrop_sb != null:
-		_backdrop_sb.bg_color = Color(dark_col.r, dark_col.g, dark_col.b, 0.68)
 	if _pod_mat != null:
 		_pod_mat.set_shader_parameter("dark_color", dark_col)
 		_pod_mat.set_shader_parameter("main_color", base_col)
 		_pod_mat.set_shader_parameter("highlight_color", hi_col)
 
 	var tid: String = str(team.get("id", "frog"))
-	var idle_path := "res://assets/art/team/%s-idle.webp" % tid
-	var fallback_path := "res://assets/art/team/%s.webp" % tid
-	if ResourceLoader.exists(idle_path):
-		portrait.texture = load(idle_path)
-	elif ResourceLoader.exists(fallback_path):
-		portrait.texture = load(fallback_path)
+	var headshot_path := "res://assets/art/team/%s.webp" % tid
+	if ResourceLoader.exists(headshot_path):
+		portrait.texture = load(headshot_path)
 
 	name_label.anchor_top = 0.70
 	name_label.anchor_bottom = 0.81
@@ -134,7 +122,6 @@ func setup_empty(slot_index: int) -> void:
 	slot_tag_label.text = "%dP" % (slot_index + 1)
 	slot_tag_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.88, 0.88))
 
-	pod_backdrop.visible = false
 	portrait.visible = false
 	pod_frame_active.visible = false
 	pod_frame_empty.visible = true
