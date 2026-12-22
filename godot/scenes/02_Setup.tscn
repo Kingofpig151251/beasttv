@@ -186,4 +186,5 @@ theme_override_font_sizes/font_size = 42
 theme_override_styles/normal = ExtResource("7_btn_gold")
 theme_override_styles/hover = ExtResource("7_btn_gold")
 theme_override_styles/pressed = ExtResource("7_btn_gold")
+theme_override_styles/disabled = ExtResource("7_btn_gold")
 text = "開始遊戲"

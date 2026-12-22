@@ -167,13 +167,8 @@ func _apply_team_color(team: Dictionary) -> void:
 	col.a = 1.0
 	_team_color = col
 
-	var ring_style := team_color_ring.get_theme_stylebox("panel") as StyleBoxFlat
-	if ring_style != null:
-		var ring_dup := ring_style.duplicate() as StyleBoxFlat
-		ring_dup.border_color = col.lightened(0.14)
-		ring_dup.shadow_color = Color(0.02, 0.04, 0.12, 0.55)
-		team_color_ring.add_theme_stylebox_override("panel", ring_dup)
-	team_color_ring.visible = true
+	# 不顯示圓形邊框，直接由全彩動物立繪＋底部隊色條區分已選／未選剪影
+	team_color_ring.visible = false
 
 	var bar_style := team_color_bar.get_theme_stylebox("panel") as StyleBoxFlat
 	if bar_style != null:

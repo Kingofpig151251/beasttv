@@ -6,15 +6,15 @@ const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
 const TEAM_CARD_SCENE := preload("res://scenes/components/TeamCard.tscn")
 const MAX_SLOTS := 4
 const MIN_TEAMS := 2
+const ROSTER_ORDER := ["lion", "panda", "shiba", "bunny"]
 
 @onready var btn_settings: Button = %BtnSettings
 @onready var team_cards_row: HBoxContainer = %TeamCardsRow
 @onready var btn_start_game: Button = %BtnStartGame
 
 var _card_buttons: Array[Button] = []
+var _selected_ids: Array[String] = []
 var _settings_overlay: Node = null
-var _picking_slot: int = -1
-var _pick_steps_from_entry: int = 0
 
 
 func _gs() -> Node:
@@ -44,16 +44,53 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		_add_web_back_button()
+	# 預設 4 隻動物全剪影，由用戶自由點選 2–4 隻上場
+	_selected_ids.clear()
 	_refresh_all()
-	btn_start_game.grab_focus()
+	if not _card_buttons.is_empty():
+		_card_buttons[0].grab_focus()
+	elif btn_start_game != null:
+		btn_start_game.grab_focus()
+
+
+func get_selected_team_ids() -> Array[String]:
+	return _selected_ids.duplicate()
+
+
+func _get_roster_teams() -> Array[Dictionary]:
+	var gs := _gs()
+	var result: Array[Dictionary] = []
+	if gs == null:
+		return result
+	var raw_teams: Array = gs.get("teams")
+	var by_id: Dictionary = {}
+	for item in raw_teams:
+		if item is Dictionary:
+			var tid := str((item as Dictionary).get("id", ""))
+			if not tid.is_empty():
+				by_id[tid] = item
+	for tid in ROSTER_ORDER:
+		if by_id.has(tid):
+			result.append(by_id[tid] as Dictionary)
+	for item in raw_teams:
+		if result.size() >= MAX_SLOTS:
+			break
+		if item is Dictionary:
+			var tid := str((item as Dictionary).get("id", ""))
+			if not (tid in ROSTER_ORDER):
+				result.append(item as Dictionary)
+	return result
 
 
 func _refresh_all() -> void:
 	_rebuild_team_cards()
+	_update_start_button_state()
 	_wire_focus_neighbors()
-	_update_picking_visuals()
-	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null and btn_start_game != null:
-		btn_start_game.grab_focus()
+	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
+		if not _card_buttons.is_empty():
+			_card_buttons[0].grab_focus()
+		elif btn_start_game != null and not btn_start_game.disabled:
+			btn_start_game.grab_focus()
 
 
 func _rebuild_team_cards() -> void:
@@ -62,15 +99,10 @@ func _rebuild_team_cards() -> void:
 		child.queue_free()
 	_card_buttons.clear()
 
-	var gs := _gs()
-	if gs == null:
-		return
-	var teams: Array = gs.get("teams")
-	var count: int = clampi(int(gs.get("active_team_count")), MIN_TEAMS, mini(MAX_SLOTS, teams.size()))
+	var roster := _get_roster_teams()
 	var ffx := _ffx()
 
-	for i in range(MAX_SLOTS):
-		# 外層鎖定 1:1 圓形比例，純大頭貼與灰色 ? 圓徽喺任何螢幕比例都保持等大圓潤
+	for i in range(mini(MAX_SLOTS, roster.size())):
 		var slot_wrap := AspectRatioContainer.new()
 		slot_wrap.name = "PodSlot_%d" % i
 		slot_wrap.ratio = 1.0
@@ -84,8 +116,9 @@ func _rebuild_team_cards() -> void:
 
 		var card := TEAM_CARD_SCENE.instantiate() as Button
 		slot_wrap.add_child(card)
-		var team_dict: Dictionary = teams[i] if i < teams.size() else {}
-		if i < count and i < teams.size():
+		var team_dict: Dictionary = roster[i]
+		var tid := str(team_dict.get("id", ""))
+		if tid in _selected_ids:
 			card.call("setup", team_dict, i, MAX_SLOTS)
 		else:
 			card.call("setup_empty", i, team_dict)
@@ -93,6 +126,14 @@ func _rebuild_team_cards() -> void:
 		if ffx != null and ffx.has_method("register_button"):
 			ffx.call("register_button", card)
 		_card_buttons.append(card)
+
+
+func _update_start_button_state() -> void:
+	if btn_start_game == null:
+		return
+	var can_start := _selected_ids.size() >= MIN_TEAMS
+	btn_start_game.disabled = not can_start
+	btn_start_game.modulate = Color.WHITE if can_start else Color(0.56, 0.60, 0.70, 0.62)
 
 
 func _wire_focus_neighbors() -> void:
@@ -116,143 +157,54 @@ func _wire_focus_neighbors() -> void:
 	btn_start_game.focus_neighbor_top = btn_start_game.get_path_to(first_card)
 
 
-func _update_picking_visuals() -> void:
-	for i in range(_card_buttons.size()):
-		var card := _card_buttons[i]
-		if card.has_method("set_picking"):
-			card.call("set_picking", i == _picking_slot)
-	var hint_row := get_node_or_null("%HintRow")
-	if hint_row != null:
-		var alpha := 1.0 if _picking_slot >= 0 else 0.55
-		for child in hint_row.get_children():
-			if child is CanvasItem:
-				(child as CanvasItem).modulate.a = alpha
-
-
-func _exit_picking_mode() -> void:
-	if _picking_slot < 0:
+func _sync_selection_to_game_state() -> void:
+	var gs := _gs()
+	if gs == null or _selected_ids.size() < MIN_TEAMS:
 		return
-	_picking_slot = -1
-	_pick_steps_from_entry = 0
-	_update_picking_visuals()
+	var roster := _get_roster_teams()
+	var selected_teams: Array[Dictionary] = []
+	var benched_teams: Array[Dictionary] = []
+	for team_dict in roster:
+		var tid := str(team_dict.get("id", ""))
+		if tid in _selected_ids:
+			selected_teams.append(team_dict)
+		else:
+			benched_teams.append(team_dict)
 
+	var reordered: Array[Dictionary] = []
+	for t in selected_teams:
+		reordered.append(t)
+	for t in benched_teams:
+		reordered.append(t)
+	for i in range(reordered.size()):
+		reordered[i]["order"] = i
 
-func _on_card_gui_input(idx: int, event: InputEvent) -> void:
-	if _picking_slot != idx:
-		return
-	if event.is_action_pressed("ui_left"):
-		get_viewport().set_input_as_handled()
-		_step_slot_character(idx, -1)
-	elif event.is_action_pressed("ui_right"):
-		get_viewport().set_input_as_handled()
-		_step_slot_character(idx, 1)
-	elif event.is_action_pressed("ui_up") or event.is_action_pressed("ui_down") or event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_exit_picking_mode()
+	gs.set("teams", reordered)
+	var new_count := clampi(selected_teams.size(), MIN_TEAMS, MAX_SLOTS)
+	if gs.has_method("set_active_team_count"):
+		gs.call("set_active_team_count", new_count)
+	else:
+		gs.set("active_team_count", new_count)
+	if gs.has_method("sync_team_names_to_config"):
+		gs.call("sync_team_names_to_config")
 
 
 func _on_team_card_pressed(idx: int) -> void:
-	var gs := _gs()
-	if gs == null:
+	var roster := _get_roster_teams()
+	if idx < 0 or idx >= roster.size():
 		return
-	var teams: Array = gs.get("teams")
-	var max_teams: int = mini(MAX_SLOTS, teams.size())
-	var count: int = clampi(int(gs.get("active_team_count")), MIN_TEAMS, max_teams)
+	var tid := str(roster[idx].get("id", ""))
+	if tid.is_empty():
+		return
 	var am := _am()
 
-	# 固定皇家陣容，不開放自選換角；點擊 3P / 4P 直接切換上場（全彩）或休戰（黑色剪影）
-	if idx < MIN_TEAMS:
-		if am != null and am.has_method("play_sfx"):
-			am.call("play_sfx", "tap")
-		return
-
-	var new_count: int = count
-	if idx >= count:
-		new_count = clampi(idx + 1, MIN_TEAMS, max_teams)
+	if tid in _selected_ids:
+		_selected_ids.erase(tid)
 	else:
-		new_count = clampi(idx, MIN_TEAMS, max_teams)
+		_selected_ids.append(tid)
 
-	if new_count != count:
-		if gs.has_method("set_active_team_count"):
-			gs.call("set_active_team_count", new_count)
-		else:
-			gs.set("active_team_count", new_count)
-		if am != null and am.has_method("play_sfx"):
-			am.call("play_sfx", "tap")
-		_refresh_all()
-		if idx < _card_buttons.size():
-			_card_buttons[idx].grab_focus()
-
-
-func _on_swap_step_requested(idx: int, delta: int) -> void:
-	_step_slot_character(idx, delta)
-
-
-func _step_slot_character(idx: int, delta: int) -> void:
-	var gs := _gs()
-	if gs == null:
-		return
-	var teams: Array = gs.get("teams")
-	var count: int = clampi(int(gs.get("active_team_count")), MIN_TEAMS, mini(MAX_SLOTS, teams.size()))
-	var am := _am()
-
-	# 若正喺已落閘空席（3P/4P 撥到空席）再按 ◀ 或 ▶，即刻拉返開並派一隻後備動物
-	if idx >= count:
-		if count < mini(MAX_SLOTS, teams.size()):
-			var new_slot := count
-			gs.set("active_team_count", count + 1)
-			_picking_slot = new_slot
-			_pick_steps_from_entry = 0
-			if am != null and am.has_method("play_sfx"):
-				am.call("play_sfx", "tap")
-			_refresh_all()
-			if new_slot < _card_buttons.size():
-				_card_buttons[new_slot].grab_focus()
-		return
-
-	# 3P / 4P：剛進入撥選按 ◀（或撥完後備動物一圈）即落鐵閘退回空席，無需移除按鈕
-	var bench_size: int = maxi(0, teams.size() - count)
-	if idx >= MIN_TEAMS and count > MIN_TEAMS:
-		var trigger_empty := (delta < 0 and _pick_steps_from_entry == 0) or (delta > 0 and _pick_steps_from_entry >= bench_size)
-		if trigger_empty:
-			var removed_team: Dictionary = teams[idx]
-			for s in range(idx, teams.size() - 1):
-				teams[s] = teams[s + 1]
-			teams[teams.size() - 1] = removed_team
-			gs.set("active_team_count", count - 1)
-			var focus_slot := count - 1
-			_picking_slot = focus_slot
-			_pick_steps_from_entry = 0
-			if am != null and am.has_method("play_sfx"):
-				am.call("play_sfx", "tap")
-			_refresh_all()
-			if focus_slot < _card_buttons.size():
-				_card_buttons[focus_slot].grab_focus()
-			return
-
-	# 與後備池（teams[count..7]）雙向 FIFO 輪換動物
-	if idx < 0 or count >= teams.size():
-		return
-	if delta >= 0:
-		var current_team: Dictionary = teams[idx]
-		var next_team: Dictionary = teams[count]
-		for b in range(count, teams.size() - 1):
-			teams[b] = teams[b + 1]
-		teams[teams.size() - 1] = current_team
-		teams[idx] = next_team
-		_pick_steps_from_entry += 1
-	else:
-		var current_team_rev: Dictionary = teams[idx]
-		var prev_team: Dictionary = teams[teams.size() - 1]
-		for b in range(teams.size() - 1, count, -1):
-			teams[b] = teams[b - 1]
-		teams[count] = current_team_rev
-		teams[idx] = prev_team
-		_pick_steps_from_entry = maxi(0, _pick_steps_from_entry - 1)
-
-	# 隊名隨隊伍輪替後，同步回 ConfigStore（手機控制頁與電視顯示一致）。
-	if gs.has_method("sync_team_names_to_config"):
-		gs.call("sync_team_names_to_config")
+	if _selected_ids.size() >= MIN_TEAMS:
+		_sync_selection_to_game_state()
 
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
@@ -262,7 +214,6 @@ func _step_slot_character(idx: int, delta: int) -> void:
 
 
 func _on_settings_pressed() -> void:
-	_exit_picking_mode()
 	if _settings_overlay != null and is_instance_valid(_settings_overlay):
 		return
 	var packed: PackedScene = load(SETTINGS_SCENE_PATH)
@@ -281,7 +232,12 @@ func _on_settings_closed() -> void:
 
 
 func _on_start_game_pressed() -> void:
-	_exit_picking_mode()
+	if _selected_ids.size() < MIN_TEAMS:
+		var am := _am()
+		if am != null and am.has_method("play_sfx"):
+			am.call("play_sfx", "foul")
+		return
+	_sync_selection_to_game_state()
 	var gs := _gs()
 	if gs != null and gs.has_method("start_new_game"):
 		gs.call("start_new_game")
@@ -293,9 +249,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if _picking_slot >= 0:
-			_exit_picking_mode()
-			return
 		get_tree().change_scene_to_file(HOME_SCENE_PATH)
 
 

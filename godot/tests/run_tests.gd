@@ -497,16 +497,11 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 
 
 func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
-	# W207: icon-first selection cues — team-colour ring/bar, gold SelectedRing + ✓ badge,
-	# >=64px swap arrows, symbol-only hint row; no team-name or hint-sentence Labels.
+	# W207: 4 隻皇家動物預設全黑剪影、無圓形邊框；任意點選 >=2 隻即可開始遊戲（不限獅子／熊貓）。
 	if gs == null:
 		return
 	var saved_teams: Array = (gs.get("teams") as Array).duplicate(true)
 	var saved_count: int = int(gs.get("active_team_count"))
-	if setup_root.has_method("_exit_picking_mode"):
-		setup_root.call("_exit_picking_mode")
-	gs.set("active_team_count", 4)
-	setup_root.call("_refresh_all")
 
 	# 1) Icon-only text: only the title, '?' medallions and '✓' badges are Labels.
 	var allowed_labels := ["隊伍設定", "?", "✓"]
@@ -520,96 +515,81 @@ func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
 		"unexpected Labels: %s" % str(bad_labels)
 	)
 
-	# 2) Active cards carry a team-coloured ring + colour bar (different per team).
-	var row := _find_node_by_name(setup_root, "TeamCardsRow")
-	var card0: Node = null
-	var card1: Node = null
-	if row != null and row.get_child_count() > 0:
-		var slot0 := row.get_child(0)
-		if slot0.get_child_count() > 0:
-			card0 = slot0.get_child(0)
-	if row != null and row.get_child_count() > 1:
-		var slot1 := row.get_child(1)
-		if slot1.get_child_count() > 0:
-			card1 = slot1.get_child(0)
-	var teams: Array = gs.get("teams")
-	var ring0_ok := false
-	var bar0_ok := false
-	var ring1_ok := false
-	if card0 != null and teams.size() > 0:
-		var team0_color: Color = teams[0]["color"]
-		var ring0 := _find_node_by_name(card0, "TeamColorRing") as Panel
-		if ring0 != null and ring0.is_visible_in_tree() and ring0.get_theme_stylebox("panel") is StyleBoxFlat:
-			var rsb := ring0.get_theme_stylebox("panel") as StyleBoxFlat
-			ring0_ok = rsb.draw_center == false and rsb.border_width_top >= 4 and _color_matches(rsb.border_color, team0_color.lightened(0.14), 0.03)
-		var bar0 := _find_node_by_name(card0, "TeamColorBar") as Panel
-		if bar0 != null and bar0.is_visible_in_tree() and bar0.get_theme_stylebox("panel") is StyleBoxFlat:
-			var bsb := bar0.get_theme_stylebox("panel") as StyleBoxFlat
-			bar0_ok = bsb.corner_radius_top_left >= 6 and _color_matches(bsb.bg_color, team0_color.lightened(0.06), 0.03)
-	if card1 != null and teams.size() > 1:
-		var team0_c: Color = teams[0]["color"]
-		var team1_color: Color = teams[1]["color"]
-		var ring1 := _find_node_by_name(card1, "TeamColorRing") as Panel
-		if ring1 != null and ring1.get_theme_stylebox("panel") is StyleBoxFlat:
-			var rsb1 := ring1.get_theme_stylebox("panel") as StyleBoxFlat
-			ring1_ok = (
-				_color_matches(rsb1.border_color, team1_color.lightened(0.14), 0.03)
-				and not _color_matches(rsb1.border_color, team0_c.lightened(0.14), 0.05)
-			)
+	# 2) Default state: all 4 animals start as pure black silhouettes, no circular border, Start disabled.
+	var start_btn := _find_node_by_name(setup_root, "BtnStartGame") as Button
+	var all_silhouettes := true
+	for i in range(4):
+		var ec := _find_node_by_name(setup_root, "TeamCard_Empty_%d" % i)
+		if ec == null:
+			all_silhouettes = false
+			break
+		var ep := _find_node_by_name(ec, "Portrait") as TextureRect
+		var med := _find_node_by_name(ec, "EmptyMedallion") as Control
+		var ring := _find_node_by_name(ec, "TeamColorRing") as Control
+		var bar := _find_node_by_name(ec, "TeamColorBar") as Control
+		if not (
+			ep != null and ep.visible and ep.texture != null
+			and ep.modulate.r < 0.05 and ep.modulate.g < 0.05 and ep.modulate.b < 0.05
+			and med != null and not med.visible
+			and ring != null and not ring.visible
+			and bar != null and not bar.visible
+		):
+			all_silhouettes = false
+			break
 	_assert_true(
-		ring0_ok and bar0_ok and ring1_ok,
-		"W207: 02_Setup active cards show per-team colour ring and colour bar",
-		"ring0=%s bar0=%s ring1=%s" % [str(ring0_ok), str(bar0_ok), str(ring1_ok)]
+		all_silhouettes,
+		"W207: 02_Setup defaults all 4 animals to black silhouettes with no circular border"
+	)
+	_assert_true(
+		start_btn != null and start_btn.disabled,
+		"W207: 02_Setup disables BtnStartGame when fewer than 2 animals are selected"
 	)
 
-	# 3) 2-team mode renders unseated animals as pure black silhouettes without team-colour cues.
-	gs.set("active_team_count", 2)
-	setup_root.call("_refresh_all")
-	var empty_card := _find_node_by_name(setup_root, "TeamCard_Empty_2")
-	var empty_ok := false
-	if empty_card != null:
-		var empty_portrait := _find_node_by_name(empty_card, "Portrait") as TextureRect
-		var medallion := _find_node_by_name(empty_card, "EmptyMedallion") as Control
-		var empty_ring := _find_node_by_name(empty_card, "TeamColorRing") as Control
-		var empty_bar := _find_node_by_name(empty_card, "TeamColorBar") as Control
-		empty_ok = (
-			empty_portrait != null and empty_portrait.visible and empty_portrait.texture != null
-			and empty_portrait.modulate.r < 0.05 and empty_portrait.modulate.g < 0.05 and empty_portrait.modulate.b < 0.05
-			and medallion != null and not medallion.visible
-			and empty_ring != null and not empty_ring.visible
-			and empty_bar != null and not empty_bar.visible
-		)
+	# 3) Selecting 1 animal (Shiba, slot 2) lights it up with NO circular ring; Start stays disabled.
+	setup_root.call("_on_team_card_pressed", 2)
+	var lit2 := _find_node_by_name(setup_root, "TeamCard_2")
+	var lit2_portrait := _find_node_by_name(lit2, "Portrait") as TextureRect if lit2 != null else null
+	var lit2_ring := _find_node_by_name(lit2, "TeamColorRing") as Control if lit2 != null else null
+	var lit2_bar := _find_node_by_name(lit2, "TeamColorBar") as Control if lit2 != null else null
+	var lit2_left := _find_node_by_name(lit2, "SwapLeftBtn") as Control if lit2 != null else null
+	var lit2_right := _find_node_by_name(lit2, "SwapRightBtn") as Control if lit2 != null else null
 	_assert_true(
-		empty_ok,
-		"W207: 02_Setup unseated animals show as black silhouettes without team-colour cues"
+		lit2_portrait != null and lit2_portrait.modulate.r > 0.95
+		and lit2_ring != null and not lit2_ring.visible
+		and lit2_bar != null and lit2_bar.visible,
+		"W207: 02_Setup selected animal lights up without circular border"
+	)
+	_assert_true(
+		lit2_left != null and not lit2_left.visible and lit2_right != null and not lit2_right.visible,
+		"W207: 02_Setup hides character-swap arrows"
+	)
+	_assert_true(
+		start_btn != null and start_btn.disabled,
+		"W207: 02_Setup keeps BtnStartGame disabled with only 1 animal selected"
 	)
 
-	# 4) Pressing a silhouette seat lights it up (toggles 2 -> 3 teams); no character-swap arrows.
+	# 4) Selecting a 2nd animal (Bunny, slot 3) enables Start with Shiba + Bunny (not locked to Lion + Panda).
+	setup_root.call("_on_team_card_pressed", 3)
+	var active_teams: Array = gs.call("get_active_teams")
+	var pair_ok := (
+		active_teams.size() == 2
+		and str(active_teams[0]["id"]) == "shiba"
+		and str(active_teams[1]["id"]) == "bunny"
+	)
+	_assert_true(
+		start_btn != null and not start_btn.disabled and pair_ok,
+		"W207: 02_Setup enables Start with any 2 selected animals (Shiba + Bunny)"
+	)
+
+	# 5) Deselecting an active animal returns it to black silhouette and re-disables Start.
 	setup_root.call("_on_team_card_pressed", 2)
-	var lit_count := int(gs.get("active_team_count"))
-	var lit_card := _find_node_by_name(setup_root, "TeamCard_2")
-	var lit_portrait := _find_node_by_name(lit_card, "Portrait") as TextureRect if lit_card != null else null
-	var lit_left := _find_node_by_name(lit_card, "SwapLeftBtn") as Control if lit_card != null else null
-	var lit_right := _find_node_by_name(lit_card, "SwapRightBtn") as Control if lit_card != null else null
+	var back_empty := _find_node_by_name(setup_root, "TeamCard_Empty_2")
 	_assert_true(
-		lit_count == 3 and lit_portrait != null and lit_portrait.modulate.r > 0.95,
-		"W207: 02_Setup pressing silhouette seat lights up the royal animal (2 -> 3 teams)"
+		back_empty != null and start_btn != null and start_btn.disabled,
+		"W207: 02_Setup toggling an active animal returns it to black silhouette and disables Start"
 	)
-	_assert_true(
-		lit_left != null and not lit_left.visible and lit_right != null and not lit_right.visible,
-		"W207: 02_Setup hides character-swap arrows (fixed royal lineup)"
-	)
-	setup_root.call("_on_team_card_pressed", 2)
-	_assert_true(
-		int(gs.get("active_team_count")) == 2,
-		"W207: 02_Setup pressing active 3P seat returns it to black silhouette (3 -> 2 teams)"
-	)
-	gs.set("active_team_count", 4)
-	setup_root.call("_refresh_all")
 
 	# Leave the scene and GameState as found.
-	if setup_root.has_method("_exit_picking_mode"):
-		setup_root.call("_exit_picking_mode")
 	gs.set("teams", saved_teams)
 	gs.set("active_team_count", saved_count)
 	setup_root.call("_refresh_all")
@@ -629,49 +609,12 @@ func _verify_setup_regressions(setup_root: Node) -> void:
 			"Regression: 02_Setup Web back orb passes forbidden string check"
 		)
 
-	# 2. Fixed 4-slot layout: 2-4 teams, empty ? slot adds team, remove button removes team, active card cycles bench FIFO
+	# 2. Fixed 4-slot layout always renders all 4 royal animals
 	var gs: Node = root.get_node_or_null("GameState")
 	if gs == null or not setup_root.has_method("_on_team_card_pressed"):
 		return
-	var orig_teams: Array = (gs.get("teams") as Array).duplicate(true)
-	var orig_count: int = int(gs.get("active_team_count"))
-
-	# When 2 teams active, 4 fixed arcade pods are rendered (2 active + 2 empty ? shutters)
-	# Clicking an empty ? shutter opens it (2 -> 3) in picking mode; stepping left (-1) drops shutter back (3 -> 2)
-	gs.set("active_team_count", 2)
-	setup_root.call("_refresh_all")
 	var cards_row := _find_node_by_name(setup_root, "TeamCardsRow")
-	_assert_eq(cards_row.get_child_count() if cards_row != null else 0, 4, "Regression: 02_Setup always renders 4 fixed team slots at 2 teams")
-	setup_root.call("_on_team_card_pressed", 2)
-	_assert_eq(int(gs.get("active_team_count")), 3, "Regression: 02_Setup pressing empty '?' slot adds a team (2 -> 3)")
-	if setup_root.has_method("_step_slot_character"):
-		setup_root.call("_step_slot_character", 2, -1)
-		_assert_eq(int(gs.get("active_team_count")), 2, "Regression: 02_Setup stepping left on 3P drops shutter back to 2 teams")
-
-	# When 3 teams active, stepping slot 1 forward (+1) swaps in benched teams[3] and pushes old slot 1 to bench tail
-	gs.set("active_team_count", 3)
-	setup_root.call("_refresh_all")
-	var snap: Array[String] = []
-	for t in (gs.get("teams") as Array):
-		snap.append(str(t["id"]))
-	setup_root.call("_on_team_card_pressed", 1)
-	if setup_root.has_method("_step_slot_character"):
-		setup_root.call("_step_slot_character", 1, 1)
-	var after: Array = gs.get("teams")
-	var cycle_ok := (
-		str(after[0]["id"]) == snap[0]
-		and str(after[1]["id"]) == snap[3]
-		and str(after[2]["id"]) == snap[2]
-		and str(after[3]["id"]) == snap[1]
-	)
-	_assert_true(
-		cycle_ok,
-		"Regression: 02_Setup card press cycles benched animal FIFO without shifting other active slots"
-	)
-
-	# Restore original GameState
-	gs.set("teams", orig_teams)
-	gs.set("active_team_count", orig_count)
+	_assert_eq(cards_row.get_child_count() if cards_row != null else 0, 4, "Regression: 02_Setup always renders 4 fixed animal slots")
 	_verify_setup_icon_first(setup_root, gs)
 
 
