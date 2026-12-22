@@ -96,7 +96,7 @@ func _populate_podium() -> void:
 
 
 func _apply_slot(team: Dictionary, mascot: TextureRect, lbl_name: Label, lbl_score: Label) -> void:
-	var tid := str(team.get("id", "frog"))
+	var tid := str(team.get("id", "lion"))
 	var tname := str(team.get("name", ""))
 	var tscore := int(team.get("score", 0))
 	var trank := int(team.get("rank", 1))

@@ -8,21 +8,29 @@ const WORD_FONT_MAX := 200
 const WORD_FONT_MIN := 120
 const URGENT_SECONDS := 10.0
 const UNDO_HINT_SECONDS := 2.0
+const SCORE_GOLD_BG := Color(0.972, 0.776, 0.286, 1.0)
+const WATERMARK_ALPHA := 0.12
+const URGENT_EXTRA_BORDER_MIN := 5
+const URGENT_EXTRA_BORDER_MAX := 6
 
-@onready var round_label: Label = $SafeMargin/MainVBox/TopHud/TopLeft/RoundLabel
+@onready var team_badge: PanelContainer = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/TeamBadge
+@onready var team_avatar: TextureRect = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/TeamBadge/TeamAvatar
+@onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopLeft/TopLeftContent/RoundDots
 @onready var score_pill: PanelContainer = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill
 @onready var score_value: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow/ScoreValue
 @onready var score_delta: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScoreDelta
 @onready var timer_ring: Control = $SafeMargin/MainVBox/TopHud/TopRight/TimerRing
 
 @onready var center_stage: Control = $SafeMargin/MainVBox/CenterStage
-@onready var countdown_backdrop: Label = $SafeMargin/MainVBox/CenterStage/CountdownBackdrop
+@onready var countdown_watermark: Label = $SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WatermarkLayer/CountdownWatermark
 @onready var word_card_wrap: Control = $SafeMargin/MainVBox/CenterStage/WordCardWrap
 @onready var word_card: PanelContainer = $SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard
 @onready var word_label: Label = $SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WordLabel
 @onready var mascot_sprite: TextureRect = $SafeMargin/MainVBox/CenterStage/WordCardWrap/MascotSprite
 @onready var foul_stamp: Label = $SafeMargin/MainVBox/CenterStage/FoulStamp
 
+@onready var bottom_area: Control = $SafeMargin/MainVBox/BottomArea
+@onready var focus_ring: Panel = $SafeMargin/MainVBox/BottomArea/FocusRing
 @onready var btn_foul: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnFoul
 @onready var btn_correct: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnCorrect
 @onready var btn_skip: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/BtnSkip
@@ -54,6 +62,10 @@ var _word_style_gold_color: Color = Color(0.871, 0.671, 0.267, 1)
 var _word_style_gold_shadow: Color = Color(0.02, 0.04, 0.1, 0.36)
 var _word_style_gold_widths: Array[int] = [5, 5, 5, 7]
 var _word_label_settings: LabelSettings = null
+var _team_badge_style: StyleBoxFlat = null
+var _score_pill_style: StyleBoxFlat = null
+var _focused_action: Control = null
+var _focus_ring_tween: Tween = null
 
 var _card_tween: Tween = null
 var _ghost_tween: Tween = null
@@ -92,6 +104,7 @@ func _am() -> Node:
 func _ready() -> void:
 	_setup_word_style()
 	_setup_word_label_settings()
+	_setup_team_styles()
 	_setup_spark_particles()
 	_setup_ding_player()
 	_register_buttons()
@@ -106,6 +119,8 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		_add_web_pause_button()
+	if not get_viewport().size_changed.is_connected(_on_viewport_resized):
+		get_viewport().size_changed.connect(_on_viewport_resized)
 	_capture_layout.call_deferred()
 	_enter_ready()
 	_refresh_ui()
@@ -133,6 +148,20 @@ func _setup_word_label_settings() -> void:
 		return
 	_word_label_settings = word_label.label_settings.duplicate() as LabelSettings
 	word_label.label_settings = _word_label_settings
+
+
+## 隊伍頭像徽章與計分膠囊的樣式需逐場依隊伍色改寫，先複製一份獨立 StyleBoxFlat。
+func _setup_team_styles() -> void:
+	if team_badge != null:
+		var badge_base := team_badge.get_theme_stylebox("panel")
+		if badge_base is StyleBoxFlat:
+			_team_badge_style = (badge_base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			team_badge.add_theme_stylebox_override("panel", _team_badge_style)
+	if score_pill != null:
+		var pill_base := score_pill.get_theme_stylebox("panel")
+		if pill_base is StyleBoxFlat:
+			_score_pill_style = (pill_base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			score_pill.add_theme_stylebox_override("panel", _score_pill_style)
 
 
 func _setup_spark_particles() -> void:
@@ -174,6 +203,13 @@ func _register_buttons() -> void:
 	btn_foul.focus_mode = Control.FOCUS_NONE
 	btn_skip.focus_mode = Control.FOCUS_NONE
 	btn_correct.focus_mode = Control.FOCUS_ALL
+	for btn in [btn_foul, btn_correct, btn_skip]:
+		if btn == null:
+			continue
+		if not btn.focus_entered.is_connected(_on_action_focus_entered):
+			btn.focus_entered.connect(_on_action_focus_entered.bind(btn))
+		if not btn.focus_exited.is_connected(_on_action_focus_exited):
+			btn.focus_exited.connect(_on_action_focus_exited.bind(btn))
 
 
 func _capture_layout() -> void:
@@ -205,8 +241,8 @@ func _enter_ready() -> void:
 	timer_ring.call("reset", _time_left)
 
 	var team: Dictionary = gs.call("get_current_team") if gs != null else {}
-	var tid := str(team.get("id", "frog"))
-	var tname := str(team.get("name", "青蛙隊"))
+	var tid := str(team.get("id", "lion"))
+	var tname := str(team.get("name", "獅子王子"))
 	var cur_round := int(gs.get("current_round")) if gs != null else 1
 	var total_rounds := int(rules.get("rounds_per_team", 2))
 	var team_title := "%s · 第 %d/%d 回合" % [tname, cur_round, total_rounds]
@@ -298,19 +334,101 @@ func _input(event: InputEvent) -> void:
 # HUD / word / mascot refresh
 # ---------------------------------------------------------------------------
 func _refresh_ui() -> void:
-	_refresh_round_label()
+	_refresh_team_hud()
 	_refresh_score()
 	_update_skip_badge()
 	_refresh_word_label()
 	_refresh_mascot_idle()
 
 
-func _refresh_round_label() -> void:
+## 左上以「隊伍頭像徽章 + 回合圓點」取代文字；同時把當前隊伍色套進計分膠囊。
+func _refresh_team_hud() -> void:
 	var gs := _gs()
-	var rules: Dictionary = gs.get("rules") if gs != null else {}
-	var cur_round := int(gs.get("current_round")) if gs != null else 1
-	var total_rounds := maxi(1, int(rules.get("rounds_per_team", 2)))
-	round_label.text = "第%d/%d回合" % [maxi(1, cur_round), total_rounds]
+	if gs == null:
+		return
+	var team: Dictionary = gs.call("get_current_team")
+	var tid := str(team.get("id", "frog"))
+	var team_color := _team_color(team)
+	var rules: Dictionary = gs.get("rules")
+	var cur_round := maxi(1, int(gs.get("current_round")))
+	var total_rounds := clampi(int(rules.get("rounds_per_team", 2)), 1, 10)
+
+	if team_avatar != null:
+		team_avatar.texture = _load_team_tex(tid, "portrait")
+	if _team_badge_style != null:
+		_team_badge_style.bg_color = team_color
+		_team_badge_style.shadow_color = Color(team_color.r, team_color.g, team_color.b, 0.55)
+	if _score_pill_style != null:
+		_score_pill_style.bg_color = SCORE_GOLD_BG.lerp(team_color, 0.32)
+		_score_pill_style.border_color = team_color.darkened(0.18)
+		_score_pill_style.shadow_color = Color(team_color.r, team_color.g, team_color.b, 0.55)
+		_score_pill_style.shadow_size = 18
+	_refresh_round_dots(cur_round, total_rounds)
+
+
+func _team_color(team: Dictionary) -> Color:
+	var raw = team.get("color", null)
+	if raw is Color:
+		return raw
+	if raw is String and not str(raw).is_empty():
+		return Color(str(raw))
+	return Color("#34C759")
+
+
+func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
+	if round_dots == null:
+		return
+	if round_dots.get_child_count() != total_rounds:
+		for old_dot in round_dots.get_children():
+			round_dots.remove_child(old_dot)
+			old_dot.queue_free()
+		for i in range(total_rounds):
+			var fresh := Panel.new()
+			fresh.name = "RoundDot%d" % (i + 1)
+			fresh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			fresh.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			round_dots.add_child(fresh)
+	for i in range(round_dots.get_child_count()):
+		var dot := round_dots.get_child(i) as Panel
+		if dot == null:
+			continue
+		var is_current := (i + 1) == cur_round
+		var is_done := (i + 1) < cur_round
+		var dot_size := 30.0 if is_current else 20.0
+		dot.custom_minimum_size = Vector2(dot_size, dot_size)
+		var sb := StyleBoxFlat.new()
+		sb.corner_radius_top_left = int(dot_size * 0.5)
+		sb.corner_radius_top_right = int(dot_size * 0.5)
+		sb.corner_radius_bottom_right = int(dot_size * 0.5)
+		sb.corner_radius_bottom_left = int(dot_size * 0.5)
+		sb.corner_detail = 16
+		sb.anti_aliasing = true
+		sb.anti_aliasing_size = 1.2
+		if is_current:
+			# 當前回合：大金點 + 白邊 + 金光暈
+			sb.bg_color = Color(1.0, 0.83, 0.29, 1.0)
+			sb.border_color = Color(1, 1, 1, 0.95)
+			sb.set_border_width_all(3)
+			sb.shadow_color = Color(1.0, 0.72, 0.2, 0.75)
+			sb.shadow_size = 10
+			sb.shadow_offset = Vector2.ZERO
+		elif is_done:
+			# 已完成的回合：實心金點
+			sb.bg_color = Color(0.96, 0.77, 0.26, 0.95)
+			sb.border_color = Color(0.45, 0.3, 0.05, 0.75)
+			sb.set_border_width_all(2)
+			sb.shadow_color = Color(0, 0, 0, 0.35)
+			sb.shadow_size = 4
+			sb.shadow_offset = Vector2(0, 2)
+		else:
+			# 未到的回合：深藍空心圓
+			sb.bg_color = Color(0.05, 0.1, 0.24, 0.5)
+			sb.border_color = Color(0.92, 0.95, 1.0, 0.92)
+			sb.set_border_width_all(3)
+			sb.shadow_color = Color(0, 0, 0, 0.4)
+			sb.shadow_size = 4
+			sb.shadow_offset = Vector2(0, 2)
+		dot.add_theme_stylebox_override("panel", sb)
 
 
 func _refresh_score() -> void:
@@ -658,7 +776,7 @@ func _after_skip_slide_out() -> void:
 	word_card.modulate = Color(1, 1, 1, 0)
 	word_card.scale = Vector2(0.86, 0.86)
 	word_card.position = _card_home_pos + Vector2(0, 160)
-	_refresh_round_label()
+	_refresh_team_hud()
 	_refresh_score()
 	_update_skip_badge()
 	_refresh_word_label()
@@ -684,7 +802,7 @@ func _after_foul_shake() -> void:
 		return
 	word_card.position = _card_home_pos
 	word_card.rotation = 0.0
-	_refresh_round_label()
+	_refresh_team_hud()
 	_refresh_score()
 	_update_skip_badge()
 	_refresh_word_label()
@@ -815,7 +933,51 @@ func _bounce_button(btn: Control) -> void:
 
 
 # ---------------------------------------------------------------------------
-# Last 10 seconds: dim, red frame, giant countdown
+# Dock focus ring: 被遙控器焦點選中的 Gemini 圓鈕加上金色焦點環／光暈
+# ---------------------------------------------------------------------------
+func _on_action_focus_entered(btn: Control) -> void:
+	_focused_action = btn
+	_refresh_focus_ring(true)
+
+
+func _on_action_focus_exited(btn: Control) -> void:
+	if _focused_action == btn:
+		_focused_action = null
+		_refresh_focus_ring(false)
+
+
+func _on_viewport_resized() -> void:
+	_refresh_focus_ring(false)
+
+
+func _refresh_focus_ring(animate: bool = false) -> void:
+	if focus_ring == null:
+		return
+	var btn := _focused_action
+	if btn == null or not is_instance_valid(btn) or not btn.is_visible_in_tree():
+		focus_ring.visible = false
+		return
+	if bottom_area == null:
+		return
+	var pad := 12.0
+	var btn_rect := btn.get_global_rect()
+	var origin := bottom_area.get_global_rect().position
+	focus_ring.position = btn_rect.position - origin - Vector2(pad, pad)
+	focus_ring.size = btn_rect.size + Vector2(pad * 2.0, pad * 2.0)
+	focus_ring.pivot_offset = focus_ring.size * 0.5
+	if _focus_ring_tween != null and _focus_ring_tween.is_valid():
+		_focus_ring_tween.kill()
+	focus_ring.visible = true
+	if animate:
+		focus_ring.scale = Vector2(1.16, 1.16)
+		_focus_ring_tween = create_tween()
+		_focus_ring_tween.tween_property(focus_ring, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	else:
+		focus_ring.scale = Vector2.ONE
+
+
+# ---------------------------------------------------------------------------
+# Last 10 seconds: dim, red frame, giant countdown watermark
 # ---------------------------------------------------------------------------
 func _activate_urgent() -> void:
 	if _urgent_mode:
@@ -841,10 +1003,14 @@ func _apply_urgent_frame(whole: int) -> void:
 	if _word_style == null:
 		return
 	var t := clampf(float(whole) / URGENT_SECONDS, 0.0, 1.0)
-	_word_style.border_color = Color(0.91, 0.16, 0.12, 1).lerp(Color(1.0, 0.36, 0.2, 1), 0.3 * (1.0 - t))
-	_word_style.shadow_color = Color(0.42, 0.03, 0.02, 0.46)
+	# 金框 -> 紅框過渡：10 秒先轉一半紅，9 秒起全紅；接近 0 秒時再亮一點。
+	var heat := clampf((URGENT_SECONDS + 1.0 - float(whole)) / 2.0, 0.0, 1.0)
+	var red_col := Color(0.91, 0.16, 0.12, 1).lerp(Color(1.0, 0.36, 0.2, 1), 0.3 * (1.0 - t))
+	_word_style.border_color = _word_style_gold_color.lerp(red_col, heat)
+	_word_style.shadow_color = _word_style_gold_shadow.lerp(Color(0.9, 0.08, 0.05, 0.55), heat)
 	if _word_style_gold_widths.size() >= 4:
-		var extra := int(round(4.0 * t))
+		# 金框 5/5/5/7 → 紅框 10/10/10/12（10 秒）至 11/11/11/13（最後 3 秒）。
+		var extra := roundi(float(URGENT_EXTRA_BORDER_MIN) + float(URGENT_EXTRA_BORDER_MAX - URGENT_EXTRA_BORDER_MIN) * (1.0 - t))
 		_word_style.border_width_left = _word_style_gold_widths[0] + extra
 		_word_style.border_width_top = _word_style_gold_widths[1] + extra
 		_word_style.border_width_right = _word_style_gold_widths[2] + extra
@@ -856,6 +1022,8 @@ func _reset_urgent_state(immediate: bool) -> void:
 	_urgent_mode = false
 	_hide_urgent_number()
 	_dim_background(0.0, 0.0 if immediate else 0.25)
+	if timer_ring != null and timer_ring.has_method("clear_urgent"):
+		timer_ring.call("clear_urgent")
 	if _word_style != null:
 		_word_style.border_color = _word_style_gold_color
 		_word_style.shadow_color = _word_style_gold_shadow
@@ -867,27 +1035,28 @@ func _reset_urgent_state(immediate: bool) -> void:
 		word_card.queue_redraw()
 
 
+## 最後 3 秒：3/2/1 置中浮水印在 WordCard 內、WordLabel 底下（紅色、約 12% 透明）。
 func _show_urgent_number(whole: int) -> void:
-	if countdown_backdrop == null:
+	if countdown_watermark == null:
 		return
-	countdown_backdrop.text = str(whole)
-	countdown_backdrop.visible = true
-	countdown_backdrop.modulate = Color(1, 1, 1, 0.40)
-	countdown_backdrop.pivot_offset = countdown_backdrop.size * 0.5
-	countdown_backdrop.scale = Vector2(1.24, 1.24)
+	countdown_watermark.text = str(whole)
+	countdown_watermark.visible = true
+	countdown_watermark.modulate = Color(1, 1, 1, WATERMARK_ALPHA)
+	countdown_watermark.pivot_offset = countdown_watermark.size * 0.5
+	countdown_watermark.scale = Vector2(1.18, 1.18)
 	if _number_tween != null and _number_tween.is_valid():
 		_number_tween.kill()
 	_number_tween = create_tween()
-	_number_tween.tween_property(countdown_backdrop, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_number_tween.tween_property(countdown_watermark, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _hide_urgent_number() -> void:
 	if _number_tween != null and _number_tween.is_valid():
 		_number_tween.kill()
 	_number_tween = null
-	if countdown_backdrop != null:
-		countdown_backdrop.visible = false
-		countdown_backdrop.modulate = Color(1, 1, 1, 0)
+	if countdown_watermark != null:
+		countdown_watermark.visible = false
+		countdown_watermark.modulate = Color(1, 1, 1, 0)
 
 
 func _on_time_up() -> void:

@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="4_chevron"]
-[ext_resource type="Texture2D" path="res://assets/art/team/frog.webp" id="5_default_headshot"]
+[ext_resource type="Texture2D" path="res://assets/art/team/lion.webp" id="5_default_headshot"]
+[ext_resource type="FontFile" path="res://assets/fonts/NotoSansHK-Bold.ttf" id="6_check_font"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]
 
@@ -25,6 +26,93 @@ shadow_offset = Vector2(0, 6)
 anti_aliasing = true
 anti_aliasing_size = 1.5
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_team_ring"]
+draw_center = false
+border_width_left = 5
+border_width_top = 5
+border_width_right = 5
+border_width_bottom = 5
+border_color = Color(1, 0.905882, 0.462745, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 24
+shadow_color = Color(0.02, 0.04, 0.12, 0.55)
+shadow_size = 4
+anti_aliasing = true
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_team_bar"]
+bg_color = Color(0.2, 0.78, 0.35, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 0.92)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+corner_detail = 20
+shadow_color = Color(0.02, 0.04, 0.12, 0.5)
+shadow_size = 4
+shadow_offset = Vector2(0, 2)
+anti_aliasing = true
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selected_ring"]
+draw_center = false
+border_width_left = 6
+border_width_top = 6
+border_width_right = 6
+border_width_bottom = 6
+border_color = Color(1, 0.905882, 0.462745, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 24
+shadow_color = Color(1, 0.839216, 0.301961, 0.6)
+shadow_size = 8
+anti_aliasing = true
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_check_badge"]
+bg_color = Color(1, 0.839216, 0.282353, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 4
+border_color = Color(1, 0.96, 0.8, 1)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_right = 28
+corner_radius_bottom_left = 28
+corner_detail = 24
+shadow_color = Color(0.02, 0.04, 0.12, 0.55)
+shadow_size = 6
+shadow_offset = Vector2(0, 3)
+anti_aliasing = true
+anti_aliasing_size = 1.2
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_arrow_chip"]
+bg_color = Color(0.047059, 0.101961, 0.258824, 0.94)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.905882, 0.462745, 1)
+corner_radius_top_left = 999
+corner_radius_top_right = 999
+corner_radius_bottom_right = 999
+corner_radius_bottom_left = 999
+corner_detail = 24
+shadow_color = Color(0.01, 0.03, 0.1, 0.6)
+shadow_size = 8
+shadow_offset = Vector2(0, 4)
+anti_aliasing = true
+anti_aliasing_size = 1.2
+
 [node name="TeamCard" type="Button"]
 custom_minimum_size = Vector2(220, 220)
 offset_right = 320.0
@@ -32,6 +120,7 @@ offset_bottom = 320.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 focus_mode = 2
+mouse_default_cursor_shape = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_transparent")
@@ -39,15 +128,24 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
 script = ExtResource("1_script")
 
-[node name="Portrait" type="TextureRect" parent="."]
+[node name="Content" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 10.0
-offset_top = 10.0
-offset_right = -10.0
-offset_bottom = -10.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Portrait" type="TextureRect" parent="Content"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -55,7 +153,7 @@ texture = ExtResource("5_default_headshot")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="EmptyMedallion" type="PanelContainer" parent="."]
+[node name="EmptyMedallion" type="PanelContainer" parent="Content"]
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -70,7 +168,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_empty_medallion")
 
-[node name="QuestionIcon" type="Label" parent="EmptyMedallion"]
+[node name="QuestionIcon" type="Label" parent="Content/EmptyMedallion"]
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 0.96, 0.94)
@@ -83,16 +181,91 @@ text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="TeamColorRing" type="Panel" parent="Content"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 11.0
+offset_top = 11.0
+offset_right = -11.0
+offset_bottom = -11.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_team_ring")
+
+[node name="TeamColorBar" type="Panel" parent="Content"]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -46.0
+offset_top = -32.0
+offset_right = 46.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_team_bar")
+
+[node name="SelectedRing" type="Panel" parent="Content"]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_selected_ring")
+
+[node name="CheckBadge" type="Panel" parent="Content"]
+visible = false
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 0.0
+offset_left = -62.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 62.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_check_badge")
+
+[node name="CheckMark" type="Label" parent="Content/CheckBadge"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_fonts/font = ExtResource("6_check_font")
+theme_override_font_sizes/font_size = 34
+text = "✓"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="SwapLeftBtn" type="Button" parent="."]
 visible = false
+custom_minimum_size = Vector2(84, 84)
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -24.0
-offset_top = -34.0
-offset_right = 28.0
-offset_bottom = 34.0
+offset_left = 4.0
+offset_top = -42.0
+offset_right = 88.0
+offset_bottom = 42.0
 grow_vertical = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -101,6 +274,16 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+
+[node name="ArrowChip" type="Panel" parent="SwapLeftBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_arrow_chip")
 
 [node name="ArrowLeft" type="TextureRect" parent="SwapLeftBtn"]
 layout_mode = 1
@@ -117,16 +300,17 @@ flip_h = true
 
 [node name="SwapRightBtn" type="Button" parent="."]
 visible = false
+custom_minimum_size = Vector2(84, 84)
 layout_mode = 1
 anchors_preset = 6
 anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -28.0
-offset_top = -34.0
-offset_right = 24.0
-offset_bottom = 34.0
+offset_left = -88.0
+offset_top = -42.0
+offset_right = -4.0
+offset_bottom = 42.0
 grow_horizontal = 0
 grow_vertical = 2
 focus_mode = 0
@@ -136,6 +320,16 @@ theme_override_styles/normal = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
+
+[node name="ArrowChip" type="Panel" parent="SwapRightBtn"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_arrow_chip")
 
 [node name="ArrowRight" type="TextureRect" parent="SwapRightBtn"]
 layout_mode = 1

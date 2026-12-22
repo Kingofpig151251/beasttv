@@ -26,6 +26,7 @@ func _run_all() -> void:
 	_test_local_persistence_and_web_overlay()
 	_test_w203_qr_policy()
 	_test_w203_button_nine_slice_fit()
+	await _test_w206_icon_first_play()
 	_test_w204_config_single_source()
 
 	print("============================================================")
@@ -85,16 +86,17 @@ func _test_game_state() -> void:
 	if gs == null:
 		return
 
-	# 1. 8 default teams, unique card_texture StyleBoxes, & Chick #3A1F00 ink color
+	# 1. 4 royal national default teams & unique card_texture StyleBoxes
 	var teams: Array = gs.get("teams")
-	_assert_eq(teams.size(), 8, "GameState has 8 default teams")
+	_assert_eq(teams.size(), 4, "GameState has 4 default royal teams")
 
-	var chick_found := false
-	var chick_ink_ok := false
+	var expected_ids := ["lion", "panda", "shiba", "bunny"]
+	var actual_ids: Array[String] = []
 	var seen_card_textures := {}
 	for t in teams:
 		if typeof(t) == TYPE_DICTIONARY:
 			var tid := str(t.get("id", ""))
+			actual_ids.append(tid)
 			var card_path := str(t.get("card_texture", ""))
 			_assert_true(
 				not card_path.is_empty() and ResourceLoader.exists(card_path),
@@ -105,16 +107,8 @@ func _test_game_state() -> void:
 				var sb = load(card_path)
 				_assert_true(sb is StyleBox, "Team '%s' card_texture loads as StyleBox" % tid)
 				seen_card_textures[card_path] = true
-			if tid == "chick":
-				chick_found = true
-				var ink = t.get("ink_color", Color.WHITE)
-				if ink is String:
-					ink = Color(ink)
-				if ink is Color:
-					chick_ink_ok = _color_matches(ink, Color("#3A1F00"))
-	_assert_eq(seen_card_textures.size(), 8, "All 8 teams have distinct card_texture StyleBoxes")
-	_assert_true(chick_found, "GameState default teams include 'chick'")
-	_assert_true(chick_ink_ok, "GameState Chick team ink_color is #3A1F00")
+	_assert_eq(seen_card_textures.size(), 4, "All 4 royal teams have distinct card_texture StyleBoxes")
+	_assert_eq(actual_ids, expected_ids, "GameState default teams match 4 royal nations (lion, panda, shiba, bunny)")
 
 	# 2. Active team count clamping (2..4)
 	if gs.has_method("set_active_team_count"):
@@ -413,8 +407,8 @@ func _run_scene_and_visual_qa_tests() -> void:
 	for action in ["ui_up", "ui_down", "ui_left", "ui_right", "ui_accept", "ui_cancel"]:
 		_assert_true(InputMap.has_action(action), "InputMap has 6-key action '%s'" % action)
 
-	# Visual QA #7: All 8 team sprites (team/*.webp) exist and load cleanly
-	var team_ids := ["frog", "fox", "penguin", "octopus", "chick", "bunny", "dolphin", "bear"]
+	# Visual QA #7: All 4 royal national team sprites (team/*.webp) exist and load cleanly
+	var team_ids := ["lion", "panda", "shiba", "bunny"]
 	var poses := ["", "idle", "correct", "foul", "skip"]
 	var missing_sprites: Array[String] = []
 	for tid in team_ids:
@@ -428,7 +422,7 @@ func _run_scene_and_visual_qa_tests() -> void:
 					missing_sprites.append(path + " (not Texture2D)")
 	_assert_true(
 		missing_sprites.is_empty(),
-		"Visual QA #7: All 40 team WebP sprites exist and load cleanly",
+		"Visual QA #7: All 20 royal team WebP sprites exist and load cleanly",
 		"missing/invalid: %s" % str(missing_sprites)
 	)
 
@@ -502,22 +496,191 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 	inst.free()
 
 
-func _verify_setup_chick_ink(setup_root: Node) -> void:
-	# Visual QA #3: Chick team yellow card text color is #3A1F00
-	var chick_nodes := _find_text_controls_with_text(setup_root, "小雞")
-	if chick_nodes.is_empty():
-		_assert_true(false, "Visual QA #3: 02_Setup renders Chick team card when 8 teams active", "no Label or Button containing '小雞' found")
+func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
+	# W207: icon-first selection cues — team-colour ring/bar, gold SelectedRing + ✓ badge,
+	# >=64px swap arrows, symbol-only hint row; no team-name or hint-sentence Labels.
+	if gs == null:
 		return
+	var saved_teams: Array = (gs.get("teams") as Array).duplicate(true)
+	var saved_count: int = int(gs.get("active_team_count"))
+	if setup_root.has_method("_exit_picking_mode"):
+		setup_root.call("_exit_picking_mode")
+	gs.set("active_team_count", 4)
+	setup_root.call("_refresh_all")
 
-	var ink_ok := false
-	for ctrl in chick_nodes:
-		var col: Color = ctrl.get_theme_color("font_color")
-		if ctrl is Label and (ctrl as Label).label_settings != null:
-			col = (ctrl as Label).label_settings.font_color
-		if _color_matches(col, Color("#3A1F00")):
-			ink_ok = true
-			break
-	_assert_true(ink_ok, "Visual QA #3: 02_Setup Chick team yellow card text color is #3A1F00")
+	# 1) Icon-only text: only the title, '?' medallions and '✓' badges are Labels.
+	var allowed_labels := ["隊伍設定", "?", "✓"]
+	var bad_labels: Array[String] = []
+	for lbl in _collect_labels(setup_root):
+		if not (lbl.text in allowed_labels):
+			bad_labels.append("%s='%s'" % [lbl.name, lbl.text])
+	_assert_true(
+		bad_labels.is_empty(),
+		"W207: 02_Setup has no team-name or hint-sentence Labels (icons only)",
+		"unexpected Labels: %s" % str(bad_labels)
+	)
+
+	# 2) Active cards carry a team-coloured ring + colour bar (different per team).
+	var row := _find_node_by_name(setup_root, "TeamCardsRow")
+	var card0: Node = null
+	var card1: Node = null
+	if row != null and row.get_child_count() > 0:
+		var slot0 := row.get_child(0)
+		if slot0.get_child_count() > 0:
+			card0 = slot0.get_child(0)
+	if row != null and row.get_child_count() > 1:
+		var slot1 := row.get_child(1)
+		if slot1.get_child_count() > 0:
+			card1 = slot1.get_child(0)
+	var teams: Array = gs.get("teams")
+	var ring0_ok := false
+	var bar0_ok := false
+	var ring1_ok := false
+	if card0 != null and teams.size() > 0:
+		var team0_color: Color = teams[0]["color"]
+		var ring0 := _find_node_by_name(card0, "TeamColorRing") as Panel
+		if ring0 != null and ring0.is_visible_in_tree() and ring0.get_theme_stylebox("panel") is StyleBoxFlat:
+			var rsb := ring0.get_theme_stylebox("panel") as StyleBoxFlat
+			ring0_ok = rsb.draw_center == false and rsb.border_width_top >= 4 and _color_matches(rsb.border_color, team0_color.lightened(0.14), 0.03)
+		var bar0 := _find_node_by_name(card0, "TeamColorBar") as Panel
+		if bar0 != null and bar0.is_visible_in_tree() and bar0.get_theme_stylebox("panel") is StyleBoxFlat:
+			var bsb := bar0.get_theme_stylebox("panel") as StyleBoxFlat
+			bar0_ok = bsb.corner_radius_top_left >= 6 and _color_matches(bsb.bg_color, team0_color.lightened(0.06), 0.03)
+	if card1 != null and teams.size() > 1:
+		var team0_c: Color = teams[0]["color"]
+		var team1_color: Color = teams[1]["color"]
+		var ring1 := _find_node_by_name(card1, "TeamColorRing") as Panel
+		if ring1 != null and ring1.get_theme_stylebox("panel") is StyleBoxFlat:
+			var rsb1 := ring1.get_theme_stylebox("panel") as StyleBoxFlat
+			ring1_ok = (
+				_color_matches(rsb1.border_color, team1_color.lightened(0.14), 0.03)
+				and not _color_matches(rsb1.border_color, team0_c.lightened(0.14), 0.05)
+			)
+	_assert_true(
+		ring0_ok and bar0_ok and ring1_ok,
+		"W207: 02_Setup active cards show per-team colour ring and colour bar",
+		"ring0=%s bar0=%s ring1=%s" % [str(ring0_ok), str(bar0_ok), str(ring1_ok)]
+	)
+
+	# 3) 2-team mode keeps the ? medallions and hides team-colour accents on empty seats.
+	gs.set("active_team_count", 2)
+	setup_root.call("_refresh_all")
+	var empty_card := _find_node_by_name(setup_root, "TeamCard_Empty_2")
+	var empty_ok := false
+	if empty_card != null:
+		var medallion := _find_node_by_name(empty_card, "EmptyMedallion") as Control
+		var q_icon := _find_node_by_name(empty_card, "QuestionIcon") as Label
+		var empty_ring := _find_node_by_name(empty_card, "TeamColorRing") as Control
+		var empty_bar := _find_node_by_name(empty_card, "TeamColorBar") as Control
+		empty_ok = (
+			medallion != null and medallion.is_visible_in_tree()
+			and q_icon != null and q_icon.text == "?"
+			and empty_ring != null and not empty_ring.visible
+			and empty_bar != null and not empty_bar.visible
+		)
+	_assert_true(
+		empty_ok,
+		"W207: 02_Setup empty seats keep the ? medallion without team-colour cues"
+	)
+
+	# 4) Selecting a team (picking mode): gold SelectedRing + ✓ badge + FocusFX overlay + ~1.06 scale,
+	#    and both swap arrows are >= 64px hit targets with StyleBoxEmpty button styles.
+	gs.set("active_team_count", 4)
+	setup_root.call("_refresh_all")
+	setup_root.call("_on_team_card_pressed", 1)
+	var picked_card := _find_node_by_name(setup_root, "TeamCard_1")
+	var picked_ok := false
+	var arrows_ok := false
+	var scale_ok := false
+	if picked_card != null:
+		var sel_ring := _find_node_by_name(picked_card, "SelectedRing") as Panel
+		var badge := _find_node_by_name(picked_card, "CheckBadge") as Control
+		var mark := _find_node_by_name(picked_card, "CheckMark") as Label
+		var sel_gold := false
+		if sel_ring != null and sel_ring.is_visible_in_tree() and sel_ring.get_theme_stylebox("panel") is StyleBoxFlat:
+			var ssb := sel_ring.get_theme_stylebox("panel") as StyleBoxFlat
+			sel_gold = (
+				ssb.draw_center == false
+				and ssb.border_width_top >= 5
+				and ssb.border_color.r >= 0.9
+				and ssb.border_color.g >= 0.8
+				and ssb.border_color.b <= 0.8
+			)
+		picked_ok = (
+			sel_gold
+			and badge != null and badge.is_visible_in_tree()
+			and mark != null and mark.text == "✓"
+			and bool(picked_card.call("is_picking"))
+		)
+		var lbtn := _find_node_by_name(picked_card, "SwapLeftBtn") as Button
+		var rbtn := _find_node_by_name(picked_card, "SwapRightBtn") as Button
+		if lbtn != null and rbtn != null:
+			var lw := lbtn.offset_right - lbtn.offset_left
+			var rw := rbtn.offset_right - rbtn.offset_left
+			var empty_styles := (
+				lbtn.get_theme_stylebox("normal") is StyleBoxEmpty
+				and lbtn.get_theme_stylebox("hover") is StyleBoxEmpty
+				and lbtn.get_theme_stylebox("pressed") is StyleBoxEmpty
+				and rbtn.get_theme_stylebox("normal") is StyleBoxEmpty
+				and rbtn.get_theme_stylebox("hover") is StyleBoxEmpty
+				and rbtn.get_theme_stylebox("pressed") is StyleBoxEmpty
+			)
+			var chips := (
+				_find_node_by_name(lbtn, "ArrowChip") != null
+				and _find_node_by_name(rbtn, "ArrowChip") != null
+				and _find_node_by_name(lbtn, "ArrowLeft") is TextureRect
+				and _find_node_by_name(rbtn, "ArrowRight") is TextureRect
+			)
+			arrows_ok = (
+				lbtn.is_visible_in_tree() and rbtn.is_visible_in_tree()
+				and lw >= 64.0 and rw >= 64.0
+				and lbtn.custom_minimum_size.x >= 64.0 and rbtn.custom_minimum_size.x >= 64.0
+				and empty_styles and chips
+			)
+		var const_map: Dictionary = (picked_card.get_script() as Script).get_script_constant_map()
+		var content_scale := float(const_map.get("SELECTED_CONTENT_SCALE", 0.0))
+		scale_ok = (
+			picked_card.get_node_or_null("FocusRingOverlay") != null
+			and picked_card.has_meta("_focus_fx_registered")
+			and absf(content_scale * 1.032 - 1.06) <= 0.01
+		)
+	_assert_true(
+		picked_ok,
+		"W207: 02_Setup picking card shows obvious gold SelectedRing and ✓ badge"
+	)
+	_assert_true(
+		arrows_ok,
+		"W207: 02_Setup swap arrows have >=64px hit area, StyleBoxEmpty styles and icon chips"
+	)
+	_assert_true(
+		scale_ok,
+		"W207: 02_Setup picking card keeps FocusFX ring and ~1.06 combined scale"
+	)
+
+	# 5) Hint row: exactly three controller symbols (◀ ▶ + gold ✓), no text sentence.
+	var hint_row := _find_node_by_name(setup_root, "HintRow")
+	var hint_left := _find_node_by_name(setup_root, "HintLeft") as TextureRect
+	var hint_right := _find_node_by_name(setup_root, "HintRight") as TextureRect
+	var hint_confirm := _find_node_by_name(setup_root, "HintConfirm")
+	var hint_check := _find_node_by_name(setup_root, "HintConfirmCheck") as Label
+	var hint_ok := (
+		hint_row != null and hint_row.get_child_count() == 3
+		and hint_left != null and hint_left.texture != null
+		and hint_right != null and hint_right.texture != null
+		and hint_confirm != null and hint_check != null and hint_check.text == "✓"
+		and hint_left.modulate.a >= 0.9
+	)
+	_assert_true(
+		hint_ok,
+		"W207: 02_Setup hint row uses three symbols only (◀ ▶ + gold ✓) and brightens while picking"
+	)
+
+	# Leave the scene and GameState as found.
+	if setup_root.has_method("_exit_picking_mode"):
+		setup_root.call("_exit_picking_mode")
+	gs.set("teams", saved_teams)
+	gs.set("active_team_count", saved_count)
+	setup_root.call("_refresh_all")
 
 
 func _verify_setup_regressions(setup_root: Node) -> void:
@@ -553,8 +716,8 @@ func _verify_setup_regressions(setup_root: Node) -> void:
 		setup_root.call("_step_slot_character", 2, -1)
 		_assert_eq(int(gs.get("active_team_count")), 2, "Regression: 02_Setup stepping left on 3P drops shutter back to 2 teams")
 
-	# When 4 teams active, stepping slot 1 forward (+1) swaps in teams[4] and pushes old slot 1 to bench tail
-	gs.set("active_team_count", 4)
+	# When 3 teams active, stepping slot 1 forward (+1) swaps in benched teams[3] and pushes old slot 1 to bench tail
+	gs.set("active_team_count", 3)
 	setup_root.call("_refresh_all")
 	var snap: Array[String] = []
 	for t in (gs.get("teams") as Array):
@@ -565,10 +728,9 @@ func _verify_setup_regressions(setup_root: Node) -> void:
 	var after: Array = gs.get("teams")
 	var cycle_ok := (
 		str(after[0]["id"]) == snap[0]
-		and str(after[1]["id"]) == snap[4]
+		and str(after[1]["id"]) == snap[3]
 		and str(after[2]["id"]) == snap[2]
-		and str(after[3]["id"]) == snap[3]
-		and str(after[7]["id"]) == snap[1]
+		and str(after[3]["id"]) == snap[1]
 	)
 	_assert_true(
 		cycle_ok,
@@ -578,6 +740,7 @@ func _verify_setup_regressions(setup_root: Node) -> void:
 	# Restore original GameState
 	gs.set("teams", orig_teams)
 	gs.set("active_team_count", orig_count)
+	_verify_setup_icon_first(setup_root, gs)
 
 
 func _verify_settings_web_close_orb(settings_root: Node) -> void:
@@ -609,6 +772,7 @@ func _verify_play_stage(play_root: Node) -> void:
 		)
 
 	# Visual QA #4: Play stage word card has zero category/difficulty/live-score labels
+	# (W206: WordCard now also hosts the centered CountdownWatermark behind WordLabel.)
 	var word_card: Node = _find_node_by_name(play_root, "WordCard")
 	if word_card == null:
 		word_card = _find_node_by_name(play_root, "PanelWordCard")
@@ -616,14 +780,20 @@ func _verify_play_stage(play_root: Node) -> void:
 	if word_card != null:
 		var labels := _collect_labels(word_card)
 		var forbidden_meta := false
+		var word_label_count := 0
+		var watermark_count := 0
 		for l in labels:
 			var t := l.text
 			if t.contains("分類") or t.contains("難度") or t.contains("★") or t.contains("分"):
 				forbidden_meta = true
+			if l.name == "CountdownWatermark":
+				watermark_count += 1
+			else:
+				word_label_count += 1
 		_assert_true(
-			labels.size() <= 1 and not forbidden_meta,
-			"Visual QA #4: WordCard has only word label (no category/difficulty/live score)",
-			"label_count=%d" % labels.size()
+			word_label_count == 1 and watermark_count == 1 and not forbidden_meta,
+			"Visual QA #4: WordCard has only word label + countdown watermark (no category/difficulty/live score)",
+			"word_labels=%d watermarks=%d total=%d" % [word_label_count, watermark_count, labels.size()]
 		)
 
 	# Visual QA #5: 3-button dock order (BtnFoul, BtnCorrect largest, BtnSkip + SkipBadge)
@@ -1059,3 +1229,259 @@ func _test_w204_config_single_source() -> void:
 		int((cfg.call("get_value", "team_count", -1))) == int(orig_cfg.get("team_count", -1)),
 		"W204: ConfigStore snapshot restored"
 	)
+
+
+# ============================================================================
+# W206: Icon-first Play (watermark countdown, team badge + round dots, dock plate/focus ring)
+# ============================================================================
+
+func _test_w206_icon_first_play() -> void:
+	print("\n--- W206 Icon-First Play Tests ---")
+	var gs: Node = root.get_node_or_null("GameState")
+	_assert_true(gs != null, "W206: GameState autoload exists")
+	if gs == null:
+		return
+	var packed: PackedScene = load("res://scenes/03_Play.tscn")
+	var play: Node = packed.instantiate() if packed != null else null
+	_assert_true(play != null, "W206: 03_Play.tscn loads")
+	if play == null:
+		return
+
+	var orig_rules: Dictionary = (gs.get("rules") as Dictionary).duplicate(true)
+	var orig_team_index: int = int(gs.get("current_team_index"))
+	var orig_round: int = int(gs.get("current_round"))
+	var orig_teams: Array = (gs.get("teams") as Array).duplicate(true)
+	gs.set("active_team_count", 4)
+	gs.call("apply_config", {"rules": {"round_seconds": 90, "rounds_per_team": 2, "max_skips": 3, "foul_penalty": -1}})
+	gs.call("start_new_game")
+	root.add_child(play)
+	await process_frame
+	await process_frame
+
+	# 1) 舊文字回合標籤已移除；左上只有隊伍頭像徽章 + 回合圓點。
+	var top_left: Node = _find_node_by_name(play, "TopLeft")
+	_assert_true(_find_node_by_name(play, "RoundLabel") == null, "W206: old text RoundLabel is removed")
+	_assert_true(
+		top_left != null and _collect_labels(top_left).is_empty(),
+		"W206: TopLeft has no text label (avatar badge + round dots only)"
+	)
+	var badge := _find_node_by_name(play, "TeamBadge") as PanelContainer
+	var avatar := _find_node_by_name(play, "TeamAvatar") as TextureRect
+	var dots := _find_node_by_name(play, "RoundDots") as HBoxContainer
+	_assert_true(
+		badge != null and avatar != null and avatar.texture != null,
+		"W206: current team avatar badge is present with a headshot texture"
+	)
+	_assert_true(
+		avatar != null and avatar.texture != null and avatar.texture.resource_path.ends_with("/lion.webp"),
+		"W206: team avatar reuses existing team sprite asset",
+		avatar.texture.resource_path if avatar != null and avatar.texture != null else "null"
+	)
+	_assert_true(dots != null and dots.get_child_count() == 2, "W206: RoundDots renders total_rounds (2) icon dots")
+
+	# 隊伍色：徽章外圈與 ScorePill 邊框／底色／光暈（獅子紅）。
+	var lion_color := Color("#DC2626")
+	if badge != null:
+		var badge_sb := badge.get_theme_stylebox("panel")
+		_assert_true(
+			badge_sb is StyleBoxFlat and _color_matches((badge_sb as StyleBoxFlat).bg_color, lion_color, 0.03),
+			"W206: TeamBadge ring uses current team colour (lion crimson)"
+		)
+	var pill := _find_node_by_name(play, "ScorePill") as PanelContainer
+	var pill_sb = pill.get_theme_stylebox("panel") if pill != null else null
+	if pill_sb is StyleBoxFlat:
+		var psb := pill_sb as StyleBoxFlat
+		_assert_true(
+			absf(psb.shadow_color.r - lion_color.r) < 0.05 and absf(psb.shadow_color.g - lion_color.g) < 0.05,
+			"W206: ScorePill glow carries current team colour",
+			"shadow=%s" % str(psb.shadow_color)
+		)
+		_assert_true(
+			psb.border_color.r > psb.border_color.b + 0.15,
+			"W206: ScorePill border carries current team colour",
+			"border=%s" % str(psb.border_color)
+		)
+	else:
+		_assert_true(false, "W206: ScorePill uses a StyleBoxFlat")
+
+	# 回合圓點：第 1 回合時第 1 點較大（當前），第 2 回合時移到第 2 點。
+	if dots != null and dots.get_child_count() == 2:
+		var d0 := dots.get_child(0) as Panel
+		var d1 := dots.get_child(1) as Panel
+		_assert_true(
+			d0 != null and d1 != null and d0.custom_minimum_size.x > d1.custom_minimum_size.x,
+			"W206: round 1 emphasises the first round dot"
+		)
+		gs.set("current_round", 2)
+		play.call("_refresh_ui")
+		_assert_true(
+			(dots.get_child(0) as Panel).custom_minimum_size.x < (dots.get_child(1) as Panel).custom_minimum_size.x,
+			"W206: round 2 moves the emphasised dot to the second position"
+		)
+		gs.set("current_round", 1)
+		play.call("_refresh_ui")
+
+	# 換隊時徽章外圈與頭像跟著換（熊貓翡翠綠）。
+	gs.set("current_team_index", 1)
+	play.call("_refresh_ui")
+	if badge != null:
+		var badge_sb2 := badge.get_theme_stylebox("panel")
+		_assert_true(
+			badge_sb2 is StyleBoxFlat and _color_matches((badge_sb2 as StyleBoxFlat).bg_color, Color("#10B981"), 0.03),
+			"W206: TeamBadge ring follows the current team when the turn changes (panda jade)"
+		)
+	_assert_true(
+		avatar != null and avatar.texture != null and avatar.texture.resource_path.ends_with("/panda.webp"),
+		"W206: team avatar switches with the current team"
+	)
+	gs.set("current_team_index", 0)
+	play.call("_refresh_ui")
+
+	# 2) 倒數浮水印在 WordCard 內、WordLabel 之後繪製（即在其底下）。
+	var watermark := _find_node_by_name(play, "CountdownWatermark") as Label
+	var word_card := _find_node_by_name(play, "WordCard") as PanelContainer
+	var word_label := _find_node_by_name(play, "WordLabel") as Label
+	_assert_true(_find_node_by_name(play, "CountdownBackdrop") == null, "W206: old offset CountdownBackdrop node is removed")
+	_assert_true(
+		watermark != null and word_card != null and word_card.is_ancestor_of(watermark),
+		"W206: CountdownWatermark lives inside WordCard"
+	)
+	_assert_true(
+		watermark != null and word_label != null and watermark.get_parent().get_index() < word_label.get_index(),
+		"W206: watermark layer is drawn behind WordLabel"
+	)
+	if watermark != null:
+		play.call("_show_urgent_number", 3)
+		_assert_true(watermark.visible and watermark.text == "3", "W206: _show_urgent_number shows 3/2/1 in the watermark")
+		_assert_true(
+			absf(watermark.modulate.a - 0.12) < 0.02,
+			"W206: watermark uses ~12% alpha",
+			"alpha=%.3f" % watermark.modulate.a
+		)
+		var wls := watermark.label_settings
+		_assert_true(
+			wls != null and wls.font_size >= 380 and wls.font_size <= 440,
+			"W206: watermark font size is ~420px",
+			"size=%s" % (str(wls.font_size) if wls != null else "null")
+		)
+		_assert_true(
+			wls != null and wls.font_color.r > 0.8 and wls.font_color.g < 0.3,
+			"W206: watermark is red"
+		)
+		play.call("_hide_urgent_number")
+		_assert_true(not watermark.visible, "W206: _hide_urgent_number hides the watermark")
+
+	# 紅框：最後 3 秒約 10–13px、紅色；10 秒時已加粗並開始由金轉紅。
+	play.call("_apply_urgent_frame", 3)
+	var ws := word_card.get_theme_stylebox("panel") as StyleBoxFlat if word_card != null else null
+	if ws != null:
+		_assert_true(
+			ws.border_width_left >= 10 and ws.border_width_left <= 13
+				and ws.border_width_top >= 10 and ws.border_width_right >= 10
+				and ws.border_width_bottom >= 12 and ws.border_width_bottom <= 15,
+			"W206: last-3s red frame is ~10-12px thick",
+			"%d/%d/%d/%d" % [ws.border_width_left, ws.border_width_top, ws.border_width_right, ws.border_width_bottom]
+		)
+		_assert_true(ws.border_color.r > ws.border_color.g + 0.4, "W206: last-3s frame colour is red", str(ws.border_color))
+		play.call("_apply_urgent_frame", 10)
+		_assert_true(
+			ws.border_width_left >= 9 and ws.border_width_left <= 12 and ws.border_color.r > ws.border_color.g + 0.3,
+			"W206: frame is already thickened and turning red at 10s",
+			"w=%d color=%s" % [ws.border_width_left, str(ws.border_color)]
+		)
+	else:
+		_assert_true(false, "W206: WordCard has an overridden StyleBoxFlat panel")
+	play.call("_reset_urgent_state", true)
+
+	# TimerRing：<=10 秒字級 72–80、數字與環轉紅；>10 秒還原。
+	var ring := _find_node_by_name(play, "TimerRing")
+	if ring != null:
+		ring.call("reset", 90.0)
+		ring.call("set_time", 3.0)
+		var tls := (ring.get_node("TimerLabel") as Label).label_settings
+		var tprog := ring.get_node("TimerProgress") as TextureProgressBar
+		_assert_true(bool(ring.call("is_urgent")), "W206: TimerRing enters urgent mode at <=10s")
+		var dfs := int(ring.call("get_digit_font_size"))
+		_assert_true(dfs >= 72 and dfs <= 80, "W206: urgent TimerRing digit is ~72-80px", str(dfs))
+		_assert_true(
+			tls != null and tls.font_color.r > tls.font_color.g + 0.4,
+			"W206: urgent TimerRing digit turns red",
+			str(tls.font_color) if tls != null else "null"
+		)
+		_assert_true(
+			tprog != null and tprog.tint_progress.r > tprog.tint_progress.g,
+			"W206: urgent TimerRing progress ring turns red",
+			str(tprog.tint_progress) if tprog != null else "null"
+		)
+		ring.call("set_time", 30.0)
+		_assert_true(
+			not bool(ring.call("is_urgent")) and int(ring.call("get_digit_font_size")) < 60,
+			"W206: TimerRing restores normal size/colour above 10s"
+		)
+
+	# 3) 底部深藍玻璃底板 + 焦點金環；Gemini 圓鈕原圖保留。
+	var dock_plate := _find_node_by_name(play, "DockPlate") as Panel
+	var focus_ring := _find_node_by_name(play, "FocusRing") as Panel
+	var dock := _find_node_by_name(play, "BottomActionDock") as Control
+	_assert_true(
+		dock_plate != null and dock_plate.get_theme_stylebox("panel") is StyleBoxFlat,
+		"W206: dock plate behind the three round buttons exists"
+	)
+	if dock_plate != null and dock_plate.get_theme_stylebox("panel") is StyleBoxFlat:
+		var dsb := dock_plate.get_theme_stylebox("panel") as StyleBoxFlat
+		_assert_true(
+			dsb.bg_color.a >= 0.45 and dsb.bg_color.a <= 0.6 and dsb.bg_color.b > dsb.bg_color.r,
+			"W206: dock plate is ~50% transparent deep blue glass",
+			"bg=%s" % str(dsb.bg_color)
+		)
+		_assert_true(dsb.corner_radius_top_left >= 24, "W206: dock plate has rounded corners")
+	_assert_true(
+		dock_plate != null and dock != null and dock_plate.get_index() < dock.get_index(),
+		"W206: dock plate is drawn behind the Gemini round buttons"
+	)
+	_assert_true(
+		focus_ring != null and dock != null and focus_ring.get_index() < dock.get_index(),
+		"W206: FocusRing is drawn behind the dock buttons"
+	)
+	var icon_correct := _find_node_by_name(play, "IconCorrect") as TextureRect
+	var icon_foul := _find_node_by_name(play, "IconFoul") as TextureRect
+	var icon_skip := _find_node_by_name(play, "IconSkip") as TextureRect
+	_assert_true(
+		icon_correct != null and icon_correct.texture != null and icon_correct.texture.resource_path.ends_with("btn-play-correct.png"),
+		"W206: Gemini ✓ round button art is preserved"
+	)
+	_assert_true(
+		icon_foul != null and icon_foul.texture != null and icon_foul.texture.resource_path.ends_with("btn-play-foul.png"),
+		"W206: Gemini ✕ round button art is preserved"
+	)
+	_assert_true(
+		icon_skip != null and icon_skip.texture != null and icon_skip.texture.resource_path.ends_with("btn-play-skip.png"),
+		"W206: Gemini ⏩ round button art is preserved"
+	)
+
+	# 焦點金環：focus 進入時包住該按鈕，離開時隱藏。
+	var btn_correct := _find_node_by_name(play, "BtnCorrect") as Control
+	if focus_ring != null and btn_correct != null:
+		play.call("_on_action_focus_entered", btn_correct)
+		_assert_true(focus_ring.visible, "W206: focused action button shows the gold FocusRing")
+		_assert_true(
+			focus_ring.get_global_rect().encloses(btn_correct.get_global_rect()),
+			"W206: FocusRing encloses the focused Gemini button"
+		)
+		play.call("_on_action_focus_exited", btn_correct)
+		_assert_true(not focus_ring.visible, "W206: FocusRing hides when focus leaves the action button")
+
+	# 真實流程：進入 PLAYING 會把焦點放到 ✓，焦點環應出現。
+	play.call("_enter_playing")
+	await process_frame
+	if focus_ring != null and btn_correct != null:
+		_assert_true(focus_ring.visible, "W206: entering PLAYING focuses ✓ and shows the gold focus ring")
+	if watermark != null:
+		_assert_true(not watermark.visible, "W206: watermark stays hidden outside the last 3 seconds")
+
+	root.remove_child(play)
+	play.free()
+	gs.set("teams", orig_teams)
+	gs.set("rules", orig_rules)
+	gs.set("current_team_index", orig_team_index)
+	gs.set("current_round", orig_round)

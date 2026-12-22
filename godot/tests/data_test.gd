@@ -94,7 +94,7 @@ func _test_config() -> void:
 	check(store.get_value("foul_penalty", -1) == 1, "預設 foul_penalty = 1")
 	check(store.get_value("team_count", 0) == 2, "預設 team_count = 2")
 	check(
-		store.get_value("team_names", []) == ["兔兔隊", "棕熊隊", "狐狸隊", "企鵝隊"],
+		store.get_value("team_names", []) == ["獅子王子", "熊貓皇帝", "柴犬將軍", "白兔公主"],
 		"預設 team_names 為四隊名稱"
 	)
 	check(store.get_value("not_exists", "fallback") == "fallback", "get_value 未知鍵回傳 default_val")
@@ -184,7 +184,7 @@ func _test_config() -> void:
 	check(bad_store.get_value("turn_seconds", 0) == 90, "壞 JSON 降級回預設 turn_seconds")
 	check(bad_store.get_value("rounds", 0) == 2, "壞 JSON 降級回預設 rounds")
 	check(
-		bad_store.get_value("team_names", []) == ["兔兔隊", "棕熊隊", "狐狸隊", "企鵝隊"],
+		bad_store.get_value("team_names", []) == ["獅子王子", "熊貓皇帝", "柴犬將軍", "白兔公主"],
 		"壞 JSON 降級回預設 team_names"
 	)
 	_remove_user_file("config.json")
