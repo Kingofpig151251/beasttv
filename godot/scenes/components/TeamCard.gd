@@ -1,19 +1,18 @@
 extends Button
 
 signal card_selected(slot_index: int)
-signal rename_requested(slot_index: int)
 signal swap_step_requested(slot_index: int, delta: int)
 
 const CHICK_INK := Color("#3A1F00")
 const EMPTY_TEXT_COLOR := Color(0.84, 0.9, 0.98, 0.95)
 const POD_SHADER := preload("res://shaders/team_pod_tint.gdshader")
 
-@onready var pod_backdrop: ColorRect = $PodBackdrop
+@onready var pod_backdrop: Panel = $PodBackdrop
 @onready var portrait: TextureRect = $Portrait
 @onready var pod_frame_active: TextureRect = $PodFrameActive
 @onready var pod_frame_empty: TextureRect = $PodFrameEmpty
 @onready var slot_tag_label: Label = $SlotTagLabel
-@onready var name_btn: Button = $TeamName
+@onready var name_label: Label = $TeamName
 @onready var swap_left_btn: Button = $SwapLeftBtn
 @onready var swap_right_btn: Button = $SwapRightBtn
 
@@ -21,6 +20,7 @@ var _slot_index: int = 0
 var _is_empty: bool = false
 var _is_picking: bool = false
 var _pod_mat: ShaderMaterial = null
+var _backdrop_sb: StyleBoxFlat = null
 var _arrow_tween: Tween = null
 
 
@@ -29,12 +29,12 @@ func _ready() -> void:
 	_pod_mat.shader = POD_SHADER
 	pod_frame_active.material = _pod_mat
 
+	var orig_sb := pod_backdrop.get_theme_stylebox("panel") as StyleBoxFlat
+	_backdrop_sb = orig_sb.duplicate() if orig_sb != null else StyleBoxFlat.new()
+	pod_backdrop.add_theme_stylebox_override("panel", _backdrop_sb)
+
 	pressed.connect(func() -> void:
 		card_selected.emit(_slot_index)
-	)
-	name_btn.pressed.connect(func() -> void:
-		if not _is_empty and not _is_picking:
-			rename_requested.emit(_slot_index)
 	)
 	swap_left_btn.pressed.connect(func() -> void:
 		swap_step_requested.emit(_slot_index, -1)
@@ -61,14 +61,14 @@ func set_picking(active: bool) -> void:
 	if active and is_inside_tree():
 		_arrow_tween = create_tween().set_loops()
 		_arrow_tween.set_parallel(true)
-		_arrow_tween.tween_property(swap_left_btn, "offset_left", -28.0, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_right", 28.0, 0.38).set_trans(Tween.TRANS_SINE)
+		_arrow_tween.tween_property(swap_left_btn, "offset_left", -26.0, 0.38).set_trans(Tween.TRANS_SINE)
+		_arrow_tween.tween_property(swap_right_btn, "offset_right", 26.0, 0.38).set_trans(Tween.TRANS_SINE)
 		_arrow_tween.chain().set_parallel(true)
-		_arrow_tween.tween_property(swap_left_btn, "offset_left", -22.0, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_right", 22.0, 0.38).set_trans(Tween.TRANS_SINE)
+		_arrow_tween.tween_property(swap_left_btn, "offset_left", -20.0, 0.38).set_trans(Tween.TRANS_SINE)
+		_arrow_tween.tween_property(swap_right_btn, "offset_right", 20.0, 0.38).set_trans(Tween.TRANS_SINE)
 	else:
-		swap_left_btn.offset_left = -22.0
-		swap_right_btn.offset_right = 22.0
+		swap_left_btn.offset_left = -20.0
+		swap_right_btn.offset_right = 20.0
 
 
 func _update_focus_visual() -> void:
@@ -94,7 +94,8 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	var base_col: Color = team.get("color", Color("#34C759"))
 	var dark_col: Color = base_col.darkened(0.68)
 	var hi_col: Color = base_col.lightened(0.64)
-	pod_backdrop.color = Color(dark_col.r, dark_col.g, dark_col.b, 0.66)
+	if _backdrop_sb != null:
+		_backdrop_sb.bg_color = Color(dark_col.r, dark_col.g, dark_col.b, 0.68)
 	if _pod_mat != null:
 		_pod_mat.set_shader_parameter("dark_color", dark_col)
 		_pod_mat.set_shader_parameter("main_color", base_col)
@@ -108,24 +109,20 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	elif ResourceLoader.exists(fallback_path):
 		portrait.texture = load(fallback_path)
 
-	name_btn.anchor_top = 0.70
-	name_btn.anchor_bottom = 0.81
-	name_btn.disabled = false
-	name_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	name_btn.text = str(team.get("name", "隊伍 %d" % (slot_index + 1)))
-	name_btn.add_theme_font_size_override("font_size", 30)
+	name_label.anchor_top = 0.70
+	name_label.anchor_bottom = 0.81
+	name_label.text = str(team.get("name", "隊伍 %d" % (slot_index + 1)))
+	name_label.add_theme_font_size_override("font_size", 30)
 
 	var ink: Color = team.get("ink_color", Color.WHITE)
 	if tid == "chick":
 		ink = CHICK_INK
-	name_btn.add_theme_color_override("font_color", ink)
-	name_btn.add_theme_color_override("font_hover_color", ink.lightened(0.2))
-	name_btn.add_theme_color_override("font_pressed_color", ink.darkened(0.1))
+	name_label.add_theme_color_override("font_color", ink)
 	if tid != "chick":
-		name_btn.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.25, 0.85))
-		name_btn.add_theme_constant_override("outline_size", 4)
+		name_label.add_theme_color_override("font_outline_color", Color(0.05, 0.1, 0.25, 0.85))
+		name_label.add_theme_constant_override("outline_size", 4)
 	else:
-		name_btn.add_theme_constant_override("outline_size", 0)
+		name_label.add_theme_constant_override("outline_size", 0)
 	_update_focus_visual()
 
 
@@ -142,14 +139,11 @@ func setup_empty(slot_index: int) -> void:
 	pod_frame_active.visible = false
 	pod_frame_empty.visible = true
 
-	name_btn.anchor_top = 0.685
-	name_btn.anchor_bottom = 0.795
-	name_btn.disabled = true
-	name_btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_btn.text = "＋ 加入隊伍"
-	name_btn.add_theme_font_size_override("font_size", 24)
-	name_btn.add_theme_color_override("font_color", EMPTY_TEXT_COLOR)
-	name_btn.add_theme_color_override("font_disabled_color", EMPTY_TEXT_COLOR)
-	name_btn.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.16, 0.8))
-	name_btn.add_theme_constant_override("outline_size", 3)
+	name_label.anchor_top = 0.685
+	name_label.anchor_bottom = 0.795
+	name_label.text = "＋ 加入隊伍"
+	name_label.add_theme_font_size_override("font_size", 24)
+	name_label.add_theme_color_override("font_color", EMPTY_TEXT_COLOR)
+	name_label.add_theme_color_override("font_outline_color", Color(0.04, 0.08, 0.16, 0.8))
+	name_label.add_theme_constant_override("outline_size", 3)
 	_update_focus_visual()

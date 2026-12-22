@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/pod-active-shell.png" id="2_pod_active"]
@@ -8,10 +8,18 @@
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pod_backdrop"]
+bg_color = Color(0.06, 0.24, 0.14, 0.68)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+anti_aliasing = true
+
 [node name="TeamCard" type="Button"]
-custom_minimum_size = Vector2(280, 420)
+custom_minimum_size = Vector2(200, 300)
 offset_right = 340.0
-offset_bottom = 520.0
+offset_bottom = 510.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 focus_mode = 2
@@ -22,25 +30,25 @@ theme_override_styles/disabled = SubResource("StyleBoxEmpty_transparent")
 theme_override_styles/focus = SubResource("StyleBoxEmpty_transparent")
 script = ExtResource("1_script")
 
-[node name="PodBackdrop" type="ColorRect" parent="."]
+[node name="PodBackdrop" type="Panel" parent="."]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.1
-anchor_top = 0.09
-anchor_right = 0.9
-anchor_bottom = 0.82
+anchor_left = 0.11
+anchor_top = 0.095
+anchor_right = 0.89
+anchor_bottom = 0.805
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.06, 0.24, 0.14, 0.62)
+theme_override_styles/panel = SubResource("StyleBoxFlat_pod_backdrop")
 
 [node name="Portrait" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = -1
-anchor_left = 0.11
+anchor_left = 0.13
 anchor_top = 0.15
-anchor_right = 0.89
-anchor_bottom = 0.78
+anchor_right = 0.87
+anchor_bottom = 0.77
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -93,7 +101,7 @@ text = "1P"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TeamName" type="Button" parent="."]
+[node name="TeamName" type="Label" parent="."]
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.17
@@ -102,8 +110,7 @@ anchor_right = 0.83
 anchor_bottom = 0.81
 grow_horizontal = 2
 grow_vertical = 2
-focus_mode = 0
-mouse_default_cursor_shape = 2
+mouse_filter = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_shadow_color = Color(0, 0.03, 0.1, 0.65)
 theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.25, 0.85)
@@ -111,7 +118,8 @@ theme_override_constants/shadow_offset_y = 2
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 30
 text = "青蛙隊"
-flat = true
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="SwapLeftBtn" type="Button" parent="."]
 visible = false
@@ -119,9 +127,9 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -22.0
+offset_left = -20.0
 offset_top = -34.0
-offset_right = 34.0
+offset_right = 32.0
 offset_bottom = 34.0
 grow_vertical = 2
 focus_mode = 0
@@ -149,9 +157,9 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -34.0
+offset_left = -32.0
 offset_top = -34.0
-offset_right = 22.0
+offset_right = 20.0
 offset_bottom = 34.0
 grow_horizontal = 0
 grow_vertical = 2

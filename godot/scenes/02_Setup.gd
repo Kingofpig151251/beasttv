@@ -70,14 +70,25 @@ func _rebuild_team_cards() -> void:
 	var ffx := _ffx()
 
 	for i in range(MAX_SLOTS):
+		# 外層鎖定 2:3 比例，確保喺超寬屏手機與 16:9 電視上背板、1P-4P 標籤、焦點框與箭咀永遠貼實機艙
+		var slot_wrap := AspectRatioContainer.new()
+		slot_wrap.name = "PodSlot_%d" % i
+		slot_wrap.ratio = 2.0 / 3.0
+		slot_wrap.stretch_mode = AspectRatioContainer.STRETCH_FIT
+		slot_wrap.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
+		slot_wrap.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
+		slot_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		slot_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		slot_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		team_cards_row.add_child(slot_wrap)
+
 		var card := TEAM_CARD_SCENE.instantiate() as Button
-		team_cards_row.add_child(card)
+		slot_wrap.add_child(card)
 		if i < count and i < teams.size():
 			card.call("setup", teams[i], i, MAX_SLOTS)
 		else:
 			card.call("setup_empty", i)
 		card.connect("card_selected", _on_team_card_pressed)
-		card.connect("rename_requested", _on_rename_team_pressed)
 		card.connect("swap_step_requested", _on_swap_step_requested)
 		var slot_idx := i
 		card.gui_input.connect(func(ev: InputEvent) -> void:
@@ -248,67 +259,6 @@ func _step_slot_character(idx: int, delta: int) -> void:
 	_refresh_all()
 	if idx < _card_buttons.size():
 		_card_buttons[idx].grab_focus()
-
-
-func _on_rename_team_pressed(idx: int) -> void:
-	var gs := _gs()
-	if gs == null:
-		return
-	var teams: Array = gs.get("teams")
-	if idx < 0 or idx >= teams.size():
-		return
-	var current_name: String = str(teams[idx].get("name", "隊伍 %d" % (idx + 1)))
-	var am := _am()
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
-
-	var on_confirm := func(new_text: String) -> void:
-		var gs_inner := _gs()
-		if gs_inner != null and gs_inner.has_method("set_team_name"):
-			gs_inner.call("set_team_name", idx, new_text)
-		_refresh_all()
-
-	var web_overlay := get_node_or_null("/root/WebInputOverlay")
-	if web_overlay != null and web_overlay.has_method("open_text_input"):
-		var opened: bool = bool(web_overlay.call(
-			"open_text_input",
-			"修改隊伍名稱",
-			current_name,
-			"請輸入隊名",
-			on_confirm
-		))
-		if opened:
-			return
-
-	_open_fallback_rename_dialog(current_name, on_confirm)
-
-
-func _open_fallback_rename_dialog(initial_text: String, on_confirm: Callable) -> void:
-	var dialog := AcceptDialog.new()
-	dialog.title = "修改隊伍名稱"
-	dialog.ok_button_text = "確認"
-	var line := LineEdit.new()
-	line.text = initial_text
-	line.placeholder_text = "請輸入隊名"
-	line.custom_minimum_size = Vector2(360, 44)
-	line.max_length = 20
-	dialog.add_child(line)
-	dialog.confirmed.connect(func() -> void:
-		on_confirm.call(line.text)
-		dialog.queue_free()
-	)
-	dialog.canceled.connect(func() -> void:
-		dialog.queue_free()
-	)
-	line.text_submitted.connect(func(submitted: String) -> void:
-		on_confirm.call(submitted)
-		dialog.hide()
-		dialog.queue_free()
-	)
-	add_child(dialog)
-	dialog.popup_centered()
-	line.grab_focus()
-	line.select_all()
 
 
 func _on_settings_pressed() -> void:

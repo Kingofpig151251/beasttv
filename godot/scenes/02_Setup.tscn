@@ -44,7 +44,7 @@ layout_mode = 2
 theme_override_constants/separation = 16
 
 [node name="TopBar" type="Control" parent="SafeMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 118)
+custom_minimum_size = Vector2(0, 132)
 layout_mode = 2
 
 [node name="TitlePlaque" type="TextureRect" parent="SafeMargin/MainVBox/TopBar"]
@@ -54,10 +54,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -250.0
-offset_top = -56.0
-offset_right = 250.0
-offset_bottom = 56.0
+offset_left = -290.0
+offset_top = -66.0
+offset_right = 290.0
+offset_bottom = 66.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -78,7 +78,7 @@ theme_override_colors/font_shadow_color = Color(0, 0.02, 0.08, 0.72)
 theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.25, 0.92)
 theme_override_constants/shadow_offset_y = 3
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 48
 text = "隊伍設定"
 horizontal_alignment = 1
 vertical_alignment = 1
