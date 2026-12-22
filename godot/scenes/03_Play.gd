@@ -380,36 +380,39 @@ func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
 			continue
 		var is_current := (i + 1) == cur_round
 		var is_done := (i + 1) < cur_round
-		var dot_size := 28.0 if is_current else 18.0
+		var dot_size := 24.0 if is_current else 16.0
 		dot.custom_minimum_size = Vector2(dot_size, dot_size)
+		dot.pivot_offset = Vector2(dot_size * 0.5, dot_size * 0.5)
+		dot.rotation = PI * 0.25
 		var sb := StyleBoxFlat.new()
-		sb.corner_radius_top_left = int(dot_size * 0.5)
-		sb.corner_radius_top_right = int(dot_size * 0.5)
-		sb.corner_radius_bottom_right = int(dot_size * 0.5)
-		sb.corner_radius_bottom_left = int(dot_size * 0.5)
-		sb.corner_detail = 16
+		var corner := 4 if is_current else 3
+		sb.corner_radius_top_left = corner
+		sb.corner_radius_top_right = corner
+		sb.corner_radius_bottom_right = corner
+		sb.corner_radius_bottom_left = corner
+		sb.corner_detail = 8
 		sb.anti_aliasing = true
 		sb.anti_aliasing_size = 1.2
 		if is_current:
-			# 當前回合：皇家亮金寶石點 + 象牙金邊 + 柔光暈
+			# 當前回合：皇家亮金菱形寶石 + 象牙金細邊 + 金光暈
 			sb.bg_color = Color(1.0, 0.84, 0.30, 1.0)
-			sb.border_color = Color(1.0, 0.96, 0.82, 0.96)
+			sb.border_color = Color(1.0, 0.97, 0.84, 0.98)
 			sb.set_border_width_all(3)
-			sb.shadow_color = Color(1.0, 0.74, 0.20, 0.72)
-			sb.shadow_size = 9
+			sb.shadow_color = Color(1.0, 0.74, 0.20, 0.76)
+			sb.shadow_size = 10
 			sb.shadow_offset = Vector2.ZERO
 		elif is_done:
-			# 已完成的回合：古金實心點
-			sb.bg_color = Color(0.88, 0.68, 0.22, 0.92)
-			sb.border_color = Color(0.45, 0.30, 0.06, 0.75)
+			# 已完成的回合：古金實心菱形寶石
+			sb.bg_color = Color(0.86, 0.65, 0.20, 0.92)
+			sb.border_color = Color(0.48, 0.32, 0.06, 0.80)
 			sb.set_border_width_all(2)
 			sb.shadow_color = Color(0, 0, 0, 0.30)
 			sb.shadow_size = 3
 			sb.shadow_offset = Vector2(0, 2)
 		else:
-			# 未到的回合：深皇室藍凹點 + 香檳金細框
-			sb.bg_color = Color(0.05, 0.11, 0.26, 0.72)
-			sb.border_color = Color(0.92, 0.82, 0.56, 0.78)
+			# 未到的回合：深皇室藍凹面菱形 + 香檳金細框
+			sb.bg_color = Color(0.04, 0.09, 0.24, 0.78)
+			sb.border_color = Color(0.92, 0.80, 0.48, 0.85)
 			sb.set_border_width_all(2)
 			sb.shadow_color = Color(0, 0, 0, 0.30)
 			sb.shadow_size = 3
