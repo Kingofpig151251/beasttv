@@ -70,10 +70,10 @@ func _rebuild_team_cards() -> void:
 	var ffx := _ffx()
 
 	for i in range(MAX_SLOTS):
-		# 外層鎖定 2:3 比例，確保喺超寬屏手機與 16:9 電視上背板、1P-4P 標籤、焦點框與箭咀永遠貼實機艙
+		# 外層鎖定 1:1 圓形比例，純大頭貼與灰色 ? 圓徽喺任何螢幕比例都保持等大圓潤
 		var slot_wrap := AspectRatioContainer.new()
 		slot_wrap.name = "PodSlot_%d" % i
-		slot_wrap.ratio = 2.0 / 3.0
+		slot_wrap.ratio = 1.0
 		slot_wrap.stretch_mode = AspectRatioContainer.STRETCH_FIT
 		slot_wrap.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
 		slot_wrap.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER

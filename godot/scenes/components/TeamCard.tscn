@@ -1,17 +1,34 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/pod-active-shell.png" id="2_pod_active"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/pod-empty-shutter.png" id="3_pod_empty"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="4_chevron"]
 [ext_resource type="Texture2D" path="res://assets/art/team/frog.webp" id="5_default_headshot"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_empty_medallion"]
+bg_color = Color(0.16, 0.21, 0.31, 0.86)
+border_width_left = 7
+border_width_top = 7
+border_width_right = 7
+border_width_bottom = 9
+border_color = Color(0.52, 0.6, 0.74, 0.88)
+border_blend = true
+corner_radius_top_left = 240
+corner_radius_top_right = 240
+corner_radius_bottom_right = 240
+corner_radius_bottom_left = 240
+corner_detail = 24
+shadow_color = Color(0, 0.02, 0.1, 0.48)
+shadow_size = 12
+shadow_offset = Vector2(0, 6)
+anti_aliasing = true
+anti_aliasing_size = 1.5
+
 [node name="TeamCard" type="Button"]
-custom_minimum_size = Vector2(200, 300)
-offset_right = 340.0
-offset_bottom = 510.0
+custom_minimum_size = Vector2(220, 220)
+offset_right = 320.0
+offset_bottom = 320.0
 size_flags_horizontal = 3
 size_flags_vertical = 3
 focus_mode = 2
@@ -24,11 +41,13 @@ script = ExtResource("1_script")
 
 [node name="Portrait" type="TextureRect" parent="."]
 layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.14
-anchor_top = 0.17
-anchor_right = 0.86
-anchor_bottom = 0.72
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = 10.0
+offset_right = -10.0
+offset_bottom = -10.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
@@ -36,68 +55,31 @@ texture = ExtResource("5_default_headshot")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="PodFrameActive" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("2_pod_active")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="PodFrameEmpty" type="TextureRect" parent="."]
+[node name="EmptyMedallion" type="PanelContainer" parent="."]
 visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 18.0
+offset_right = -18.0
+offset_bottom = -18.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("3_pod_empty")
-expand_mode = 1
-stretch_mode = 5
+theme_override_styles/panel = SubResource("StyleBoxFlat_empty_medallion")
 
-[node name="SlotTagLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.08
-anchor_top = 0.055
-anchor_right = 0.34
-anchor_bottom = 0.155
-grow_horizontal = 2
-grow_vertical = 2
+[node name="QuestionIcon" type="Label" parent="EmptyMedallion"]
+layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 0.96)
+theme_override_colors/font_color = Color(0.82, 0.88, 0.96, 0.94)
 theme_override_colors/font_shadow_color = Color(0, 0.03, 0.1, 0.65)
-theme_override_colors/font_outline_color = Color(0.04, 0.08, 0.18, 0.9)
-theme_override_constants/shadow_offset_y = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 30
-text = "1P"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="TeamName" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.17
-anchor_top = 0.7
-anchor_right = 0.83
-anchor_bottom = 0.81
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_colors/font_shadow_color = Color(0, 0.03, 0.1, 0.65)
-theme_override_colors/font_outline_color = Color(0.05, 0.1, 0.25, 0.85)
-theme_override_constants/shadow_offset_y = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 30
-text = "青蛙隊"
+theme_override_colors/font_outline_color = Color(0.05, 0.09, 0.18, 0.85)
+theme_override_constants/shadow_offset_y = 4
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 132
+text = "?"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -107,9 +89,9 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -20.0
+offset_left = -24.0
 offset_top = -34.0
-offset_right = 32.0
+offset_right = 28.0
 offset_bottom = 34.0
 grow_vertical = 2
 focus_mode = 0
@@ -137,9 +119,9 @@ anchor_left = 1.0
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
-offset_left = -32.0
+offset_left = -28.0
 offset_top = -34.0
-offset_right = 20.0
+offset_right = 24.0
 offset_bottom = 34.0
 grow_horizontal = 0
 grow_vertical = 2

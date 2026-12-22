@@ -489,7 +489,6 @@ func _verify_scene(scene_path: String, expected_focus_name: String) -> void:
 
 	# Scene-specific checks
 	if scene_path.ends_with("02_Setup.tscn"):
-		_verify_setup_chick_ink(inst)
 		_verify_setup_regressions(inst)
 	elif scene_path.ends_with("03_Play.tscn"):
 		_verify_play_stage(inst)
