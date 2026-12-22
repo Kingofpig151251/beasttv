@@ -162,59 +162,22 @@ func _is_hovered(btn: Control) -> bool:
 func _apply_visual_state(btn: Control) -> void:
 	if not is_instance_valid(btn) or not btn.is_inside_tree():
 		return
-	btn.pivot_offset = btn.size * 0.5
-	var overlay: Control = btn.get_meta("_focus_fx_overlay", null) as Control
-	if overlay != null:
-		_sync_overlay_shape(btn, overlay)
-
-	var focused := btn.has_focus()
-	var hovered := _is_hovered(btn)
-
-	var target_scale := FOCUS_SCALE if focused else (HOVER_SCALE if hovered else Vector2.ONE)
-	var target_tint := FOCUS_TINT if focused else (HOVER_TINT if hovered else IDLE_TINT)
-	var target_alpha := FOCUS_RING_ALPHA if focused else (HOVER_RING_ALPHA if hovered else 0.0)
-	var duration := 0.14 if (focused or hovered) else 0.12
-
 	_kill_tween(btn)
 	_kill_pulse_tween(btn)
-
-	var tw := btn.create_tween().set_parallel(true)
-	tw.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(btn, "scale", target_scale, duration)
-	tw.tween_property(btn, "modulate", target_tint, duration)
-
+	btn.scale = Vector2.ONE
+	btn.modulate = IDLE_TINT
+	var overlay: Control = btn.get_meta("_focus_fx_overlay", null) as Control
 	if overlay != null and is_instance_valid(overlay):
-		if target_alpha > 0.0:
-			overlay.visible = true
-		tw.tween_property(overlay, "modulate:a", target_alpha, duration)
-		tw.chain().tween_callback(func() -> void:
-			if not is_instance_valid(btn) or not is_instance_valid(overlay):
-				return
-			if target_alpha <= 0.0:
-				overlay.visible = false
-			elif btn.has_focus():
-				_start_focus_pulse(btn, overlay)
-		)
-
-	_tweens[btn.get_instance_id()] = tw
+		overlay.modulate = Color(1.0, 1.0, 1.0, 0.0)
+		overlay.visible = false
 
 
-func _start_focus_pulse(btn: Control, overlay: Control) -> void:
-	if not is_instance_valid(btn) or not btn.is_inside_tree() or not btn.has_focus():
-		return
-	_kill_pulse_tween(btn)
-	var ptw := btn.create_tween().set_loops()
-	ptw.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	ptw.tween_property(overlay, "modulate:a", PULSE_MIN_ALPHA, 0.9)
-	ptw.tween_property(overlay, "modulate:a", FOCUS_RING_ALPHA, 0.9)
-	_pulse_tweens[btn.get_instance_id()] = ptw
+func _start_focus_pulse(_btn: Control, _overlay: Control) -> void:
+	pass
 
 
 func _on_focus_entered(btn: Control) -> void:
 	_apply_visual_state(btn)
-	var am := get_node_or_null("/root/AudioManager")
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
 
 
 func _on_focus_exited(btn: Control) -> void:
@@ -234,10 +197,6 @@ func _on_mouse_exited(btn: Control) -> void:
 func _on_pressed(btn: Control) -> void:
 	if not is_instance_valid(btn) or not btn.is_inside_tree():
 		return
-	btn.pivot_offset = btn.size * 0.5
 	_kill_tween(btn)
-	var target_scale := FOCUS_SCALE if btn.has_focus() else (HOVER_SCALE if _is_hovered(btn) else Vector2.ONE)
-	var tw := btn.create_tween()
-	tw.tween_property(btn, "scale", PRESS_SCALE, 0.055).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(btn, "scale", target_scale, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_tweens[btn.get_instance_id()] = tw
+	btn.scale = Vector2.ONE
+	btn.modulate = IDLE_TINT

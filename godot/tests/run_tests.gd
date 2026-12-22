@@ -1319,23 +1319,19 @@ func _test_w206_icon_first_play() -> void:
 		"W206: Gemini ⏩ round button art is preserved"
 	)
 
-	# 焦點金環：focus 進入時包住該按鈕，離開時隱藏。
+	# 焦點金環已暫時停用：focus 進入／離開或進入 PLAYING 均保持隱藏。
 	var btn_correct := _find_node_by_name(play, "BtnCorrect") as Control
 	if focus_ring != null and btn_correct != null:
 		play.call("_on_action_focus_entered", btn_correct)
-		_assert_true(focus_ring.visible, "W206: focused action button shows the gold FocusRing")
-		_assert_true(
-			focus_ring.get_global_rect().encloses(btn_correct.get_global_rect()),
-			"W206: FocusRing encloses the focused Gemini button"
-		)
+		_assert_true(not focus_ring.visible, "W206: FocusRing stays hidden when focus enters action button (effects cleared)")
 		play.call("_on_action_focus_exited", btn_correct)
-		_assert_true(not focus_ring.visible, "W206: FocusRing hides when focus leaves the action button")
+		_assert_true(not focus_ring.visible, "W206: FocusRing stays hidden when focus leaves the action button")
 
-	# 真實流程：進入 PLAYING 會把焦點放到 ✓，焦點環應出現。
+	# 真實流程：進入 PLAYING 焦點環保持隱藏，水印於最後 3 秒外保持隱藏。
 	play.call("_enter_playing")
 	await process_frame
 	if focus_ring != null and btn_correct != null:
-		_assert_true(focus_ring.visible, "W206: entering PLAYING focuses ✓ and shows the gold focus ring")
+		_assert_true(not focus_ring.visible, "W206: entering PLAYING keeps FocusRing hidden (effects cleared)")
 	if watermark != null:
 		_assert_true(not watermark.visible, "W206: watermark stays hidden outside the last 3 seconds")
 

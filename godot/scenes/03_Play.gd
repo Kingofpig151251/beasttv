@@ -939,30 +939,13 @@ func _on_viewport_resized() -> void:
 	_refresh_focus_ring(false)
 
 
-func _refresh_focus_ring(animate: bool = false) -> void:
+func _refresh_focus_ring(_animate: bool = false) -> void:
 	if focus_ring == null:
 		return
-	var btn := _focused_action
-	if btn == null or not is_instance_valid(btn) or not btn.is_visible_in_tree():
-		focus_ring.visible = false
-		return
-	if bottom_area == null:
-		return
-	var pad := 12.0
-	var btn_rect := btn.get_global_rect()
-	var origin := bottom_area.get_global_rect().position
-	focus_ring.position = btn_rect.position - origin - Vector2(pad, pad)
-	focus_ring.size = btn_rect.size + Vector2(pad * 2.0, pad * 2.0)
-	focus_ring.pivot_offset = focus_ring.size * 0.5
 	if _focus_ring_tween != null and _focus_ring_tween.is_valid():
 		_focus_ring_tween.kill()
-	focus_ring.visible = true
-	if animate:
-		focus_ring.scale = Vector2(1.16, 1.16)
-		_focus_ring_tween = create_tween()
-		_focus_ring_tween.tween_property(focus_ring, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	else:
-		focus_ring.scale = Vector2.ONE
+		_focus_ring_tween = null
+	focus_ring.visible = false
 
 
 # ---------------------------------------------------------------------------
