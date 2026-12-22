@@ -13,11 +13,11 @@ const WATERMARK_ALPHA := 0.12
 const URGENT_EXTRA_BORDER_MIN := 5
 const URGENT_EXTRA_BORDER_MAX := 6
 
-@onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopLeft/RoundPlaque/RoundDots
+@onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque/RoundDots
 @onready var score_pill: PanelContainer = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill
 @onready var score_value: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow/ScoreValue
 @onready var score_delta: Label = $SafeMargin/MainVBox/TopHud/TopCenter/ScoreDelta
-@onready var timer_ring: Control = $SafeMargin/MainVBox/TopHud/TopRight/TimerRing
+@onready var timer_ring: Control = $SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/TimerRing
 
 @onready var center_stage: Control = $SafeMargin/MainVBox/CenterStage
 @onready var countdown_watermark: Label = $SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WatermarkLayer/CountdownWatermark

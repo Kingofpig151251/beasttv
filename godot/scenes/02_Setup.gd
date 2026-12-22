@@ -84,16 +84,12 @@ func _rebuild_team_cards() -> void:
 
 		var card := TEAM_CARD_SCENE.instantiate() as Button
 		slot_wrap.add_child(card)
+		var team_dict: Dictionary = teams[i] if i < teams.size() else {}
 		if i < count and i < teams.size():
-			card.call("setup", teams[i], i, MAX_SLOTS)
+			card.call("setup", team_dict, i, MAX_SLOTS)
 		else:
-			card.call("setup_empty", i)
+			card.call("setup_empty", i, team_dict)
 		card.connect("card_selected", _on_team_card_pressed)
-		card.connect("swap_step_requested", _on_swap_step_requested)
-		var slot_idx := i
-		card.gui_input.connect(func(ev: InputEvent) -> void:
-			_on_card_gui_input(slot_idx, ev)
-		)
 		if ffx != null and ffx.has_method("register_button"):
 			ffx.call("register_button", card)
 		_card_buttons.append(card)
@@ -160,38 +156,32 @@ func _on_team_card_pressed(idx: int) -> void:
 	if gs == null:
 		return
 	var teams: Array = gs.get("teams")
-	var count: int = clampi(int(gs.get("active_team_count")), MIN_TEAMS, mini(MAX_SLOTS, teams.size()))
+	var max_teams: int = mini(MAX_SLOTS, teams.size())
+	var count: int = clampi(int(gs.get("active_team_count")), MIN_TEAMS, max_teams)
 	var am := _am()
 
-	# 若正在撥選該席，再按「確定」即鎖定角色並退出撥選狀態
-	if _picking_slot == idx:
+	# 固定皇家陣容，不開放自選換角；點擊 3P / 4P 直接切換上場（全彩）或休戰（黑色剪影）
+	if idx < MIN_TEAMS:
 		if am != null and am.has_method("play_sfx"):
 			am.call("play_sfx", "tap")
-		_exit_picking_mode()
 		return
 
-	# 點擊灰色 ? 空位：即刻拉開鐵閘 +1 隊並進入該席撥選狀態（◀ ▶ 亮起）
+	var new_count: int = count
 	if idx >= count:
-		if count < mini(MAX_SLOTS, teams.size()):
-			var new_slot := count
-			gs.set("active_team_count", count + 1)
-			_picking_slot = new_slot
-			_pick_steps_from_entry = 0
-			if am != null and am.has_method("play_sfx"):
-				am.call("play_sfx", "tap")
-			_refresh_all()
-			if new_slot < _card_buttons.size():
-				_card_buttons[new_slot].grab_focus()
-		return
+		new_count = clampi(idx + 1, MIN_TEAMS, max_teams)
+	else:
+		new_count = clampi(idx, MIN_TEAMS, max_teams)
 
-	# 點擊已啟用隊伍卡：進入該席撥選狀態（◀ ▶ 亮起，左右撥換動物；3P/4P 向左撥可落鐵閘退席）
-	_picking_slot = idx
-	_pick_steps_from_entry = 0
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
-	_update_picking_visuals()
-	if idx < _card_buttons.size():
-		_card_buttons[idx].grab_focus()
+	if new_count != count:
+		if gs.has_method("set_active_team_count"):
+			gs.call("set_active_team_count", new_count)
+		else:
+			gs.set("active_team_count", new_count)
+		if am != null and am.has_method("play_sfx"):
+			am.call("play_sfx", "tap")
+		_refresh_all()
+		if idx < _card_buttons.size():
+			_card_buttons[idx].grab_focus()
 
 
 func _on_swap_step_requested(idx: int, delta: int) -> void:

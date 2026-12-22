@@ -94,38 +94,16 @@ func get_team_color() -> Color:
 	return _team_color
 
 
-func set_picking(active: bool) -> void:
-	_is_picking = active
-	var show_pick := active and not _is_empty
-	swap_left_btn.visible = show_pick
-	swap_right_btn.visible = show_pick
-	selected_ring.visible = show_pick
-	check_badge.visible = show_pick
+func set_picking(_active: bool) -> void:
+	_is_picking = false
+	swap_left_btn.visible = false
+	swap_right_btn.visible = false
+	selected_ring.visible = false
+	check_badge.visible = false
 	if _arrow_tween != null and _arrow_tween.is_valid():
 		_arrow_tween.kill()
 		_arrow_tween = null
-	if show_pick and is_inside_tree():
-		swap_left_btn.offset_left = ARROW_REST_LEFT
-		swap_left_btn.offset_right = ARROW_REST_RIGHT
-		swap_right_btn.offset_left = ARROW_RIGHT_REST_LEFT
-		swap_right_btn.offset_right = ARROW_RIGHT_REST_RIGHT
-		_arrow_tween = create_tween().set_loops()
-		_arrow_tween.set_parallel(true)
-		_arrow_tween.tween_property(swap_left_btn, "offset_left", ARROW_REST_LEFT - ARROW_PUSH, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_left_btn, "offset_right", ARROW_REST_RIGHT - ARROW_PUSH, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_left", ARROW_RIGHT_REST_LEFT + ARROW_PUSH, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_right", ARROW_RIGHT_REST_RIGHT + ARROW_PUSH, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.chain().set_parallel(true)
-		_arrow_tween.tween_property(swap_left_btn, "offset_left", ARROW_REST_LEFT, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_left_btn, "offset_right", ARROW_REST_RIGHT, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_left", ARROW_RIGHT_REST_LEFT, 0.38).set_trans(Tween.TRANS_SINE)
-		_arrow_tween.tween_property(swap_right_btn, "offset_right", ARROW_RIGHT_REST_RIGHT, 0.38).set_trans(Tween.TRANS_SINE)
-	else:
-		swap_left_btn.offset_left = ARROW_REST_LEFT
-		swap_left_btn.offset_right = ARROW_REST_RIGHT
-		swap_right_btn.offset_left = ARROW_RIGHT_REST_LEFT
-		swap_right_btn.offset_right = ARROW_RIGHT_REST_RIGHT
-	_apply_content_scale(show_pick)
+	_apply_content_scale(false)
 
 
 func _apply_content_scale(selected: bool) -> void:
@@ -148,7 +126,10 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	name = "TeamCard_%d" % slot_index
 
 	portrait.visible = true
+	portrait.modulate = Color.WHITE
 	empty_medallion.visible = false
+	swap_left_btn.visible = false
+	swap_right_btn.visible = false
 
 	var tid: String = str(team.get("id", "lion"))
 	var headshot_path := "res://assets/art/team/%s.webp" % tid
@@ -157,17 +138,27 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	_apply_team_color(team)
 
 
-func setup_empty(slot_index: int) -> void:
+func setup_empty(slot_index: int, team: Dictionary = {}) -> void:
 	_slot_index = slot_index
 	_is_empty = true
 	name = "TeamCard_Empty_%d" % slot_index
 
-	portrait.visible = false
-	empty_medallion.visible = true
+	var tid: String = str(team.get("id", ""))
+	var headshot_path := "res://assets/art/team/%s.webp" % tid if not tid.is_empty() else ""
+	if not headshot_path.is_empty() and ResourceLoader.exists(headshot_path):
+		portrait.texture = load(headshot_path)
+		portrait.visible = true
+		portrait.modulate = Color(0.0, 0.0, 0.0, 0.88)
+		empty_medallion.visible = false
+	else:
+		portrait.visible = false
+		empty_medallion.visible = true
 	team_color_ring.visible = false
 	team_color_bar.visible = false
 	selected_ring.visible = false
 	check_badge.visible = false
+	swap_left_btn.visible = false
+	swap_right_btn.visible = false
 
 
 func _apply_team_color(team: Dictionary) -> void:

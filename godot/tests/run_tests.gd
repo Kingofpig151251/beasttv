@@ -562,118 +562,50 @@ func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
 		"ring0=%s bar0=%s ring1=%s" % [str(ring0_ok), str(bar0_ok), str(ring1_ok)]
 	)
 
-	# 3) 2-team mode keeps the ? medallions and hides team-colour accents on empty seats.
+	# 3) 2-team mode renders unseated animals as pure black silhouettes without team-colour cues.
 	gs.set("active_team_count", 2)
 	setup_root.call("_refresh_all")
 	var empty_card := _find_node_by_name(setup_root, "TeamCard_Empty_2")
 	var empty_ok := false
 	if empty_card != null:
+		var empty_portrait := _find_node_by_name(empty_card, "Portrait") as TextureRect
 		var medallion := _find_node_by_name(empty_card, "EmptyMedallion") as Control
-		var q_icon := _find_node_by_name(empty_card, "QuestionIcon") as Label
 		var empty_ring := _find_node_by_name(empty_card, "TeamColorRing") as Control
 		var empty_bar := _find_node_by_name(empty_card, "TeamColorBar") as Control
 		empty_ok = (
-			medallion != null and medallion.is_visible_in_tree()
-			and q_icon != null and q_icon.text == "?"
+			empty_portrait != null and empty_portrait.visible and empty_portrait.texture != null
+			and empty_portrait.modulate.r < 0.05 and empty_portrait.modulate.g < 0.05 and empty_portrait.modulate.b < 0.05
+			and medallion != null and not medallion.visible
 			and empty_ring != null and not empty_ring.visible
 			and empty_bar != null and not empty_bar.visible
 		)
 	_assert_true(
 		empty_ok,
-		"W207: 02_Setup empty seats keep the ? medallion without team-colour cues"
+		"W207: 02_Setup unseated animals show as black silhouettes without team-colour cues"
 	)
 
-	# 4) Selecting a team (picking mode): gold SelectedRing + ✓ badge + FocusFX overlay + ~1.06 scale,
-	#    and both swap arrows are >= 64px hit targets with StyleBoxEmpty button styles.
+	# 4) Pressing a silhouette seat lights it up (toggles 2 -> 3 teams); no character-swap arrows.
+	setup_root.call("_on_team_card_pressed", 2)
+	var lit_count := int(gs.get("active_team_count"))
+	var lit_card := _find_node_by_name(setup_root, "TeamCard_2")
+	var lit_portrait := _find_node_by_name(lit_card, "Portrait") as TextureRect if lit_card != null else null
+	var lit_left := _find_node_by_name(lit_card, "SwapLeftBtn") as Control if lit_card != null else null
+	var lit_right := _find_node_by_name(lit_card, "SwapRightBtn") as Control if lit_card != null else null
+	_assert_true(
+		lit_count == 3 and lit_portrait != null and lit_portrait.modulate.r > 0.95,
+		"W207: 02_Setup pressing silhouette seat lights up the royal animal (2 -> 3 teams)"
+	)
+	_assert_true(
+		lit_left != null and not lit_left.visible and lit_right != null and not lit_right.visible,
+		"W207: 02_Setup hides character-swap arrows (fixed royal lineup)"
+	)
+	setup_root.call("_on_team_card_pressed", 2)
+	_assert_true(
+		int(gs.get("active_team_count")) == 2,
+		"W207: 02_Setup pressing active 3P seat returns it to black silhouette (3 -> 2 teams)"
+	)
 	gs.set("active_team_count", 4)
 	setup_root.call("_refresh_all")
-	setup_root.call("_on_team_card_pressed", 1)
-	var picked_card := _find_node_by_name(setup_root, "TeamCard_1")
-	var picked_ok := false
-	var arrows_ok := false
-	var scale_ok := false
-	if picked_card != null:
-		var sel_ring := _find_node_by_name(picked_card, "SelectedRing") as Panel
-		var badge := _find_node_by_name(picked_card, "CheckBadge") as Control
-		var mark := _find_node_by_name(picked_card, "CheckMark") as Label
-		var sel_gold := false
-		if sel_ring != null and sel_ring.is_visible_in_tree() and sel_ring.get_theme_stylebox("panel") is StyleBoxFlat:
-			var ssb := sel_ring.get_theme_stylebox("panel") as StyleBoxFlat
-			sel_gold = (
-				ssb.draw_center == false
-				and ssb.border_width_top >= 5
-				and ssb.border_color.r >= 0.9
-				and ssb.border_color.g >= 0.8
-				and ssb.border_color.b <= 0.8
-			)
-		picked_ok = (
-			sel_gold
-			and badge != null and badge.is_visible_in_tree()
-			and mark != null and mark.text == "✓"
-			and bool(picked_card.call("is_picking"))
-		)
-		var lbtn := _find_node_by_name(picked_card, "SwapLeftBtn") as Button
-		var rbtn := _find_node_by_name(picked_card, "SwapRightBtn") as Button
-		if lbtn != null and rbtn != null:
-			var lw := lbtn.offset_right - lbtn.offset_left
-			var rw := rbtn.offset_right - rbtn.offset_left
-			var empty_styles := (
-				lbtn.get_theme_stylebox("normal") is StyleBoxEmpty
-				and lbtn.get_theme_stylebox("hover") is StyleBoxEmpty
-				and lbtn.get_theme_stylebox("pressed") is StyleBoxEmpty
-				and rbtn.get_theme_stylebox("normal") is StyleBoxEmpty
-				and rbtn.get_theme_stylebox("hover") is StyleBoxEmpty
-				and rbtn.get_theme_stylebox("pressed") is StyleBoxEmpty
-			)
-			var chips := (
-				_find_node_by_name(lbtn, "ArrowChip") != null
-				and _find_node_by_name(rbtn, "ArrowChip") != null
-				and _find_node_by_name(lbtn, "ArrowLeft") is TextureRect
-				and _find_node_by_name(rbtn, "ArrowRight") is TextureRect
-			)
-			arrows_ok = (
-				lbtn.is_visible_in_tree() and rbtn.is_visible_in_tree()
-				and lw >= 64.0 and rw >= 64.0
-				and lbtn.custom_minimum_size.x >= 64.0 and rbtn.custom_minimum_size.x >= 64.0
-				and empty_styles and chips
-			)
-		var const_map: Dictionary = (picked_card.get_script() as Script).get_script_constant_map()
-		var content_scale := float(const_map.get("SELECTED_CONTENT_SCALE", 0.0))
-		scale_ok = (
-			picked_card.get_node_or_null("FocusRingOverlay") != null
-			and picked_card.has_meta("_focus_fx_registered")
-			and absf(content_scale * 1.032 - 1.06) <= 0.01
-		)
-	_assert_true(
-		picked_ok,
-		"W207: 02_Setup picking card shows obvious gold SelectedRing and ✓ badge"
-	)
-	_assert_true(
-		arrows_ok,
-		"W207: 02_Setup swap arrows have >=64px hit area, StyleBoxEmpty styles and icon chips"
-	)
-	_assert_true(
-		scale_ok,
-		"W207: 02_Setup picking card keeps FocusFX ring and ~1.06 combined scale"
-	)
-
-	# 5) Hint row: exactly three controller symbols (◀ ▶ + gold ✓), no text sentence.
-	var hint_row := _find_node_by_name(setup_root, "HintRow")
-	var hint_left := _find_node_by_name(setup_root, "HintLeft") as TextureRect
-	var hint_right := _find_node_by_name(setup_root, "HintRight") as TextureRect
-	var hint_confirm := _find_node_by_name(setup_root, "HintConfirm")
-	var hint_check := _find_node_by_name(setup_root, "HintConfirmCheck") as Label
-	var hint_ok := (
-		hint_row != null and hint_row.get_child_count() == 3
-		and hint_left != null and hint_left.texture != null
-		and hint_right != null and hint_right.texture != null
-		and hint_confirm != null and hint_check != null and hint_check.text == "✓"
-		and hint_left.modulate.a >= 0.9
-	)
-	_assert_true(
-		hint_ok,
-		"W207: 02_Setup hint row uses three symbols only (◀ ▶ + gold ✓) and brightens while picking"
-	)
 
 	# Leave the scene and GameState as found.
 	if setup_root.has_method("_exit_picking_mode"):
@@ -1258,16 +1190,20 @@ func _test_w206_icon_first_play() -> void:
 	await process_frame
 	await process_frame
 
-	# 1) 舊文字回合標籤與冗餘頂部頭像已移除；左上只留皇家回合進度圓點（1–3 粒）。
+	# 1) 舊文字回合標籤與冗餘頂部頭像已移除；回合菱形寶石緊貼右上時鐘。
 	var top_left: Node = _find_node_by_name(play, "TopLeft")
+	var top_right: Node = _find_node_by_name(play, "TopRight")
 	_assert_true(_find_node_by_name(play, "RoundLabel") == null, "W206: old text RoundLabel is removed")
 	_assert_true(_find_node_by_name(play, "TeamBadge") == null, "W206: redundant TopLeft TeamBadge avatar is removed")
 	_assert_true(
 		top_left != null and _collect_labels(top_left).is_empty(),
-		"W206: TopLeft has no text label (royal round dots plaque only)"
+		"W206: TopLeft has no text label"
 	)
 	var dots := _find_node_by_name(play, "RoundDots") as HBoxContainer
-	_assert_true(dots != null and dots.get_child_count() == 2, "W206: RoundDots renders total_rounds (2) royal dots")
+	_assert_true(
+		dots != null and top_right != null and top_right.is_ancestor_of(dots) and dots.get_child_count() == 2,
+		"W206: RoundDots lives next to TimerRing in TopRight and renders total_rounds (2) diamond jewels"
+	)
 
 	# 隊伍色：ScorePill 邊框／底色／光暈反映當前隊伍色（獅子紅）。
 	var lion_color := Color("#DC2626")

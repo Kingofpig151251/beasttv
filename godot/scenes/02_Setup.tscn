@@ -168,52 +168,6 @@ theme_override_font_sizes/font_size = 28
 text = "小雞隊"
 horizontal_alignment = 1
 
-[node name="HintRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 44)
-layout_mode = 2
-mouse_filter = 2
-theme_override_constants/separation = 18
-alignment = 1
-
-[node name="HintLeft" type="TextureRect" parent="SafeMargin/MainVBox/HintRow"]
-modulate = Color(1, 1, 1, 0.55)
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("13_chevron")
-expand_mode = 1
-stretch_mode = 5
-flip_h = true
-
-[node name="HintRight" type="TextureRect" parent="SafeMargin/MainVBox/HintRow"]
-modulate = Color(1, 1, 1, 0.55)
-custom_minimum_size = Vector2(36, 36)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = ExtResource("13_chevron")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="HintConfirm" type="PanelContainer" parent="SafeMargin/MainVBox/HintRow"]
-modulate = Color(1, 1, 1, 0.55)
-custom_minimum_size = Vector2(38, 38)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hint_confirm")
-
-[node name="HintConfirmCheck" type="Label" parent="SafeMargin/MainVBox/HintRow/HintConfirm"]
-layout_mode = 2
-mouse_filter = 2
-theme_override_colors/font_color = Color(0.078, 0.137, 0.267, 1)
-theme_override_font_sizes/font_size = 24
-text = "✓"
-horizontal_alignment = 1
-vertical_alignment = 1
-
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
