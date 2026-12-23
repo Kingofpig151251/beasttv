@@ -116,6 +116,13 @@ func _ready() -> void:
 
 	if OS.has_feature("web"):
 		_add_web_pause_button()
+	else:
+		var pause_btn := get_node_or_null("%BtnWebPause") as Button
+		if pause_btn != null:
+			pause_btn.visible = false
+	var web_pause := get_node_or_null("%BtnWebPause") as Button
+	if web_pause != null and not web_pause.pressed.is_connected(_on_web_pause_pressed):
+		web_pause.pressed.connect(_on_web_pause_pressed)
 	if not get_viewport().size_changed.is_connected(_on_viewport_resized):
 		get_viewport().size_changed.connect(_on_viewport_resized)
 	_capture_layout.call_deferred()
@@ -364,19 +371,12 @@ func _team_color(team: Dictionary) -> Color:
 func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
 	if round_dots == null:
 		return
-	if round_dots.get_child_count() != total_rounds:
-		for old_dot in round_dots.get_children():
-			round_dots.remove_child(old_dot)
-			old_dot.queue_free()
-		for i in range(total_rounds):
-			var fresh := Panel.new()
-			fresh.name = "RoundDot%d" % (i + 1)
-			fresh.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			fresh.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			round_dots.add_child(fresh)
 	for i in range(round_dots.get_child_count()):
 		var dot := round_dots.get_child(i) as Panel
 		if dot == null:
+			continue
+		dot.visible = i < total_rounds
+		if not dot.visible:
 			continue
 		var is_current := (i + 1) == cur_round
 		var is_done := (i + 1) < cur_round
@@ -1130,57 +1130,12 @@ func _load_team_tex(tid: String, pose: String) -> Texture2D:
 	return null
 
 
+func _on_web_pause_pressed() -> void:
+	if _pause_instance == null and (_phase == Phase.PLAYING or _phase == Phase.READY):
+		_open_pause()
+
+
 func _add_web_pause_button() -> void:
-	var top_hud := get_node_or_null("SafeMargin/MainVBox/TopHud") as Control
-	if top_hud == null or top_hud.find_child("BtnWebPause", true, false) != null:
-		return
-	var top_left := top_hud.get_node_or_null("TopLeft") as Control
-	var parent: Control = top_left if top_left != null else top_hud
-	var pause_btn := Button.new()
-	pause_btn.name = "BtnWebPause"
-	pause_btn.focus_mode = Control.FOCUS_NONE
-	pause_btn.custom_minimum_size = Vector2(68, 68)
-	pause_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	if parent == top_left:
-		pause_btn.layout_mode = 1
-		pause_btn.anchors_preset = 6
-		pause_btn.anchor_left = 1.0
-		pause_btn.anchor_top = 0.5
-		pause_btn.anchor_right = 1.0
-		pause_btn.anchor_bottom = 0.5
-		pause_btn.offset_left = -76.0
-		pause_btn.offset_top = -34.0
-		pause_btn.offset_right = -8.0
-		pause_btn.offset_bottom = 34.0
-		pause_btn.grow_horizontal = 0
-		pause_btn.grow_vertical = 2
-	else:
-		pause_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var empty_sb := StyleBoxEmpty.new()
-	pause_btn.add_theme_stylebox_override("normal", empty_sb)
-	pause_btn.add_theme_stylebox_override("hover", empty_sb)
-	pause_btn.add_theme_stylebox_override("pressed", empty_sb)
-	if ResourceLoader.exists("res://assets/art/ui/btn-pause-royal.png"):
-		var icon := TextureRect.new()
-		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = load("res://assets/art/ui/btn-pause-royal.png")
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		pause_btn.add_child(icon)
-	else:
-		for x_off in [-11.0, 3.0]:
-			var bar := ColorRect.new()
-			bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-			bar.offset_left = x_off
-			bar.offset_top = -15.0
-			bar.offset_right = x_off + 8.0
-			bar.offset_bottom = 15.0
-			bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			bar.color = Color.WHITE
-			pause_btn.add_child(bar)
-	pause_btn.pressed.connect(func() -> void:
-		if _pause_instance == null and (_phase == Phase.PLAYING or _phase == Phase.READY):
-			_open_pause()
-	)
-	parent.add_child(pause_btn)
+	var pause_btn := get_node_or_null("%BtnWebPause") as Button
+	if pause_btn != null:
+		pause_btn.visible = true

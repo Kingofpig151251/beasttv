@@ -901,8 +901,9 @@ func _test_w203_qr_policy() -> void:
 		root.remove_child(home)
 		home.free()
 
-	# 2. Settings (TV/native): QR only in the 題庫編輯 block, pointing at LocalControlServer.control_url(),
-	#    and only while LocalControlServer is running.
+	# 2. Settings (TV/native): main screen shows unified RulesBox and hides QR modal by default;
+	#    clicking 「編輯題庫」 opens the QR modal pointing at LocalControlServer.control_url(),
+	#    and QR is shown only while LocalControlServer is running.
 	var control: Node = root.get_node_or_null("LocalControlServer")
 	_assert_true(control != null, "W203: LocalControlServer autoload exists")
 	var settings_packed: PackedScene = load("res://scenes/05_SettingsBackend.tscn")
@@ -912,58 +913,66 @@ func _test_w203_qr_policy() -> void:
 		if not bool(control.call("is_running")):
 			control.call("start_server")
 		root.add_child(overlay)
+		var rules_box := _find_node_by_name(overlay, "RulesBox") as Control
+		var qr_modal := _find_node_by_name(overlay, "QrModalOverlay") as Control
 		var qr_frame := _find_node_by_name(overlay, "QrFrame") as Control
 		var qr_texture_node := _find_node_by_name(overlay, "QrTexture") as TextureRect
 		var url_label := _find_node_by_name(overlay, "UrlLabel") as Label
-		var heading := _find_node_by_name(overlay, "WordbankHeading") as Label
 		var edit_btn := _find_node_by_name(overlay, "BtnResync") as Button
+		var close_qr_btn := _find_node_by_name(overlay, "BtnCloseQr") as Button
 
-		_assert_true(heading != null and heading.text.contains("題庫編輯"), "W203: 05_SettingsBackend has a 題庫編輯 block")
-		_assert_true(
-			qr_frame != null and qr_frame.is_visible_in_tree()
-				and qr_texture_node != null and qr_texture_node.texture != null,
-			"W203: native Settings shows QR inside 題庫編輯 block while LocalControlServer is running"
-		)
-		_assert_eq(
-			url_label.text if url_label != null else "",
-			str(control.call("control_url")),
-			"W203: native QR URL points at LocalControlServer.control_url()"
-		)
+		_assert_true(rules_box != null and rules_box.is_visible_in_tree(), "W203: 05_SettingsBackend shows unified RulesBox on main screen")
+		_assert_true(qr_modal != null and not qr_modal.is_visible_in_tree(), "W203: 05_SettingsBackend hides QR modal by default until 編輯題庫 is pressed")
 		_assert_true(
 			edit_btn != null and edit_btn.text == "編輯題庫",
 			"W203: Settings primary action opens the wordbank editor (編輯題庫)"
 		)
 
-		# Stop the local control server → QR + hint + URL must hide, texture cleared.
-		control.call("stop_server")
-		overlay.call("_refresh_wordbank_qr")
-		_assert_true(
-			qr_frame != null and not qr_frame.is_visible_in_tree(),
-			"W203: native Settings hides QR when LocalControlServer is not running"
-		)
-		_assert_true(
-			qr_texture_node != null and qr_texture_node.texture == null,
-			"W203: native Settings clears QR texture when LocalControlServer is not running"
-		)
-		# Restart → QR returns.
-		control.call("start_server")
-		overlay.call("_refresh_wordbank_qr")
-		_assert_true(
-			qr_frame != null and qr_frame.is_visible_in_tree()
-				and qr_texture_node != null and qr_texture_node.texture != null,
-			"W203: native Settings restores QR after LocalControlServer restarts"
-		)
-
-		# Native 「編輯題庫」 opens the built-in text editor dialog (no QR needed).
+		# Native/TV 「編輯題庫」 opens the QR modal with live LocalControlServer URL.
 		if edit_btn != null:
 			edit_btn.emit_signal("pressed")
 			_assert_true(
-				bool(overlay.call("_has_open_dialog")),
-				"W203: native 編輯題庫 opens the built-in wordbank editor dialog"
+				qr_modal != null and qr_modal.is_visible_in_tree(),
+				"W203: native 編輯題庫 opens QrModalOverlay"
 			)
-			for child in overlay.get_children():
-				if child is Window:
-					child.queue_free()
+			_assert_true(
+				qr_frame != null and qr_frame.is_visible_in_tree()
+					and qr_texture_node != null and qr_texture_node.texture != null,
+				"W203: native QR modal shows QR while LocalControlServer is running"
+			)
+			_assert_eq(
+				url_label.text if url_label != null else "",
+				str(control.call("control_url")),
+				"W203: native QR URL points at LocalControlServer.control_url()"
+			)
+
+			# Stop the local control server → QR + hint + URL must hide, texture cleared.
+			control.call("stop_server")
+			overlay.call("_refresh_wordbank_qr")
+			_assert_true(
+				qr_frame != null and not qr_frame.is_visible_in_tree(),
+				"W203: native QR modal hides QR when LocalControlServer is not running"
+			)
+			_assert_true(
+				qr_texture_node != null and qr_texture_node.texture == null,
+				"W203: native QR modal clears QR texture when LocalControlServer is not running"
+			)
+			# Restart → QR returns.
+			control.call("start_server")
+			overlay.call("_refresh_wordbank_qr")
+			_assert_true(
+				qr_frame != null and qr_frame.is_visible_in_tree()
+					and qr_texture_node != null and qr_texture_node.texture != null,
+				"W203: native QR modal restores QR after LocalControlServer restarts"
+			)
+
+			# Close button hides QrModalOverlay.
+			if close_qr_btn != null:
+				close_qr_btn.emit_signal("pressed")
+				_assert_true(
+					qr_modal != null and not qr_modal.is_visible_in_tree(),
+					"W203: BtnCloseQr closes QrModalOverlay"
+				)
 
 		root.remove_child(overlay)
 		overlay.free()
@@ -1143,8 +1152,13 @@ func _test_w206_icon_first_play() -> void:
 		"W206: TopLeft has no text label"
 	)
 	var dots := _find_node_by_name(play, "RoundDots") as HBoxContainer
+	var visible_dots := 0
+	if dots != null:
+		for ch in dots.get_children():
+			if ch is CanvasItem and (ch as CanvasItem).visible:
+				visible_dots += 1
 	_assert_true(
-		dots != null and top_right != null and top_right.is_ancestor_of(dots) and dots.get_child_count() == 2,
+		dots != null and top_right != null and top_right.is_ancestor_of(dots) and visible_dots == 2,
 		"W206: RoundDots lives next to TimerRing in TopRight and renders total_rounds (2) diamond jewels"
 	)
 

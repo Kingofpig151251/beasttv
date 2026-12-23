@@ -12,15 +12,10 @@
 [ext_resource type="PackedScene" path="res://scenes/overlays/ReadyOverlay.tscn" id="24_ready_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/overlays/CountdownOverlay.tscn" id="25_countdown_overlay"]
 [ext_resource type="PackedScene" path="res://scenes/overlays/SettleOverlay.tscn" id="26_settle_overlay"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-foul.png" id="27_btn_foul"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-correct.png" id="28_btn_correct"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-play-skip.png" id="29_btn_skip"]
-
-[sub_resource type="Shader" id="Shader_foul_vignette"]
-code = "shader_type canvas_item;\n\nuniform float strength : hint_range(0.0, 1.0) = 0.0;\n\nvoid fragment() {\n\tvec2 p = UV * 2.0 - 1.0;\n\tfloat d = length(p * vec2(1.0, 0.92));\n\tfloat v = smoothstep(0.52, 1.20, d);\n\tCOLOR = vec4(0.96, 0.06, 0.04, v * strength * 0.92);\n}\n"
-
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_foul"]
-shader = SubResource("Shader_foul_vignette")
+[ext_resource type="Texture2D" uid="uid://ci7ebq7asu6g" path="res://assets/art/ui/btn-play-foul.png" id="27_btn_foul"]
+[ext_resource type="Texture2D" uid="uid://g8fndvdy2ycb" path="res://assets/art/ui/btn-play-correct.png" id="28_btn_correct"]
+[ext_resource type="Texture2D" uid="uid://cdi5awx3dwk2w" path="res://assets/art/ui/btn-play-skip.png" id="29_btn_skip"]
+[ext_resource type="Texture2D" uid="uid://br33a2tx8tsws" path="res://assets/art/ui/btn-pause-royal.png" id="30_btn_pause"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
@@ -30,7 +25,6 @@ content_margin_top = 4.0
 content_margin_right = 24.0
 content_margin_bottom = 6.0
 bg_color = Color(0.972, 0.776, 0.286, 1)
-draw_center = true
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
@@ -45,8 +39,21 @@ corner_detail = 16
 shadow_color = Color(0.02, 0.03, 0.08, 0.42)
 shadow_size = 10
 shadow_offset = Vector2(0, 4)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_score"]
+font = ExtResource("13_font_numeric")
+font_size = 58
+font_color = Color(0.078, 0.137, 0.267, 1)
+
+[sub_resource type="LabelSettings" id="LabelSettings_delta"]
+font = ExtResource("13_font_numeric")
+font_size = 46
+font_color = Color(1, 0.87, 0.45, 1)
+outline_size = 5
+outline_color = Color(0.047, 0.102, 0.259, 0.9)
+shadow_size = 2
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_offset = Vector2(0, 2)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_round_plaque"]
 content_margin_left = 26.0
@@ -54,7 +61,6 @@ content_margin_top = 12.0
 content_margin_right = 26.0
 content_margin_bottom = 12.0
 bg_color = Color(0.04, 0.09, 0.22, 0.78)
-draw_center = true
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -69,12 +75,25 @@ corner_detail = 14
 shadow_color = Color(0.01, 0.02, 0.06, 0.42)
 shadow_size = 8
 shadow_offset = Vector2(0, 3)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+
+[sub_resource type="LabelSettings" id="LabelSettings_countdown"]
+font = ExtResource("13_font_numeric")
+font_size = 420
+font_color = Color(0.95, 0.16, 0.12, 1)
+shadow_size = 0
+
+[sub_resource type="LabelSettings" id="LabelSettings_stamp"]
+font = ExtResource("13_font_numeric")
+font_size = 210
+font_color = Color(0.95, 0.18, 0.13, 0.92)
+outline_size = 12
+outline_color = Color(0.35, 0.03, 0.04, 0.95)
+shadow_size = 4
+shadow_color = Color(0, 0, 0, 0.4)
+shadow_offset = Vector2(0, 8)
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock_plate"]
 bg_color = Color(0.04, 0.08, 0.2, 0.52)
-draw_center = true
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
@@ -89,8 +108,6 @@ corner_detail = 16
 shadow_color = Color(0.01, 0.02, 0.06, 0.42)
 shadow_size = 12
 shadow_offset = Vector2(0, 5)
-anti_aliasing = true
-anti_aliasing_size = 1.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_focus_ring"]
 bg_color = Color(1, 0.84, 0.3, 0.08)
@@ -108,115 +125,26 @@ corner_radius_bottom_left = 96
 corner_detail = 20
 shadow_color = Color(1, 0.78, 0.22, 0.6)
 shadow_size = 12
-shadow_offset = Vector2(0, 0)
-anti_aliasing = true
 anti_aliasing_size = 1.2
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_foul"]
-content_margin_left = 24.0
-content_margin_top = 8.0
-content_margin_right = 24.0
-content_margin_bottom = 12.0
-bg_color = Color(0.46, 0.13, 0.14, 0.3)
-draw_center = true
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 4
-border_color = Color(1, 0.72, 0.68, 0.42)
-border_blend = true
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_right = 22
-corner_radius_bottom_left = 22
-corner_detail = 10
-shadow_color = Color(0, 0.02, 0.06, 0.3)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+[sub_resource type="Shader" id="Shader_foul_vignette"]
+code = "shader_type canvas_item;
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_ok"]
-content_margin_left = 24.0
-content_margin_top = 8.0
-content_margin_right = 24.0
-content_margin_bottom = 12.0
-bg_color = Color(0.12, 0.38, 0.25, 0.3)
-draw_center = true
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 4
-border_color = Color(0.72, 1, 0.78, 0.44)
-border_blend = true
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_right = 22
-corner_radius_bottom_left = 22
-corner_detail = 10
-shadow_color = Color(0, 0.02, 0.06, 0.3)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+uniform float strength : hint_range(0.0, 1.0) = 0.0;
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_keycap_skip"]
-content_margin_left = 24.0
-content_margin_top = 8.0
-content_margin_right = 24.0
-content_margin_bottom = 12.0
-bg_color = Color(0.38, 0.27, 0.09, 0.3)
-draw_center = true
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 4
-border_color = Color(1, 0.84, 0.48, 0.42)
-border_blend = true
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_right = 22
-corner_radius_bottom_left = 22
-corner_detail = 10
-shadow_color = Color(0, 0.02, 0.06, 0.3)
-shadow_size = 6
-shadow_offset = Vector2(0, 3)
-anti_aliasing = true
-anti_aliasing_size = 1.0
+void fragment() {
+	vec2 p = UV * 2.0 - 1.0;
+	float d = length(p * vec2(1.0, 0.92));
+	float v = smoothstep(0.52, 1.20, d);
+	COLOR = vec4(0.96, 0.06, 0.04, v * strength * 0.92);
+}
+"
 
-[sub_resource type="LabelSettings" id="LabelSettings_score"]
-font = ExtResource("13_font_numeric")
-font_size = 58
-font_color = Color(0.078, 0.137, 0.267, 1)
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_foul"]
+shader = SubResource("Shader_foul_vignette")
+shader_parameter/strength = 0.0
 
-[sub_resource type="LabelSettings" id="LabelSettings_delta"]
-font = ExtResource("13_font_numeric")
-font_size = 46
-font_color = Color(1, 0.87, 0.45, 1)
-outline_size = 5
-outline_color = Color(0.047, 0.102, 0.259, 0.9)
-shadow_size = 2
-shadow_color = Color(0, 0, 0, 0.5)
-shadow_offset = Vector2(0, 2)
-
-[sub_resource type="LabelSettings" id="LabelSettings_countdown"]
-font = ExtResource("13_font_numeric")
-font_size = 420
-font_color = Color(0.95, 0.16, 0.12, 1)
-outline_size = 0
-shadow_size = 0
-
-[sub_resource type="LabelSettings" id="LabelSettings_stamp"]
-font = ExtResource("13_font_numeric")
-font_size = 210
-font_color = Color(0.95, 0.18, 0.13, 0.92)
-outline_size = 12
-outline_color = Color(0.35, 0.03, 0.04, 0.95)
-shadow_size = 4
-shadow_color = Color(0, 0, 0, 0.4)
-shadow_offset = Vector2(0, 8)
-
-[node name="PlayScene" type="Control"]
+[node name="PlayScene" type="Control" unique_id=2126567837]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -225,7 +153,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BgStudio" type="TextureRect" parent="."]
+[node name="BgStudio" type="TextureRect" parent="." unique_id=1661634415]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -236,7 +164,7 @@ texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=1034886460]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -246,7 +174,7 @@ grow_vertical = 2
 mouse_filter = 2
 color = Color(0.004, 0.008, 0.025, 0)
 
-[node name="SafeMargin" type="MarginContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="." unique_id=2109978666]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -258,29 +186,59 @@ theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
 theme_override_constants/margin_bottom = 54
 
-[node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
+[node name="MainVBox" type="VBoxContainer" parent="SafeMargin" unique_id=81138611]
 layout_mode = 2
 theme_override_constants/separation = 14
 
-[node name="TopHud" type="HBoxContainer" parent="SafeMargin/MainVBox"]
+[node name="TopHud" type="HBoxContainer" parent="SafeMargin/MainVBox" unique_id=818598215]
 custom_minimum_size = Vector2(0, 120)
 layout_mode = 2
 theme_override_constants/separation = 18
 alignment = 1
 
-[node name="TopLeft" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+[node name="TopLeft" type="Control" parent="SafeMargin/MainVBox/TopHud" unique_id=1032833793]
 custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="TopCenter" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+[node name="BtnWebPause" type="Button" parent="SafeMargin/MainVBox/TopHud/TopLeft" unique_id=645194743]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 8.0
+offset_top = -34.0
+offset_right = 76.0
+offset_bottom = 34.0
+grow_vertical = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+
+[node name="IconPause" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TopLeft/BtnWebPause" unique_id=1057033286]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("30_btn_pause")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TopCenter" type="Control" parent="SafeMargin/MainVBox/TopHud" unique_id=1877353453]
 custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="ScorePill" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter"]
+[node name="ScorePill" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter" unique_id=762015635]
 custom_minimum_size = Vector2(240, 84)
 layout_mode = 1
 anchors_preset = 8
@@ -297,31 +255,29 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_score_pill")
 
-[node name="ScoreRow" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill"]
+[node name="ScoreRow" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill" unique_id=1747070211]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="ScoreCheckIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow"]
+[node name="ScoreCheckIcon" type="TextureRect" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow" unique_id=1617705015]
+modulate = Color(0.078, 0.137, 0.267, 1)
 custom_minimum_size = Vector2(38, 38)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 texture = ExtResource("10_icon_check")
-modulate = Color(0.078, 0.137, 0.267, 1)
 expand_mode = 1
 stretch_mode = 5
 
-[node name="ScoreValue" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow"]
+[node name="ScoreValue" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter/ScorePill/ScoreRow" unique_id=1900401391]
 layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
 text = "0"
 label_settings = SubResource("LabelSettings_score")
 vertical_alignment = 1
 
-[node name="ScoreDelta" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter"]
+[node name="ScoreDelta" type="Label" parent="SafeMargin/MainVBox/TopHud/TopCenter" unique_id=319762675]
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
 anchors_preset = 8
@@ -335,19 +291,18 @@ offset_right = 120.0
 offset_bottom = -32.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 text = "+1"
 label_settings = SubResource("LabelSettings_delta")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="TopRight" type="Control" parent="SafeMargin/MainVBox/TopHud"]
+[node name="TopRight" type="Control" parent="SafeMargin/MainVBox/TopHud" unique_id=943087254]
 custom_minimum_size = Vector2(300, 120)
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="TimerCluster" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopRight"]
+[node name="TimerCluster" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopRight" unique_id=808137415]
 layout_mode = 1
 anchors_preset = 6
 anchor_left = 1.0
@@ -364,30 +319,49 @@ mouse_filter = 2
 theme_override_constants/separation = 18
 alignment = 2
 
-[node name="RoundPlaque" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster"]
+[node name="RoundPlaque" type="PanelContainer" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster" unique_id=1269589943]
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_round_plaque")
 
-[node name="RoundDots" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque"]
+[node name="RoundDots" type="HBoxContainer" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque" unique_id=1090982805]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 22
 alignment = 1
 
-[node name="TimerRing" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster" instance=ExtResource("7_timer_ring")]
+[node name="RoundDot1" type="Panel" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque/RoundDots" unique_id=409965201]
+custom_minimum_size = Vector2(24, 24)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="RoundDot2" type="Panel" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque/RoundDots" unique_id=142409930]
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="RoundDot3" type="Panel" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque/RoundDots" unique_id=134235246]
+visible = false
+custom_minimum_size = Vector2(16, 16)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="TimerRing" parent="SafeMargin/MainVBox/TopHud/TopRight/TimerCluster" unique_id=1615606083 instance=ExtResource("7_timer_ring")]
 custom_minimum_size = Vector2(168, 168)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="CenterStage" type="Control" parent="SafeMargin/MainVBox"]
+[node name="CenterStage" type="Control" parent="SafeMargin/MainVBox" unique_id=1930507542]
 custom_minimum_size = Vector2(0, 600)
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
 
-[node name="WordCardWrap" type="Control" parent="SafeMargin/MainVBox/CenterStage"]
+[node name="WordCardWrap" type="Control" parent="SafeMargin/MainVBox/CenterStage" unique_id=167998300]
 custom_minimum_size = Vector2(1280, 600)
 layout_mode = 1
 anchors_preset = 8
@@ -403,7 +377,7 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 
-[node name="WordCard" type="PanelContainer" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap"]
+[node name="WordCard" type="PanelContainer" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap" unique_id=1864810404]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -412,11 +386,11 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = ExtResource("8_word_card")
 
-[node name="WatermarkLayer" type="Control" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard"]
+[node name="WatermarkLayer" type="Control" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard" unique_id=1064638460]
 layout_mode = 2
 mouse_filter = 2
 
-[node name="CountdownWatermark" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WatermarkLayer"]
+[node name="CountdownWatermark" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard/WatermarkLayer" unique_id=526145976]
 visible = false
 modulate = Color(1, 1, 1, 0.12)
 layout_mode = 1
@@ -425,17 +399,15 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-mouse_filter = 2
 text = "3"
 label_settings = SubResource("LabelSettings_countdown")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="WordLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard"]
+[node name="WordLabel" type="Label" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap/WordCard" unique_id=889296870]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-mouse_filter = 2
 text = "準備開始"
 label_settings = ExtResource("9_label_word")
 horizontal_alignment = 1
@@ -443,7 +415,7 @@ vertical_alignment = 1
 autowrap_mode = 3
 max_lines_visible = 2
 
-[node name="MascotSprite" type="TextureRect" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap"]
+[node name="MascotSprite" type="TextureRect" parent="SafeMargin/MainVBox/CenterStage/WordCardWrap" unique_id=1191632089]
 layout_mode = 0
 offset_left = -64.0
 offset_top = 364.0
@@ -453,7 +425,7 @@ mouse_filter = 2
 expand_mode = 1
 stretch_mode = 5
 
-[node name="FoulStamp" type="Label" parent="SafeMargin/MainVBox/CenterStage"]
+[node name="FoulStamp" type="Label" parent="SafeMargin/MainVBox/CenterStage" unique_id=237664863]
 visible = false
 z_index = 20
 layout_mode = 1
@@ -469,18 +441,17 @@ offset_bottom = 190.0
 grow_horizontal = 2
 grow_vertical = 2
 rotation = -0.14
-mouse_filter = 2
 text = "−1"
 label_settings = SubResource("LabelSettings_stamp")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="BottomArea" type="Control" parent="SafeMargin/MainVBox"]
+[node name="BottomArea" type="Control" parent="SafeMargin/MainVBox" unique_id=1253163414]
 custom_minimum_size = Vector2(0, 144)
 layout_mode = 2
 size_flags_vertical = 0
 
-[node name="DockPlate" type="Panel" parent="SafeMargin/MainVBox/BottomArea"]
+[node name="DockPlate" type="Panel" parent="SafeMargin/MainVBox/BottomArea" unique_id=1663482009]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -496,7 +467,7 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_dock_plate")
 
-[node name="FocusRing" type="Panel" parent="SafeMargin/MainVBox/BottomArea"]
+[node name="FocusRing" type="Panel" parent="SafeMargin/MainVBox/BottomArea" unique_id=1268301675]
 visible = false
 layout_mode = 0
 offset_right = 162.0
@@ -504,7 +475,7 @@ offset_bottom = 162.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_focus_ring")
 
-[node name="BottomActionDock" type="HBoxContainer" parent="SafeMargin/MainVBox/BottomArea"]
+[node name="BottomActionDock" type="HBoxContainer" parent="SafeMargin/MainVBox/BottomArea" unique_id=968324487]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -514,18 +485,18 @@ grow_vertical = 2
 theme_override_constants/separation = 56
 alignment = 1
 
-[node name="BtnFoul" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+[node name="BtnFoul" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock" unique_id=267961406]
 custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 
-[node name="IconFoul" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnFoul"]
+[node name="IconFoul" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnFoul" unique_id=693600156]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -537,17 +508,17 @@ texture = ExtResource("27_btn_foul")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="BtnCorrect" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+[node name="BtnCorrect" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock" unique_id=2147325074]
 custom_minimum_size = Vector2(138, 138)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_default_cursor_shape = 2
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 
-[node name="IconCorrect" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnCorrect"]
+[node name="IconCorrect" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnCorrect" unique_id=2029987405]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -559,12 +530,12 @@ texture = ExtResource("28_btn_correct")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SkipWrap" type="Control" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock"]
+[node name="SkipWrap" type="Control" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock" unique_id=1431108243]
 custom_minimum_size = Vector2(108, 108)
 layout_mode = 2
 size_flags_vertical = 4
 
-[node name="BtnSkip" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap"]
+[node name="BtnSkip" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap" unique_id=1583265023]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -573,13 +544,13 @@ grow_horizontal = 2
 grow_vertical = 2
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
-theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
 theme_override_styles/disabled = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
 
-[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/BtnSkip"]
+[node name="IconSkip" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/BtnSkip" unique_id=1645809066]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -591,7 +562,7 @@ texture = ExtResource("29_btn_skip")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="SkipBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap"]
+[node name="SkipBadge" type="PanelContainer" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap" unique_id=422858447]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -604,27 +575,26 @@ grow_horizontal = 0
 mouse_filter = 2
 theme_override_styles/panel = ExtResource("11_skip_badge")
 
-[node name="SkipBadgeLabel" type="Label" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/SkipBadge"]
+[node name="SkipBadgeLabel" type="Label" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/SkipBadge" unique_id=1072991165]
 layout_mode = 2
 text = "×3"
 label_settings = ExtResource("12_label_hud_pill")
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HintBack" type="Label" parent="SafeMargin/MainVBox/BottomArea"]
+[node name="HintBack" type="Label" parent="SafeMargin/MainVBox/BottomArea" unique_id=439098313]
 layout_mode = 1
 anchors_preset = 3
 anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -220.0
-offset_top = -36.0
-offset_right = 0.0
-offset_bottom = 0.0
+offset_left = -1714.0
+offset_top = -936.0
+offset_right = -1494.0
+offset_bottom = -900.0
 grow_horizontal = 0
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.82, 0.88, 1, 0.72)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
 theme_override_constants/outline_size = 3
@@ -633,19 +603,15 @@ text = "返回 暫停"
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="HintUndo" type="Label" parent="SafeMargin/MainVBox/BottomArea"]
+[node name="HintUndo" type="Label" parent="SafeMargin/MainVBox/BottomArea" unique_id=553138391]
 modulate = Color(1, 1, 1, 0)
 layout_mode = 1
 anchors_preset = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 0.0
 offset_top = -36.0
 offset_right = 220.0
-offset_bottom = 0.0
-grow_horizontal = 1
 grow_vertical = 0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.99, 0.87, 0.55, 0.95)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
 theme_override_constants/outline_size = 3
@@ -653,7 +619,8 @@ theme_override_font_sizes/font_size = 24
 text = "↑ 撤回"
 vertical_alignment = 1
 
-[node name="FoulFlash" type="ColorRect" parent="."]
+[node name="FoulFlash" type="ColorRect" parent="." unique_id=109530474]
+material = SubResource("ShaderMaterial_foul")
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -661,10 +628,8 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(1, 1, 1, 1)
-material = SubResource("ShaderMaterial_foul")
 
-[node name="SparkBurst" type="CPUParticles2D" parent="."]
+[node name="SparkBurst" type="CPUParticles2D" parent="." unique_id=631084574]
 z_index = 30
 position = Vector2(960, 140)
 emitting = false
@@ -673,7 +638,6 @@ lifetime = 0.7
 one_shot = true
 explosiveness = 1.0
 randomness = 0.35
-local_coords = false
 direction = Vector2(0, -1)
 spread = 180.0
 gravity = Vector2(0, 520)
@@ -683,14 +647,14 @@ scale_amount_min = 0.35
 scale_amount_max = 0.85
 color = Color(1, 0.86, 0.38, 1)
 
-[node name="ReadyOverlay" parent="." instance=ExtResource("24_ready_overlay")]
+[node name="ReadyOverlay" parent="." unique_id=682026383 instance=ExtResource("24_ready_overlay")]
 visible = false
 layout_mode = 1
 
-[node name="CountdownOverlay" parent="." instance=ExtResource("25_countdown_overlay")]
+[node name="CountdownOverlay" parent="." unique_id=849821598 instance=ExtResource("25_countdown_overlay")]
 visible = false
 layout_mode = 1
 
-[node name="SettleOverlay" parent="." instance=ExtResource("26_settle_overlay")]
+[node name="SettleOverlay" parent="." unique_id=482340089 instance=ExtResource("26_settle_overlay")]
 visible = false
 layout_mode = 1

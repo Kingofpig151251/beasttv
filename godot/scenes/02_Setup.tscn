@@ -1,28 +1,14 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/02_Setup.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/btn-settings-royal.png" id="6_gear"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="7_btn_gold"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/plaque-title-royal.png" id="12_title_plaque"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="13_chevron"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-back-royal.png" id="14_btn_back"]
+[ext_resource type="PackedScene" path="res://scenes/components/TeamCard.tscn" id="15_team_card"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_hint_confirm"]
-bg_color = Color(0.972, 0.776, 0.286, 1)
-draw_center = true
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(1, 0.94, 0.72, 0.95)
-corner_radius_top_left = 19
-corner_radius_top_right = 19
-corner_radius_bottom_right = 19
-corner_radius_bottom_left = 19
-corner_detail = 12
-anti_aliasing = true
 
 [node name="Setup" type="Control"]
 layout_mode = 3
@@ -63,6 +49,35 @@ theme_override_constants/separation = 16
 [node name="TopBar" type="Control" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 132)
 layout_mode = 2
+
+[node name="BtnWebBack" type="Button" parent="SafeMargin/MainVBox/TopBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(84, 84)
+layout_mode = 1
+anchors_preset = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_top = -42.0
+offset_right = 84.0
+offset_bottom = 42.0
+grow_vertical = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+
+[node name="IconBack" type="TextureRect" parent="SafeMargin/MainVBox/TopBar/BtnWebBack"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_btn_back")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="TitlePlaque" type="TextureRect" parent="SafeMargin/MainVBox/TopBar"]
 layout_mode = 1
@@ -139,34 +154,41 @@ size_flags_vertical = 3
 theme_override_constants/separation = 22
 alignment = 1
 
-[node name="TeamCard_ChickPreview" type="Button" parent="SafeMargin/MainVBox/TeamCardsRow"]
-custom_minimum_size = Vector2(280, 420)
+[node name="PodSlot_0" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
-focus_mode = 2
-
-[node name="VBox" type="VBoxContainer" parent="SafeMargin/MainVBox/TeamCardsRow/TeamCard_ChickPreview"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 14.0
-offset_top = 18.0
-offset_right = -14.0
-offset_bottom = -18.0
-grow_horizontal = 2
-grow_vertical = 2
 mouse_filter = 2
-alignment = 1
 
-[node name="TeamName" type="Label" parent="SafeMargin/MainVBox/TeamCardsRow/TeamCard_ChickPreview/VBox"]
+[node name="TeamCard_0" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_0" instance=ExtResource("15_team_card")]
 layout_mode = 2
+
+[node name="PodSlot_1" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.227451, 0.121569, 0, 1)
-theme_override_font_sizes/font_size = 28
-text = "小雞隊"
-horizontal_alignment = 1
+
+[node name="TeamCard_1" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_1" instance=ExtResource("15_team_card")]
+layout_mode = 2
+
+[node name="PodSlot_2" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="TeamCard_2" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_2" instance=ExtResource("15_team_card")]
+layout_mode = 2
+
+[node name="PodSlot_3" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="TeamCard_3" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_3" instance=ExtResource("15_team_card")]
+layout_mode = 2
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 120)

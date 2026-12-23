@@ -3,11 +3,11 @@ extends Control
 const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
-const TEAM_CARD_SCENE := preload("res://scenes/components/TeamCard.tscn")
 const MAX_SLOTS := 4
 const MIN_TEAMS := 2
 const ROSTER_ORDER := ["lion", "panda", "shiba", "bunny"]
 
+@onready var btn_web_back: Button = %BtnWebBack
 @onready var btn_settings: Button = %BtnSettings
 @onready var team_cards_row: HBoxContainer = %TeamCardsRow
 @onready var btn_start_game: Button = %BtnStartGame
@@ -37,13 +37,16 @@ func _ready() -> void:
 
 	btn_settings.pressed.connect(_on_settings_pressed)
 	btn_start_game.pressed.connect(_on_start_game_pressed)
+	if btn_web_back != null:
+		btn_web_back.visible = OS.has_feature("web")
+		btn_web_back.pressed.connect(_on_web_back_pressed)
+
+	_bind_existing_team_cards()
 
 	var gs := _gs()
 	if gs != null and gs.has_signal("config_applied"):
 		gs.connect("config_applied", _refresh_all)
 
-	if OS.has_feature("web"):
-		_add_web_back_button()
 	# 預設 4 隻動物全剪影，由用戶自由點選 2–4 隻上場
 	_selected_ids.clear()
 	_refresh_all()
@@ -51,6 +54,22 @@ func _ready() -> void:
 		_card_buttons[0].grab_focus()
 	elif btn_start_game != null:
 		btn_start_game.grab_focus()
+
+
+func _bind_existing_team_cards() -> void:
+	_card_buttons.clear()
+	var ffx := _ffx()
+	for slot in team_cards_row.get_children():
+		if slot.get_child_count() == 0:
+			continue
+		var card := slot.get_child(0) as Button
+		if card == null:
+			continue
+		if not card.is_connected("card_selected", _on_team_card_pressed):
+			card.connect("card_selected", _on_team_card_pressed)
+		if ffx != null and ffx.has_method("register_button"):
+			ffx.call("register_button", card)
+		_card_buttons.append(card)
 
 
 func get_selected_team_ids() -> Array[String]:
@@ -83,7 +102,7 @@ func _get_roster_teams() -> Array[Dictionary]:
 
 
 func _refresh_all() -> void:
-	_rebuild_team_cards()
+	_update_team_cards()
 	_update_start_button_state()
 	_wire_focus_neighbors()
 	if is_inside_tree() and get_viewport().gui_get_focus_owner() == null:
@@ -93,39 +112,18 @@ func _refresh_all() -> void:
 			btn_start_game.grab_focus()
 
 
-func _rebuild_team_cards() -> void:
-	for child in team_cards_row.get_children():
-		team_cards_row.remove_child(child)
-		child.queue_free()
-	_card_buttons.clear()
-
+func _update_team_cards() -> void:
+	if _card_buttons.is_empty():
+		_bind_existing_team_cards()
 	var roster := _get_roster_teams()
-	var ffx := _ffx()
-
-	for i in range(mini(MAX_SLOTS, roster.size())):
-		var slot_wrap := AspectRatioContainer.new()
-		slot_wrap.name = "PodSlot_%d" % i
-		slot_wrap.ratio = 1.0
-		slot_wrap.stretch_mode = AspectRatioContainer.STRETCH_FIT
-		slot_wrap.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
-		slot_wrap.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
-		slot_wrap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slot_wrap.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		slot_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		team_cards_row.add_child(slot_wrap)
-
-		var card := TEAM_CARD_SCENE.instantiate() as Button
-		slot_wrap.add_child(card)
+	for i in range(mini(_card_buttons.size(), roster.size())):
+		var card := _card_buttons[i]
 		var team_dict: Dictionary = roster[i]
 		var tid := str(team_dict.get("id", ""))
 		if tid in _selected_ids:
 			card.call("setup", team_dict, i, MAX_SLOTS)
 		else:
 			card.call("setup_empty", i, team_dict)
-		card.connect("card_selected", _on_team_card_pressed)
-		if ffx != null and ffx.has_method("register_button"):
-			ffx.call("register_button", card)
-		_card_buttons.append(card)
 
 
 func _update_start_button_state() -> void:
@@ -244,6 +242,13 @@ func _on_start_game_pressed() -> void:
 	get_tree().change_scene_to_file(PLAY_SCENE_PATH)
 
 
+func _on_web_back_pressed() -> void:
+	var am := _am()
+	if am != null and am.has_method("play_sfx"):
+		am.call("play_sfx", "tap")
+	get_tree().change_scene_to_file(HOME_SCENE_PATH)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if _settings_overlay != null and is_instance_valid(_settings_overlay):
 		return
@@ -253,40 +258,5 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _add_web_back_button() -> void:
-	var top_bar := get_node_or_null("SafeMargin/MainVBox/TopBar") as Control
-	if top_bar == null or top_bar.get_node_or_null("BtnWebBack") != null:
-		return
-	var back_btn := Button.new()
-	back_btn.name = "BtnWebBack"
-	back_btn.focus_mode = Control.FOCUS_NONE
-	back_btn.custom_minimum_size = Vector2(84, 84)
-	back_btn.set_anchors_preset(Control.PRESET_CENTER_LEFT)
-	back_btn.offset_left = 0.0
-	back_btn.offset_right = 84.0
-	back_btn.offset_top = -42.0
-	back_btn.offset_bottom = 42.0
-	back_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var empty_sb := StyleBoxEmpty.new()
-	back_btn.add_theme_stylebox_override("normal", empty_sb)
-	back_btn.add_theme_stylebox_override("hover", empty_sb)
-	back_btn.add_theme_stylebox_override("pressed", empty_sb)
-	if ResourceLoader.exists("res://assets/art/ui/btn-back-royal.png"):
-		var icon := TextureRect.new()
-		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.texture = load("res://assets/art/ui/btn-back-royal.png")
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		back_btn.add_child(icon)
-	else:
-		back_btn.text = "←"
-		back_btn.add_theme_font_size_override("font_size", 34)
-		back_btn.add_theme_color_override("font_color", Color.WHITE)
-	back_btn.pressed.connect(func() -> void:
-		var am := _am()
-		if am != null and am.has_method("play_sfx"):
-			am.call("play_sfx", "tap")
-		get_tree().change_scene_to_file(HOME_SCENE_PATH)
-	)
-	top_bar.add_child(back_btn)
-	top_bar.move_child(back_btn, 0)
+	if btn_web_back != null:
+		btn_web_back.visible = true

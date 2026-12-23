@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://d2hg721pvokk3"]
 
 [ext_resource type="Script" uid="uid://b6lf3uaskgmo2" path="res://scenes/01_Home.gd" id="1_script"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/home-bg-royal.jpeg" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://bj76ecy6taplc" path="res://assets/art/ui/home-bg-royal.jpeg" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://dwm6hob7fnb6y" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/btn-settings-royal.png" id="11_gear"]
+[ext_resource type="Texture2D" uid="uid://bksyd26y7c2aw" path="res://assets/art/ui/btn-settings-royal.png" id="11_gear"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_settings"]
 
@@ -85,19 +85,17 @@ text = "開始遊戲"
 
 [node name="BtnSettings" type="Button" parent="SafeMargin/StageLayer" unique_id=1442477667]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(88, 88)
+custom_minimum_size = Vector2(84, 84)
 layout_mode = 1
-anchors_preset = 3
+anchors_preset = 1
 anchor_left = 1.0
-anchor_top = 1.0
 anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -88.0
-offset_top = -88.0
+offset_left = -84.0
+offset_top = 24.0
+offset_bottom = 108.0
 grow_horizontal = 0
-grow_vertical = 0
-mouse_default_cursor_shape = 2
 tooltip_text = "設定"
+mouse_default_cursor_shape = 2
 theme_override_styles/normal = SubResource("StyleBoxEmpty_settings")
 theme_override_styles/pressed = SubResource("StyleBoxEmpty_settings")
 theme_override_styles/hover = SubResource("StyleBoxEmpty_settings")

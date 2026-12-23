@@ -1,14 +1,16 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene format=3 uid="uid://bgxqauoncdoky"]
 
-[ext_resource type="Script" path="res://scenes/05_SettingsBackend.gd" id="1_script"]
-[ext_resource type="Shader" path="res://shaders/blur_dim.gdshader" id="2_shader"]
+[ext_resource type="Script" uid="uid://n0c5k3gwq0v8" path="res://scenes/05_SettingsBackend.gd" id="1_script"]
+[ext_resource type="Shader" uid="uid://c74d0vllt7n4o" path="res://shaders/blur_dim.gdshader" id="2_shader"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="3_modal"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="5_qr_card"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_pill_glass.tres" id="6_pill"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/icon-music.png" id="7_music"]
-[ext_resource type="Texture2D" path="res://assets/art/ui/icon-sfx.png" id="8_sfx"]
+[ext_resource type="Texture2D" uid="uid://d2jbojxvl75wj" path="res://assets/art/ui/icon-music.png" id="7_music"]
+[ext_resource type="Texture2D" uid="uid://chyj1y82prauh" path="res://assets/art/ui/icon-sfx.png" id="8_sfx"]
 [ext_resource type="PackedScene" path="res://scenes/components/ToggleSwitch.tscn" id="9_toggle_switch"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="11_royal_blue"]
+[ext_resource type="Texture2D" uid="uid://dnhhr8ujndm1u" path="res://assets/art/ui/btn-close-royal.png" id="12_btn_close"]
+[ext_resource type="Texture2D" uid="uid://nswcxlhphd77" path="res://assets/art/ui/btn-minus-royal.png" id="13_btn_minus"]
+[ext_resource type="Texture2D" uid="uid://dy0nhodrd4jwy" path="res://assets/art/ui/btn-plus-royal.png" id="14_btn_plus"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="15_qr_card"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("2_shader")
@@ -16,7 +18,9 @@ shader_parameter/blur_radius = 4.0
 shader_parameter/dim_alpha = 0.58
 shader_parameter/dim_color = Color(0.047, 0.102, 0.259, 1)
 
-[node name="SettingsBackend" type="Control"]
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
+
+[node name="SettingsBackend" type="Control" unique_id=451459162]
 process_mode = 3
 layout_mode = 3
 anchors_preset = 15
@@ -26,7 +30,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BlurBackdrop" type="ColorRect" parent="."]
+[node name="BlurBackdrop" type="ColorRect" parent="." unique_id=1943710536]
 material = SubResource("ShaderMaterial_blur")
 layout_mode = 1
 anchors_preset = 15
@@ -36,7 +40,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.047, 0.102, 0.259, 0.72)
 
-[node name="SafeMargin" type="MarginContainer" parent="."]
+[node name="SafeMargin" type="MarginContainer" parent="." unique_id=95404835]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -48,93 +52,516 @@ theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
 theme_override_constants/margin_bottom = 54
 
-[node name="CenterBox" type="CenterContainer" parent="SafeMargin"]
+[node name="CenterBox" type="CenterContainer" parent="SafeMargin" unique_id=1784604648]
 layout_mode = 2
 
-[node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox"]
+[node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox" unique_id=1184339334]
 custom_minimum_size = Vector2(1180, 800)
 layout_mode = 2
 theme_override_styles/panel = ExtResource("3_modal")
 
-[node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel"]
+[node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel" unique_id=819371573]
 layout_mode = 2
 theme_override_constants/margin_left = 40
 theme_override_constants/margin_top = 30
 theme_override_constants/margin_right = 40
 theme_override_constants/margin_bottom = 26
 
-[node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin"]
+[node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin" unique_id=321016571]
 layout_mode = 2
 theme_override_constants/separation = 22
 
-[node name="HeaderRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+[node name="HeaderRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox" unique_id=170502447]
 layout_mode = 2
 theme_override_constants/separation = 16
 alignment = 1
 
-[node name="ModalTitle" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow"]
+[node name="WebCloseSpacer" type="Control" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=137396705]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LeftSpacer" type="Control" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=1964139965]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="ModalTitle" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=1127438365]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 38
 text = "設定與題庫"
 vertical_alignment = 1
 
-[node name="ColumnsRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
+[node name="RightSpacer" type="Control" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=1123960156]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="BtnWebClose" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=2077039943]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(68, 68)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="IconClose" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow/BtnWebClose" unique_id=71478037]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("12_btn_close")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="ColumnsRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox" unique_id=1862008329]
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 48
 
-[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow"]
+[node name="LeftCol" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow" unique_id=1573213283]
 layout_mode = 2
 size_flags_horizontal = 3
-focus_mode = 0
 theme_override_constants/separation = 12
 alignment = 1
 
-[node name="WordbankHeading" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+[node name="RulesBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol" unique_id=1915395323]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+
+[node name="RulesHeading" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox" unique_id=1711658775]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.772549, 0.258824, 1)
-theme_override_colors/font_shadow_color = Color(0, 0.02, 0.08, 0.6)
-theme_override_constants/shadow_offset_y = 2
-theme_override_font_sizes/font_size = 30
-text = "題庫編輯"
+theme_override_font_sizes/font_size = 28
+text = "遊戲規則"
 horizontal_alignment = 1
 
-[node name="QrFrame" type="PanelContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
-custom_minimum_size = Vector2(316, 316)
+[node name="RowTurnSeconds" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox" unique_id=430381837]
 layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 0
-theme_override_styles/panel = ExtResource("5_qr_card")
+theme_override_constants/separation = 12
 
-[node name="QrTexture" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/QrFrame"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(280, 280)
+[node name="Label" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds" unique_id=2041185062]
 layout_mode = 2
-size_flags_horizontal = 4
-size_flags_vertical = 4
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "每回合秒數"
+vertical_alignment = 1
+
+[node name="BtnTimeMinus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds" unique_id=366355951]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds/BtnTimeMinus" unique_id=617965423]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_btn_minus")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="QrHintLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+[node name="RuleTimeVal" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds" unique_id=2049609882]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
+theme_override_font_sizes/font_size = 24
+text = "90 秒"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnTimePlus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds" unique_id=1171578673]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowTurnSeconds/BtnTimePlus" unique_id=1153696910]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_btn_plus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RowRounds" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox" unique_id=1780074928]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds" unique_id=1174365305]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "每隊回合數"
+vertical_alignment = 1
+
+[node name="BtnRoundsMinus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds" unique_id=1812435703]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds/BtnRoundsMinus" unique_id=2142261602]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_btn_minus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RuleRoundsVal" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds" unique_id=1640763423]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
+theme_override_font_sizes/font_size = 24
+text = "2 回合"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnRoundsPlus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds" unique_id=892589764]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowRounds/BtnRoundsPlus" unique_id=181694752]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_btn_plus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RowMaxSkips" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox" unique_id=297077505]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips" unique_id=1302359284]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "跳過上限"
+vertical_alignment = 1
+
+[node name="BtnSkipsMinus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips" unique_id=6151188]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips/BtnSkipsMinus" unique_id=1506174118]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_btn_minus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RuleSkipsVal" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips" unique_id=507476472]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
+theme_override_font_sizes/font_size = 24
+text = "3 次"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnSkipsPlus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips" unique_id=933947972]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowMaxSkips/BtnSkipsPlus" unique_id=1108682672]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_btn_plus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RowFoulPenalty" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox" unique_id=1731741543]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty" unique_id=1602619817]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 24
+text = "犯規扣分"
+vertical_alignment = 1
+
+[node name="BtnFoulMinus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty" unique_id=1706799722]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty/BtnFoulMinus" unique_id=277656689]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("13_btn_minus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RuleFoulVal" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty" unique_id=491949208]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
+theme_override_font_sizes/font_size = 24
+text = "-1 分"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BtnFoulPlus" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty" unique_id=422184598]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 56)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_orb")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_orb")
+
+[node name="Icon" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/RulesBox/RowFoulPenalty/BtnFoulPlus" unique_id=1797419847]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("14_btn_plus")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="RightCol" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow" unique_id=1391132770]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="BgmRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol" unique_id=1628684690]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="IconMusic" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow" unique_id=1689831619]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("7_music")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BgmLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow" unique_id=249997052]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "背景音樂"
+vertical_alignment = 1
+
+[node name="ToggleBGM" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow" unique_id=1382141405 instance=ExtResource("9_toggle_switch")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="SfxRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol" unique_id=958460583]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="IconSfx" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow" unique_id=1306716054]
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+texture = ExtResource("8_sfx")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SfxLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow" unique_id=610887226]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 32
+text = "遊戲音效"
+vertical_alignment = 1
+
+[node name="ToggleSFX" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow" unique_id=936446535 instance=ExtResource("9_toggle_switch")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="BtnResync" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol" unique_id=503015922]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(400, 108)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 36
+theme_override_styles/normal = ExtResource("11_royal_blue")
+theme_override_styles/pressed = ExtResource("11_royal_blue")
+theme_override_styles/hover = ExtResource("11_royal_blue")
+text = "編輯題庫"
+
+[node name="QrModalOverlay" type="Control" parent="." unique_id=1990100001]
+unique_name_in_owner = true
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="QrBackdrop" type="ColorRect" parent="QrModalOverlay" unique_id=1990100002]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.02, 0.05, 0.14, 0.78)
+
+[node name="QrCenterBox" type="CenterContainer" parent="QrModalOverlay" unique_id=1990100003]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="QrModalPanel" type="PanelContainer" parent="QrModalOverlay/QrCenterBox" unique_id=1990100004]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(580, 620)
+layout_mode = 2
+theme_override_styles/panel = ExtResource("3_modal")
+
+[node name="QrModalMargin" type="MarginContainer" parent="QrModalOverlay/QrCenterBox/QrModalPanel" unique_id=1990100005]
+layout_mode = 2
+theme_override_constants/margin_left = 36
+theme_override_constants/margin_top = 28
+theme_override_constants/margin_right = 36
+theme_override_constants/margin_bottom = 28
+
+[node name="QrModalVBox" type="VBoxContainer" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin" unique_id=1990100006]
+layout_mode = 2
+theme_override_constants/separation = 18
+alignment = 1
+
+[node name="QrTitle" type="Label" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100007]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 28
-text = "手機掃碼編輯題庫"
+theme_override_font_sizes/font_size = 34
+text = "掃碼編輯題庫"
 horizontal_alignment = 1
 
-[node name="UrlLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+[node name="QrFrame" type="PanelContainer" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(316, 316)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = ExtResource("15_qr_card")
+
+[node name="QrMargin" type="MarginContainer" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox/QrFrame" unique_id=1990100009]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="QrTexture" type="TextureRect" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox/QrFrame/QrMargin" unique_id=1990100010]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(280, 280)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QrHintLabel" type="Label" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100011]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.89, 1, 1)
 theme_override_font_sizes/font_size = 22
-text = ""
+text = "用手機掃描 QR Code 即可編輯題庫"
 horizontal_alignment = 1
 
-[node name="QrOfflineLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+[node name="UrlLabel" type="Label" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100012]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+
+[node name="QrOfflineLabel" type="Label" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100013]
 unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(420, 0)
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 0.760784, 0.203922, 1)
@@ -143,91 +570,15 @@ text = "本機控制服務未啟動，暫時無法顯示 QR Code"
 horizontal_alignment = 1
 autowrap_mode = 3
 
-[node name="StatusPill" type="PanelContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol"]
+[node name="BtnCloseQr" type="Button" parent="QrModalOverlay/QrCenterBox/QrModalPanel/QrModalMargin/QrModalVBox" unique_id=1990100014]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(260, 76)
 layout_mode = 2
 size_flags_horizontal = 4
-focus_mode = 0
-theme_override_styles/panel = ExtResource("6_pill")
-
-[node name="StatusLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/LeftCol/StatusPill"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.219608, 0.854902, 0.447059, 1)
-theme_override_font_sizes/font_size = 24
-text = "● 目前共 0 題 · 本機自動儲存"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="RightCol" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 28
-alignment = 1
-
-[node name="BgmRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol"]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="IconMusic" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-texture = ExtResource("7_music")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="BgmLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow"]
-layout_mode = 2
-size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 32
-text = "背景音樂"
-vertical_alignment = 1
-
-[node name="ToggleBGM" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/BgmRow" instance=ExtResource("9_toggle_switch")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="SfxRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol"]
-layout_mode = 2
-theme_override_constants/separation = 20
-alignment = 1
-
-[node name="IconSfx" type="TextureRect" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow"]
-custom_minimum_size = Vector2(48, 48)
-layout_mode = 2
-texture = ExtResource("8_sfx")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="SfxLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow"]
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 32
-text = "遊戲音效"
-vertical_alignment = 1
-
-[node name="ToggleSFX" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol/SfxRow" instance=ExtResource("9_toggle_switch")]
-unique_name_in_owner = true
-layout_mode = 2
-
-[node name="BtnResync" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 108)
-layout_mode = 2
-size_flags_horizontal = 4
-focus_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 36
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = ExtResource("11_royal_blue")
-theme_override_styles/hover = ExtResource("11_royal_blue")
 theme_override_styles/pressed = ExtResource("11_royal_blue")
-text = "編輯題庫"
-
-[node name="FooterLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox"]
-layout_mode = 2
-theme_override_colors/font_color = Color(0.8, 0.86, 0.96, 1)
-theme_override_font_sizes/font_size = 24
-text = "題庫修改後即時套用 · 按「返回」關閉"
-horizontal_alignment = 1
+theme_override_styles/hover = ExtResource("11_royal_blue")
+text = "完成"
