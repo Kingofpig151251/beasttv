@@ -9,7 +9,7 @@ const ROSTER_ORDER := ["lion", "panda", "shiba", "bunny"]
 
 @onready var btn_web_back: Button = %BtnWebBack
 @onready var btn_settings: Button = %BtnSettings
-@onready var team_cards_row: HBoxContainer = %TeamCardsRow
+@onready var team_cards_row: Control = %TeamCardsRow
 @onready var btn_start_game: Button = %BtnStartGame
 
 var _card_buttons: Array[Button] = []

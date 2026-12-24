@@ -19,16 +19,126 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BgStudio" type="TextureRect" parent="."]
+[node name="StageBackdrop" type="AspectRatioContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+stretch_mode = 3
+
+[node name="StageCanvas" type="Control" parent="StageBackdrop"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BgStudio" type="TextureRect" parent="StageBackdrop/StageCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="TeamCardsRow" type="Control" parent="StageBackdrop/StageCanvas"]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="PodSlot_0" type="Control" parent="StageBackdrop/StageCanvas/TeamCardsRow"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1935
+anchor_top = 0.405
+anchor_right = 0.3465
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TeamCard_0" parent="StageBackdrop/StageCanvas/TeamCardsRow/PodSlot_0" instance=ExtResource("15_team_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PodSlot_1" type="Control" parent="StageBackdrop/StageCanvas/TeamCardsRow"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.3465
+anchor_top = 0.405
+anchor_right = 0.5
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TeamCard_1" parent="StageBackdrop/StageCanvas/TeamCardsRow/PodSlot_1" instance=ExtResource("15_team_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PodSlot_2" type="Control" parent="StageBackdrop/StageCanvas/TeamCardsRow"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.405
+anchor_right = 0.6535
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TeamCard_2" parent="StageBackdrop/StageCanvas/TeamCardsRow/PodSlot_2" instance=ExtResource("15_team_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PodSlot_3" type="Control" parent="StageBackdrop/StageCanvas/TeamCardsRow"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.6535
+anchor_top = 0.405
+anchor_right = 0.8065
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="TeamCard_3" parent="StageBackdrop/StageCanvas/TeamCardsRow/PodSlot_3" instance=ExtResource("15_team_card")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="SafeMargin" type="MarginContainer" parent="."]
 layout_mode = 1
@@ -37,6 +147,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 96
 theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
@@ -44,11 +155,13 @@ theme_override_constants/margin_bottom = 54
 
 [node name="MainVBox" type="VBoxContainer" parent="SafeMargin"]
 layout_mode = 2
+mouse_filter = 2
 theme_override_constants/separation = 16
 
 [node name="TopBar" type="Control" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 132)
 layout_mode = 2
+mouse_filter = 2
 
 [node name="BtnWebBack" type="Button" parent="SafeMargin/MainVBox/TopBar"]
 unique_name_in_owner = true
@@ -147,86 +260,15 @@ texture = ExtResource("6_gear")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="TeamCardsRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(1140, 0)
+[node name="CenterSpacer" type="Control" parent="SafeMargin/MainVBox"]
 layout_mode = 2
-size_flags_horizontal = 4
 size_flags_vertical = 3
-theme_override_constants/separation = 0
-alignment = 1
-
-[node name="PodSlot_0" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
-custom_minimum_size = Vector2(285, 484)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
 mouse_filter = 2
-
-[node name="TeamCard_0" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_0" instance=ExtResource("15_team_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="PodSlot_1" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
-custom_minimum_size = Vector2(285, 484)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="TeamCard_1" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_1" instance=ExtResource("15_team_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="PodSlot_2" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
-custom_minimum_size = Vector2(285, 484)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="TeamCard_2" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_2" instance=ExtResource("15_team_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="PodSlot_3" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
-custom_minimum_size = Vector2(285, 484)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 8
-mouse_filter = 2
-
-[node name="TeamCard_3" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_3" instance=ExtResource("15_team_card")]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = 0.0
-offset_bottom = 0.0
-grow_horizontal = 2
-grow_vertical = 2
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
+mouse_filter = 2
 alignment = 1
 
 [node name="BtnStartGame" type="Button" parent="SafeMargin/MainVBox/BottomRow"]

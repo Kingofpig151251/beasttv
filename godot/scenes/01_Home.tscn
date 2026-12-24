@@ -1,9 +1,14 @@
 [gd_scene format=3 uid="uid://d2hg721pvokk3"]
 
 [ext_resource type="Script" uid="uid://b6lf3uaskgmo2" path="res://scenes/01_Home.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bj76ecy6taplc" path="res://assets/art/ui/home-bg-royal.jpeg" id="2_bg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/studio-bg-royal.jpg" id="2_bg"]
 [ext_resource type="Texture2D" uid="uid://dwm6hob7fnb6y" path="res://assets/art/ui/logo-beasttv-marquee.png" id="3_logo"]
+[ext_resource type="Texture2D" path="res://assets/art/team/lion.webp" id="4_lion"]
+[ext_resource type="Texture2D" path="res://assets/art/team/panda.webp" id="5_panda"]
+[ext_resource type="Texture2D" path="res://assets/art/team/shiba.webp" id="6_shiba"]
+[ext_resource type="Texture2D" path="res://assets/art/team/bunny.webp" id="7_bunny"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="8_btn_gold"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/animal-ground-shadow.png" id="9_shadow"]
 [ext_resource type="Texture2D" uid="uid://bksyd26y7c2aw" path="res://assets/art/ui/btn-settings-royal.png" id="11_gear"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_settings"]
@@ -17,16 +22,153 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BgStudio" type="TextureRect" parent="." unique_id=1190571654]
+[node name="StageBackdrop" type="AspectRatioContainer" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
+ratio = 1.7777778
+stretch_mode = 3
+
+[node name="StageCanvas" type="Control" parent="StageBackdrop"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="BgStudio" type="TextureRect" parent="StageBackdrop/StageCanvas" unique_id=1190571654]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
 texture = ExtResource("2_bg")
 expand_mode = 1
 stretch_mode = 6
+
+[node name="StageAnimals" type="Control" parent="StageBackdrop/StageCanvas"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Shadow_0" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.2075
+anchor_top = 0.8121
+anchor_right = 0.3325
+anchor_bottom = 0.8538
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_shadow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Animal_0" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.145
+anchor_top = 0.405
+anchor_right = 0.395
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("4_lion")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shadow_1" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.3605
+anchor_top = 0.8121
+anchor_right = 0.4855
+anchor_bottom = 0.8538
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_shadow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Animal_1" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.298
+anchor_top = 0.405
+anchor_right = 0.548
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("5_panda")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shadow_2" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5145
+anchor_top = 0.8121
+anchor_right = 0.6395
+anchor_bottom = 0.8538
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_shadow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Animal_2" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.452
+anchor_top = 0.405
+anchor_right = 0.702
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("6_shiba")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Shadow_3" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.6675
+anchor_top = 0.8121
+anchor_right = 0.7925
+anchor_bottom = 0.8538
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("9_shadow")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Animal_3" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.605
+anchor_top = 0.405
+anchor_right = 0.855
+anchor_bottom = 0.8494
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("7_bunny")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="SafeMargin" type="MarginContainer" parent="." unique_id=315662781]
 layout_mode = 1
