@@ -16,6 +16,7 @@
 [ext_resource type="Texture2D" uid="uid://g8fndvdy2ycb" path="res://assets/art/ui/btn-play-correct.png" id="28_btn_correct"]
 [ext_resource type="Texture2D" uid="uid://cdi5awx3dwk2w" path="res://assets/art/ui/btn-play-skip.png" id="29_btn_skip"]
 [ext_resource type="Texture2D" uid="uid://br33a2tx8tsws" path="res://assets/art/ui/btn-pause-royal.png" id="30_btn_pause"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/btn-undo-royal.png" id="31_btn_undo"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_focus"]
 
@@ -453,9 +454,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -292.0
+offset_left = -352.0
 offset_top = -76.0
-offset_right = 292.0
+offset_right = 352.0
 offset_bottom = 76.0
 grow_horizontal = 2
 grow_vertical = 2
@@ -477,8 +478,36 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_constants/separation = 56
+theme_override_constants/separation = 48
 alignment = 1
+
+[node name="BtnUndo" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock" unique_id=1990200001]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0.32)
+custom_minimum_size = Vector2(88, 88)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+disabled = true
+tooltip_text = "撤回"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/pressed = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/hover = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/disabled = SubResource("StyleBoxEmpty_focus")
+theme_override_styles/focus = SubResource("StyleBoxEmpty_focus")
+
+[node name="IconUndo" type="TextureRect" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnUndo" unique_id=1990200002]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("31_btn_undo")
+expand_mode = 1
+stretch_mode = 5
 
 [node name="BtnFoul" type="Button" parent="SafeMargin/MainVBox/BottomArea/BottomActionDock" unique_id=267961406]
 custom_minimum_size = Vector2(108, 108)
@@ -575,43 +604,6 @@ layout_mode = 2
 text = "×3"
 label_settings = ExtResource("12_label_hud_pill")
 horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="HintBack" type="Label" parent="SafeMargin/MainVBox/BottomArea" unique_id=439098313]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -1714.0
-offset_top = -936.0
-offset_right = -1494.0
-offset_bottom = -900.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.82, 0.88, 1, 0.72)
-theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 22
-text = "返回 暫停"
-horizontal_alignment = 2
-vertical_alignment = 1
-
-[node name="HintUndo" type="Label" parent="SafeMargin/MainVBox/BottomArea" unique_id=553138391]
-modulate = Color(1, 1, 1, 0)
-layout_mode = 1
-anchors_preset = 2
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_top = -36.0
-offset_right = 220.0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.99, 0.87, 0.55, 0.95)
-theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.15, 0.85)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 24
-text = "↑ 撤回"
 vertical_alignment = 1
 
 [node name="FoulFlash" type="ColorRect" parent="." unique_id=109530474]

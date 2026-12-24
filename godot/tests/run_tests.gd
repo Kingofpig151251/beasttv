@@ -532,20 +532,20 @@ func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
 			and ep.modulate.r < 0.05 and ep.modulate.g < 0.05 and ep.modulate.b < 0.05
 			and med != null and not med.visible
 			and ring != null and not ring.visible
-			and bar != null and not bar.visible
+			and bar == null
 		):
 			all_silhouettes = false
 			break
 	_assert_true(
 		all_silhouettes,
-		"W207: 02_Setup defaults all 4 animals to black silhouettes with no circular border"
+		"W207: 02_Setup defaults all 4 animals to black silhouettes with no circular border or color bar"
 	)
 	_assert_true(
 		start_btn != null and start_btn.disabled,
 		"W207: 02_Setup disables BtnStartGame when fewer than 2 animals are selected"
 	)
 
-	# 3) Selecting 1 animal (Shiba, slot 2) lights it up with NO circular ring; Start stays disabled.
+	# 3) Selecting 1 animal (Shiba, slot 2) lights it up with NO circular ring or color bar; Start stays disabled.
 	setup_root.call("_on_team_card_pressed", 2)
 	var lit2 := _find_node_by_name(setup_root, "TeamCard_2")
 	var lit2_portrait := _find_node_by_name(lit2, "Portrait") as TextureRect if lit2 != null else null
@@ -556,8 +556,8 @@ func _verify_setup_icon_first(setup_root: Node, gs: Node) -> void:
 	_assert_true(
 		lit2_portrait != null and lit2_portrait.modulate.r > 0.95
 		and lit2_ring != null and not lit2_ring.visible
-		and lit2_bar != null and lit2_bar.visible,
-		"W207: 02_Setup selected animal lights up without circular border"
+		and lit2_bar == null,
+		"W207: 02_Setup selected animal lights up without circular border or color bar"
 	)
 	_assert_true(
 		lit2_left != null and not lit2_left.visible and lit2_right != null and not lit2_right.visible,

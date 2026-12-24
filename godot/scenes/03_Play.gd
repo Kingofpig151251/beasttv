@@ -29,12 +29,12 @@ const URGENT_EXTRA_BORDER_MAX := 6
 
 @onready var bottom_area: Control = $SafeMargin/MainVBox/BottomArea
 @onready var focus_ring: Panel = $SafeMargin/MainVBox/BottomArea/FocusRing
+@onready var btn_undo: Button = %BtnUndo
 @onready var btn_foul: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnFoul
 @onready var btn_correct: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/BtnCorrect
 @onready var btn_skip: Button = $SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/BtnSkip
 @onready var skip_badge: PanelContainer = $SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/SkipBadge
 @onready var skip_badge_label: Label = $SafeMargin/MainVBox/BottomArea/BottomActionDock/SkipWrap/SkipBadge/SkipBadgeLabel
-@onready var hint_undo: Label = $SafeMargin/MainVBox/BottomArea/HintUndo
 
 @onready var dim_overlay: ColorRect = $DimOverlay
 @onready var foul_flash: ColorRect = $FoulFlash
@@ -106,6 +106,7 @@ func _ready() -> void:
 	_setup_ding_player()
 	_register_buttons()
 
+	btn_undo.pressed.connect(_on_undo)
 	btn_correct.pressed.connect(_on_correct)
 	btn_foul.pressed.connect(_on_foul)
 	btn_skip.pressed.connect(_on_skip)
@@ -199,6 +200,8 @@ func _setup_ding_player() -> void:
 
 
 func _register_buttons() -> void:
+	if btn_undo != null:
+		btn_undo.focus_mode = Control.FOCUS_NONE
 	btn_foul.focus_mode = Control.FOCUS_NONE
 	btn_skip.focus_mode = Control.FOCUS_NONE
 	btn_correct.focus_mode = Control.FOCUS_ALL
@@ -336,6 +339,7 @@ func _refresh_ui() -> void:
 	_refresh_team_hud()
 	_refresh_score()
 	_update_skip_badge()
+	_refresh_undo_button()
 	_refresh_word_label()
 	_refresh_mascot_idle()
 
@@ -881,26 +885,34 @@ func _burst_sparks() -> void:
 	spark_burst.emitting = true
 
 
-func _show_undo_hint() -> void:
-	if hint_undo == null:
+func _refresh_undo_button() -> void:
+	if btn_undo == null:
 		return
 	var gs := _gs()
-	if gs != null and not bool(gs.call("can_undo")):
+	var can_undo := gs != null and bool(gs.call("can_undo"))
+	btn_undo.disabled = not can_undo
+	btn_undo.modulate = Color(1, 1, 1, 1.0 if can_undo else 0.32)
+
+
+func _show_undo_hint() -> void:
+	_refresh_undo_button()
+	if btn_undo == null or btn_undo.disabled:
 		return
 	if _hint_tween != null and _hint_tween.is_valid():
 		_hint_tween.kill()
+	btn_undo.pivot_offset = btn_undo.size * 0.5
+	btn_undo.scale = Vector2(1.12, 1.12)
 	_hint_tween = create_tween()
-	_hint_tween.tween_property(hint_undo, "modulate:a", 1.0, 0.14).set_ease(Tween.EASE_OUT)
-	_hint_tween.tween_interval(UNDO_HINT_SECONDS)
-	_hint_tween.tween_property(hint_undo, "modulate:a", 0.0, 0.25).set_ease(Tween.EASE_IN)
+	_hint_tween.tween_property(btn_undo, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _hide_undo_hint() -> void:
 	if _hint_tween != null and _hint_tween.is_valid():
 		_hint_tween.kill()
-	_hint_tween = null
-	if hint_undo != null:
-		hint_undo.modulate = Color(1, 1, 1, 0)
+		_hint_tween = null
+	if btn_undo != null:
+		btn_undo.scale = Vector2.ONE
+	_refresh_undo_button()
 
 
 func _bounce_skip_badge() -> void:

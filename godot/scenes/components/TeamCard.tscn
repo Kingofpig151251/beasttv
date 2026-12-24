@@ -1,4 +1,4 @@
-[gd_scene load_steps=12 format=3]
+[gd_scene load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="4_chevron"]
@@ -42,23 +42,6 @@ shadow_color = Color(0.02, 0.04, 0.12, 0.55)
 shadow_size = 4
 anti_aliasing = true
 anti_aliasing_size = 1.2
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_team_bar"]
-bg_color = Color(0.2, 0.78, 0.35, 1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(1, 1, 1, 0.92)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-corner_detail = 20
-shadow_color = Color(0.02, 0.04, 0.12, 0.5)
-shadow_size = 4
-shadow_offset = Vector2(0, 2)
-anti_aliasing = true
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_selected_ring"]
 draw_center = false
@@ -195,23 +178,6 @@ grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_team_ring")
-
-[node name="TeamColorBar" type="Panel" parent="Content"]
-visible = false
-layout_mode = 1
-anchors_preset = 7
-anchor_left = 0.5
-anchor_top = 1.0
-anchor_right = 0.5
-anchor_bottom = 1.0
-offset_left = -46.0
-offset_top = -32.0
-offset_right = 46.0
-offset_bottom = -14.0
-grow_horizontal = 2
-grow_vertical = 0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_team_bar")
 
 [node name="SelectedRing" type="Panel" parent="Content"]
 visible = false

@@ -15,7 +15,6 @@ const ARROW_PUSH := 4.0
 @onready var portrait: TextureRect = $Content/Portrait
 @onready var empty_medallion: PanelContainer = $Content/EmptyMedallion
 @onready var team_color_ring: Panel = $Content/TeamColorRing
-@onready var team_color_bar: Panel = $Content/TeamColorBar
 @onready var selected_ring: Panel = $Content/SelectedRing
 @onready var check_badge: Panel = $Content/CheckBadge
 @onready var swap_left_btn: Button = $SwapLeftBtn
@@ -154,7 +153,6 @@ func setup_empty(slot_index: int, team: Dictionary = {}) -> void:
 		portrait.visible = false
 		empty_medallion.visible = true
 	team_color_ring.visible = false
-	team_color_bar.visible = false
 	selected_ring.visible = false
 	check_badge.visible = false
 	swap_left_btn.visible = false
@@ -167,17 +165,7 @@ func _apply_team_color(team: Dictionary) -> void:
 	col.a = 1.0
 	_team_color = col
 
-	# 不顯示圓形邊框，直接由全彩動物立繪＋底部隊色條區分已選／未選剪影
+	# 不顯示圓形邊框與底部色條，直接由全彩動物立繪與剪影區分已選／未選
 	team_color_ring.visible = false
-
-	var bar_style := team_color_bar.get_theme_stylebox("panel") as StyleBoxFlat
-	if bar_style != null:
-		var bar_dup := bar_style.duplicate() as StyleBoxFlat
-		bar_dup.bg_color = col.lightened(0.06)
-		bar_dup.border_color = Color(1.0, 1.0, 1.0, 0.92)
-		bar_dup.shadow_color = Color(0.02, 0.04, 0.12, 0.5)
-		team_color_bar.add_theme_stylebox_override("panel", bar_dup)
-	team_color_bar.visible = true
-
 	selected_ring.visible = false
 	check_badge.visible = false
