@@ -153,48 +153,76 @@ custom_minimum_size = Vector2(1140, 0)
 layout_mode = 2
 size_flags_horizontal = 4
 size_flags_vertical = 3
-theme_override_constants/separation = 16
+theme_override_constants/separation = 0
 alignment = 1
 
-[node name="PodSlot_0" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+[node name="PodSlot_0" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
+custom_minimum_size = Vector2(285, 484)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 8
 mouse_filter = 2
-alignment_vertical = 2
 
 [node name="TeamCard_0" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_0" instance=ExtResource("15_team_card")]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PodSlot_1" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+[node name="PodSlot_1" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
+custom_minimum_size = Vector2(285, 484)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 8
 mouse_filter = 2
-alignment_vertical = 2
 
 [node name="TeamCard_1" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_1" instance=ExtResource("15_team_card")]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PodSlot_2" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+[node name="PodSlot_2" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
+custom_minimum_size = Vector2(285, 484)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 8
 mouse_filter = 2
-alignment_vertical = 2
 
 [node name="TeamCard_2" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_2" instance=ExtResource("15_team_card")]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
-[node name="PodSlot_3" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
+[node name="PodSlot_3" type="Control" parent="SafeMargin/MainVBox/TeamCardsRow"]
+custom_minimum_size = Vector2(285, 484)
 layout_mode = 2
 size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_vertical = 8
 mouse_filter = 2
-alignment_vertical = 2
 
 [node name="TeamCard_3" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_3" instance=ExtResource("15_team_card")]
-layout_mode = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = 0.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 custom_minimum_size = Vector2(0, 108)
