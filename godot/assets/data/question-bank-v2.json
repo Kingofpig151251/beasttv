@@ -1,7 +1,7 @@
 {
   "version": 2,
   "name": "beasttv 派對題庫 v2",
-  "description": "適合港台派對比手畫腳的結構化題庫：8 個清楚分類，每類 40 題，題目只屬一個分類及一個難度；全庫已做正規化去重與語意重複檢查。",
+  "description": "適合港台派對比手畫腳的結構化題庫：8 個清楚分類，每類 40 題，題目只屬一個分類及一個難度；全庫已排除動詞＋名詞組合並做正規化去重。",
   "language": "zh-Hant",
   "regions": [
     "HK",
@@ -25,9 +25,9 @@
       "description": "常見與特色動物；以體態、移動方式或招牌行為區分。"
     },
     {
-      "id": "daily-actions",
-      "name": "日常動作",
-      "description": "起床、梳洗、家務、下廚與生活小動作；著重可觀察的身體動作。"
+      "id": "daily-items",
+      "name": "日常用品",
+      "description": "家居、梳洗、出門與生活常見物件；以外形或典型使用方式辨認。"
     },
     {
       "id": "jobs",
@@ -123,7 +123,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "打邊爐",
+      "word": "乾炒牛河",
       "category": "港台美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
@@ -537,243 +537,243 @@
       "difficulty": "hard"
     },
     {
-      "word": "刷牙",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "牙刷",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "洗頭",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "雨傘",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "梳頭",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "鏡子",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "穿襪子",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "枕頭",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "綁鞋帶",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "鬧鐘",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "打噴嚏",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "剪刀",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "打呵欠",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "毛巾",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "伸懶腰",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "拖鞋",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "照鏡子",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "眼鏡",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "洗臉",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "書包",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "掃地",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "鎖匙",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "洗碗",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "水壺",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "切菜",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "掃把",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "炒菜",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "衣架",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "easy"
     },
     {
-      "word": "摺衣服",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "指甲鉗",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "晾衣服",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "風筒",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "扭毛巾",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "電筒",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "擠牙膏",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "菜刀",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "搽防曬",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "筷子",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "噴香水",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "湯匙",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "吹頭髮",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "砧板",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "剪指甲",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "水桶",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "削鉛筆",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "行李箱",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "擦皮鞋",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "太陽眼鏡",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "剝蝦殼",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "香水",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "削蘋果",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "唇膏",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "切洋蔥",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "放大鏡",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "medium"
     },
     {
-      "word": "戴隱形眼鏡",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "衣夾",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "打領帶",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "針線盒",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "打蝴蝶結",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "電熨斗",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "摺紙鶴",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "密碼鎖",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "穿針線",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "浴帽",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "換燈泡",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "暖水袋",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "通馬桶",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "蚊香",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "熨衣服",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "保溫杯",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "縫鈕扣",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "指甲油",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "塗指甲油",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "電飯煲",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "剪瀏海",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "鑊鏟",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "挑魚刺",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "棉花棒",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
-      "word": "吹口哨",
-      "category": "日常動作",
-      "categoryId": "daily-actions",
+      "word": "隱形眼鏡",
+      "category": "日常用品",
+      "categoryId": "daily-items",
       "difficulty": "hard"
     },
     {
@@ -1065,7 +1065,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "跳繩",
+      "word": "馬拉松",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1077,7 +1077,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "騎單車",
+      "word": "單車",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1095,7 +1095,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "拔河",
+      "word": "空手道",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1113,7 +1113,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "舉重",
+      "word": "相撲",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
@@ -1131,7 +1131,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "跨欄",
+      "word": "鉛球",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
@@ -1161,25 +1161,25 @@
       "difficulty": "medium"
     },
     {
-      "word": "溜冰",
+      "word": "冰球",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "滑雪",
+      "word": "雪橇",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "攀岩",
+      "word": "越野跑",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "衝浪",
+      "word": "風帆",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
@@ -1215,13 +1215,13 @@
       "difficulty": "hard"
     },
     {
-      "word": "划龍舟",
+      "word": "龍舟",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
     },
     {
-      "word": "踢毽",
+      "word": "馬術",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
@@ -1575,7 +1575,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "打地鼠",
+      "word": "撲克牌",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "easy"
@@ -1887,7 +1887,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "串流追劇",
+      "word": "投影機",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "medium"
@@ -1905,7 +1905,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "人臉解鎖",
+      "word": "人臉辨識",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1917,13 +1917,13 @@
       "difficulty": "hard"
     },
     {
-      "word": "掃碼點餐",
+      "word": "二維碼",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
     },
     {
-      "word": "忘記密碼",
+      "word": "驗證碼",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1947,7 +1947,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "機械人送餐",
+      "word": "送餐機械人",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1959,7 +1959,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "叫外賣",
+      "word": "自助點餐機",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
