@@ -1,11 +1,10 @@
 {
   "version": 2,
-  "name": "beasttv 派對題庫 v2",
-  "description": "適合港台派對比手畫腳的結構化題庫：8 個清楚分類，每類 40 題，題目只屬一個分類及一個難度；全庫已排除動詞＋名詞組合並做正規化去重。",
+  "name": "百獸台 香港派對題庫 v2",
+  "description": "專為香港派對比手畫腳設計的地道粵語／港式用語題庫：8 個分類，每類 40 題，共 320 題。",
   "language": "zh-Hant",
   "regions": [
-    "HK",
-    "TW"
+    "HK"
   ],
   "source": "samples/question-bank-v2.json",
   "difficultyRubric": {
@@ -16,283 +15,283 @@
   "categories": [
     {
       "id": "hk-tw-food",
-      "name": "港台美食",
-      "description": "港式與台灣的街頭小吃、主食、甜品及飲品；以招牌外形或食法區分。"
+      "name": "香港美食",
+      "description": "港式茶餐廳、街頭小食、點心、甜品及飲品；以招牌外形或食法區分。"
     },
     {
       "id": "animals",
       "name": "動物",
-      "description": "常見與特色動物；以體態、移動方式或招牌行為區分。"
+      "description": "常見與特色動物（香港常用稱呼）；以體態、移動方式或招牌行為區分。"
     },
     {
-      "id": "daily-items",
-      "name": "日常用品",
-      "description": "家居、梳洗、出門與生活常見物件；以外形或典型使用方式辨認。"
+      "id": "daily-actions",
+      "name": "日常動作",
+      "description": "起身、梳洗、家務、煮飯與生活小動作（地道香港口語）；著重可觀察的身體動作。"
     },
     {
       "id": "jobs",
       "name": "職業",
-      "description": "以工具、制服、姿勢或工作情境辨認的職業。"
+      "description": "以工具、制服、姿勢或工作情境辨認的香港常見職業。"
     },
     {
       "id": "sports",
       "name": "運動",
-      "description": "球類、田徑、水上、武術與休閒運動；以專屬動作區分。"
+      "description": "球類、田徑、水上、武術與休閒運動（香港常用名稱）；以專屬動作區分。"
     },
     {
       "id": "film-tv-music",
       "name": "影視娛樂",
-      "description": "港台電影、劇集、綜藝、歌曲、歌手與頒獎禮；以經典角色、名場面或造型辨認。"
+      "description": "香港電影、劇集、綜藝、廣東歌、歌手與頒獎禮；以經典角色、名場面或造型辨認。"
     },
     {
       "id": "anime-games",
       "name": "動漫遊戲",
-      "description": "動漫角色、卡通人物、電子遊戲與桌遊；以招牌造型或玩法辨認。"
+      "description": "香港譯名動漫角色、卡通人物、電子遊戲與桌遊；以招牌造型或玩法辨認。"
     },
     {
       "id": "tech-life",
       "name": "科技生活",
-      "description": "3C 產品、家電、網絡行為與現代生活情境。"
+      "description": "香港常用 3C 產品、家電、網絡行為與現代生活情境。"
     }
   ],
   "questions": [
     {
       "word": "菠蘿油",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "蛋撻",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "珍珠奶茶",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "西多士",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "咖喱魚蛋",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "燒賣",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "雞蛋仔",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "車仔麵",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "easy"
-    },
-    {
-      "word": "滷肉飯",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "easy"
-    },
-    {
-      "word": "雞排",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "easy"
-    },
-    {
-      "word": "蚵仔煎",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "easy"
-    },
-    {
-      "word": "乾炒牛河",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "easy"
-    },
-    {
-      "word": "腸粉",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
       "word": "叉燒飯",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "easy"
     },
     {
-      "word": "大腸包小腸",
-      "category": "港台美食",
+      "word": "腸粉",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
-      "word": "小籠包",
-      "category": "港台美食",
+      "word": "打邊爐",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
-      "word": "鳳梨酥",
-      "category": "港台美食",
+      "word": "凍檸茶",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
-      "word": "芒果冰",
-      "category": "港台美食",
+      "word": "絲襪奶茶",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
-      "word": "車輪餅",
-      "category": "港台美食",
+      "word": "蝦餃",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
-      "difficulty": "medium"
+      "difficulty": "easy"
     },
     {
-      "word": "蔥抓餅",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "medium"
-    },
-    {
-      "word": "地瓜球",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "medium"
-    },
-    {
-      "word": "豬血糕",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "medium"
-    },
-    {
-      "word": "楊枝甘露",
-      "category": "港台美食",
+      "word": "乾炒牛河",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "medium"
     },
     {
       "word": "煲仔飯",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "medium"
     },
     {
       "word": "雲吞麵",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "medium"
     },
     {
       "word": "豆腐花",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "medium"
     },
     {
-      "word": "臭豆腐",
-      "category": "港台美食",
+      "word": "楊枝甘露",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "格仔餅",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "碗仔翅",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "煎釀三寶",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "砵仔糕",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "牛雜",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "小籠包",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "公仔麵",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "medium"
+    },
+    {
+      "word": "紅豆冰",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "medium"
     },
     {
       "word": "盆菜",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
-      "word": "粽子",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "hard"
-    },
-    {
-      "word": "碗仔翅",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "hard"
-    },
-    {
-      "word": "煎釀三寶",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "hard"
-    },
-    {
-      "word": "砵仔糕",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "hard"
-    },
-    {
-      "word": "格仔餅",
-      "category": "港台美食",
+      "word": "鹹肉糭",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
       "word": "艇仔粥",
-      "category": "港台美食",
-      "categoryId": "hk-tw-food",
-      "difficulty": "hard"
-    },
-    {
-      "word": "牛雜",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
       "word": "生菜魚肉",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
       "word": "豬腳薑",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
       "word": "龍鬚糖",
-      "category": "港台美食",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
-      "word": "棺材板",
-      "category": "港台美食",
+      "word": "糯米雞",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
     {
-      "word": "蚵仔麵線",
-      "category": "港台美食",
+      "word": "鳳爪",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "hard"
+    },
+    {
+      "word": "馬拉糕",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "hard"
+    },
+    {
+      "word": "臭豆腐",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "hard"
+    },
+    {
+      "word": "沙爹牛肉麵",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "hard"
+    },
+    {
+      "word": "臘味飯",
+      "category": "香港美食",
+      "categoryId": "hk-tw-food",
+      "difficulty": "hard"
+    },
+    {
+      "word": "流沙包",
+      "category": "香港美食",
       "categoryId": "hk-tw-food",
       "difficulty": "hard"
     },
@@ -303,7 +302,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "猴子",
+      "word": "馬騮",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "easy"
@@ -321,7 +320,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "兔子",
+      "word": "兔仔",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "easy"
@@ -369,13 +368,13 @@
       "difficulty": "easy"
     },
     {
-      "word": "小狗",
+      "word": "狗仔",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "easy"
     },
     {
-      "word": "貓",
+      "word": "貓咪",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "easy"
@@ -399,13 +398,13 @@
       "difficulty": "medium"
     },
     {
-      "word": "章魚",
+      "word": "八爪魚",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "medium"
     },
     {
-      "word": "螃蟹",
+      "word": "大閘蟹",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "medium"
@@ -429,7 +428,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "無尾熊",
+      "word": "樹熊",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "medium"
@@ -531,249 +530,249 @@
       "difficulty": "hard"
     },
     {
-      "word": "河豚",
+      "word": "雞泡魚",
       "category": "動物",
       "categoryId": "animals",
       "difficulty": "hard"
     },
     {
-      "word": "牙刷",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "刷牙",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "雨傘",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "洗頭",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "鏡子",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "梳頭",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "枕頭",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "著襪",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "鬧鐘",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "綁鞋帶",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "剪刀",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "打乞嗤",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "毛巾",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "打喊露",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "拖鞋",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "伸懶腰",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "眼鏡",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "照鏡",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "書包",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "洗面",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "鎖匙",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "掃地",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "水壺",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "洗碗",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "掃把",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "切菜",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "衣架",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "炒菜",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "easy"
     },
     {
-      "word": "指甲鉗",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "摺衫",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "風筒",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "晾衫",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "電筒",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "扭毛巾",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "菜刀",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "擠牙膏",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "筷子",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "搽防曬",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "湯匙",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "噴香水",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "砧板",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "吹頭",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "水桶",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "剪指甲",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "行李箱",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "刨鉛筆",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "太陽眼鏡",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "擦皮鞋",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "香水",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "剝蝦殼",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "唇膏",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "批蘋果",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "放大鏡",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "切洋蔥",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "medium"
     },
     {
-      "word": "衣夾",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "戴Con",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "針線盒",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "打呔",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "電熨斗",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "打蝴蝶結",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "密碼鎖",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "摺紙鶴",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "浴帽",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "穿針",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "暖水袋",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "換燈膽",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "蚊香",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "通廁所",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "保溫杯",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "熨衫",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "指甲油",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "縫鈕",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "電飯煲",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "搽指甲油",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "鑊鏟",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "剪陰",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "棉花棒",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "挑魚骨",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
-      "word": "隱形眼鏡",
-      "category": "日常用品",
-      "categoryId": "daily-items",
+      "word": "吹口哨",
+      "category": "日常動作",
+      "categoryId": "daily-actions",
       "difficulty": "hard"
     },
     {
@@ -909,7 +908,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "快遞員",
+      "word": "速遞員",
       "category": "職業",
       "categoryId": "jobs",
       "difficulty": "medium"
@@ -975,7 +974,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "直播主",
+      "word": "KOL",
       "category": "職業",
       "categoryId": "jobs",
       "difficulty": "hard"
@@ -1035,7 +1034,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "乒乓球",
+      "word": "乒乓波",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1053,7 +1052,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "游泳",
+      "word": "游水",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1065,7 +1064,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "馬拉松",
+      "word": "跳繩",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1077,7 +1076,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "單車",
+      "word": "踏單車",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1095,7 +1094,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "空手道",
+      "word": "拔河",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "easy"
@@ -1113,7 +1112,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "相撲",
+      "word": "舉重",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
@@ -1131,7 +1130,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "鉛球",
+      "word": "跨欄",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
@@ -1143,7 +1142,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "瑜珈",
+      "word": "瑜伽",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
@@ -1161,31 +1160,31 @@
       "difficulty": "medium"
     },
     {
-      "word": "冰球",
+      "word": "溜冰",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "雪橇",
+      "word": "滑雪",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "越野跑",
+      "word": "攀石",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "medium"
     },
     {
-      "word": "風帆",
+      "word": "滑浪",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
     },
     {
-      "word": "水肺潛水",
+      "word": "潛水",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
@@ -1215,13 +1214,13 @@
       "difficulty": "hard"
     },
     {
-      "word": "龍舟",
+      "word": "扒龍舟",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
     },
     {
-      "word": "馬術",
+      "word": "踢毽",
       "category": "運動",
       "categoryId": "sports",
       "difficulty": "hard"
@@ -1317,25 +1316,25 @@
       "difficulty": "easy"
     },
     {
-      "word": "周杰倫",
-      "category": "影視娛樂",
-      "categoryId": "film-tv-music",
-      "difficulty": "easy"
-    },
-    {
-      "word": "鄧麗君",
-      "category": "影視娛樂",
-      "categoryId": "film-tv-music",
-      "difficulty": "easy"
-    },
-    {
       "word": "劉德華",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "easy"
     },
     {
-      "word": "五月天",
+      "word": "張學友",
+      "category": "影視娛樂",
+      "categoryId": "film-tv-music",
+      "difficulty": "easy"
+    },
+    {
+      "word": "古天樂",
+      "category": "影視娛樂",
+      "categoryId": "film-tv-music",
+      "difficulty": "easy"
+    },
+    {
+      "word": "梁朝偉",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "easy"
@@ -1377,12 +1376,6 @@
       "difficulty": "medium"
     },
     {
-      "word": "還珠格格",
-      "category": "影視娛樂",
-      "categoryId": "film-tv-music",
-      "difficulty": "medium"
-    },
-    {
       "word": "射鵰英雄傳",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
@@ -1395,7 +1388,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "康熙來了",
+      "word": "香港小姐",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "medium"
@@ -1407,13 +1400,19 @@
       "difficulty": "medium"
     },
     {
-      "word": "蔡依林",
+      "word": "容祖兒",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "medium"
     },
     {
-      "word": "張學友",
+      "word": "張敬軒",
+      "category": "影視娛樂",
+      "categoryId": "film-tv-music",
+      "difficulty": "medium"
+    },
+    {
+      "word": "鄭秀文",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "medium"
@@ -1455,31 +1454,31 @@
       "difficulty": "hard"
     },
     {
-      "word": "金馬獎",
+      "word": "金像獎",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "hard"
     },
     {
-      "word": "中國好聲音",
+      "word": "開心速遞",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "hard"
     },
     {
-      "word": "流星花園",
+      "word": "男親女愛",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "hard"
     },
     {
-      "word": "想見你",
+      "word": "頭文字D",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "hard"
     },
     {
-      "word": "那些年，我們一起追的女孩",
+      "word": "九龍城寨之圍城",
       "category": "影視娛樂",
       "categoryId": "film-tv-music",
       "difficulty": "hard"
@@ -1527,7 +1526,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "海綿寶寶",
+      "word": "麥兜",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "easy"
@@ -1575,7 +1574,7 @@
       "difficulty": "easy"
     },
     {
-      "word": "撲克牌",
+      "word": "打地鼠",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "easy"
@@ -1593,7 +1592,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "麵包超人",
+      "word": "百變小櫻",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "medium"
@@ -1629,19 +1628,19 @@
       "difficulty": "medium"
     },
     {
-      "word": "快打旋風",
+      "word": "街頭霸王",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "medium"
     },
     {
-      "word": "動物森友會",
+      "word": "孖寶賽車",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "medium"
     },
     {
-      "word": "憤怒鳥",
+      "word": "男兒當入樽",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "medium"
@@ -1671,19 +1670,19 @@
       "difficulty": "hard"
     },
     {
-      "word": "原神",
+      "word": "高達",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "hard"
     },
     {
-      "word": "太空狼人殺",
+      "word": "狼人殺",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "hard"
     },
     {
-      "word": "糖豆人",
+      "word": "包剪揼",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "hard"
@@ -1707,7 +1706,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "跳棋",
+      "word": "波子棋",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "hard"
@@ -1725,7 +1724,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "波妞",
+      "word": "崖上的波兒",
       "category": "動漫遊戲",
       "categoryId": "anime-games",
       "difficulty": "hard"
@@ -1839,13 +1838,13 @@
       "difficulty": "medium"
     },
     {
-      "word": "充電線",
+      "word": "叉電線",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "medium"
     },
     {
-      "word": "行動電源",
+      "word": "尿袋",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "medium"
@@ -1857,7 +1856,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "無人機",
+      "word": "航拍機",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "medium"
@@ -1887,7 +1886,7 @@
       "difficulty": "medium"
     },
     {
-      "word": "投影機",
+      "word": "煲劇",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "medium"
@@ -1905,7 +1904,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "人臉辨識",
+      "word": "人臉解鎖",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1917,13 +1916,13 @@
       "difficulty": "hard"
     },
     {
-      "word": "二維碼",
+      "word": "手機落單",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
     },
     {
-      "word": "驗證碼",
+      "word": "忘記密碼",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1935,7 +1934,7 @@
       "difficulty": "hard"
     },
     {
-      "word": "3D列印",
+      "word": "3D打印",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
@@ -1959,13 +1958,13 @@
       "difficulty": "hard"
     },
     {
-      "word": "自助點餐機",
+      "word": "叫外賣",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
     },
     {
-      "word": "遠端工作",
+      "word": "在家工作",
       "category": "科技生活",
       "categoryId": "tech-life",
       "difficulty": "hard"
