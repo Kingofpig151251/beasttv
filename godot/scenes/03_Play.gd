@@ -244,10 +244,8 @@ func _enter_ready() -> void:
 
 	var team: Dictionary = gs.call("get_current_team") if gs != null else {}
 	var tid := str(team.get("id", "lion"))
-	var tname := str(team.get("name", "獅子王子"))
 	var cur_round := int(gs.get("current_round")) if gs != null else 1
-	var total_rounds := int(rules.get("rounds_per_team", 2))
-	var team_title := "%s · 第 %d/%d 回合" % [tname, cur_round, total_rounds]
+	var team_title := "第 %d 輪" % cur_round
 
 	countdown_overlay.visible = false
 	settle_overlay.visible = false
@@ -1073,7 +1071,7 @@ func _show_settle_overlay() -> void:
 	var r_skip := int(gs.get("round_skip")) if gs != null else 0
 	var r_foul := int(gs.get("round_foul")) if gs != null else 0
 	var sign_str := "+" if delta_score >= 0 else ""
-	var stats_text := "答對 %d · 跳過 %d · 犯規 %d · 本回合 %s%d" % [
+	var stats_text := "答對 %d · 跳過 %d · 犯規 %d · 本輪 %s%d" % [
 		r_ok,
 		r_skip,
 		r_foul,

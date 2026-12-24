@@ -198,7 +198,7 @@ func _refresh_rule_labels() -> void:
 	if _rule_time_val != null:
 		_rule_time_val.text = "%d 秒" % sec
 	if _rule_rounds_val != null:
-		_rule_rounds_val.text = "%d 回合" % rounds
+		_rule_rounds_val.text = "%d 輪" % rounds
 	if _rule_skips_val != null:
 		if skips < 0:
 			_rule_skips_val.text = "∞ 無限"
