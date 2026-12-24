@@ -1,7 +1,7 @@
 {
   "version": 2,
   "name": "百獸台 香港派對題庫 v2",
-  "description": "專為香港派對比手畫腳設計的地道粵語／港式用語題庫：8 個分類，每類 40 題，共 320 題。",
+  "description": "專為香港派對比手畫腳設計的地道粵語／港式用語題庫：9 個分類（含四字成語），每類 40 題，共 360 題。",
   "language": "zh-Hant",
   "regions": [
     "HK"
@@ -52,6 +52,11 @@
       "id": "tech-life",
       "name": "科技生活",
       "description": "香港常用 3C 產品、家電、網絡行為與現代生活情境。"
+    },
+    {
+      "id": "idioms",
+      "name": "四字成語",
+      "description": "畫面感強、適合拆字或動作演繹的經典四字成語。"
     }
   ],
   "questions": [
@@ -1973,6 +1978,246 @@
       "word": "長輩圖",
       "category": "科技生活",
       "categoryId": "tech-life",
+      "difficulty": "hard"
+    },
+    {
+      "word": "對牛彈琴",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "掩耳盜鈴",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "手舞足蹈",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "捧腹大笑",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "目瞪口呆",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "雞飛狗跳",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "畫蛇添足",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "守株待兔",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "盲人摸象",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "鶴立雞群",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "狼吞虎嚥",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "五體投地",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "東張西望",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "三頭六臂",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "easy"
+    },
+    {
+      "word": "一箭雙鵰",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "虎頭蛇尾",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "狐假虎威",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "井底之蛙",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "亡羊補牢",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "指鹿為馬",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "打草驚蛇",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "畫餅充饑",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "自相矛盾",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "胸有成竹",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "半途而廢",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "騎虎難下",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "杯弓蛇影",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "medium"
+    },
+    {
+      "word": "畫龍點睛",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "葉公好龍",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "望梅止渴",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "破釜沉舟",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "臥薪嘗膽",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "草船借箭",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "刻舟求劍",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "杞人憂天",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "愚公移山",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "塞翁失馬",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "螳臂擋車",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "水落石出",
+      "category": "四字成語",
+      "categoryId": "idioms",
+      "difficulty": "hard"
+    },
+    {
+      "word": "張牙舞爪",
+      "category": "四字成語",
+      "categoryId": "idioms",
       "difficulty": "hard"
     }
   ]

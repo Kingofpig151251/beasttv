@@ -378,8 +378,8 @@ func _test_local_core_autoloads() -> void:
 	_assert_true(bank != null, "BankLoader autoload exists")
 	if bank != null:
 		_assert_true(bool(bank.call("is_loaded")), "BankLoader loaded res://assets/data/question-bank-v2.json")
-		_assert_eq((bank.call("items") as Array).size(), 320, "BankLoader items() = 320 questions")
-		_assert_eq((bank.call("categories") as Array).size(), 8, "BankLoader categories() = 8 categories")
+		_assert_eq((bank.call("items") as Array).size(), 360, "BankLoader items() = 360 questions")
+		_assert_eq((bank.call("categories") as Array).size(), 9, "BankLoader categories() = 9 categories")
 
 	var deck: Node = root.get_node_or_null("DeckManager")
 	_assert_true(deck != null, "DeckManager autoload exists")
