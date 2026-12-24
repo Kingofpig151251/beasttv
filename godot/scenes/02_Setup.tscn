@@ -149,9 +149,11 @@ stretch_mode = 5
 
 [node name="TeamCardsRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(1140, 0)
 layout_mode = 2
+size_flags_horizontal = 4
 size_flags_vertical = 3
-theme_override_constants/separation = 22
+theme_override_constants/separation = 16
 alignment = 1
 
 [node name="PodSlot_0" type="AspectRatioContainer" parent="SafeMargin/MainVBox/TeamCardsRow"]
@@ -159,6 +161,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
+alignment_vertical = 2
 
 [node name="TeamCard_0" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_0" instance=ExtResource("15_team_card")]
 layout_mode = 2
@@ -168,6 +171,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
+alignment_vertical = 2
 
 [node name="TeamCard_1" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_1" instance=ExtResource("15_team_card")]
 layout_mode = 2
@@ -177,6 +181,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
+alignment_vertical = 2
 
 [node name="TeamCard_2" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_2" instance=ExtResource("15_team_card")]
 layout_mode = 2
@@ -186,25 +191,26 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 mouse_filter = 2
+alignment_vertical = 2
 
 [node name="TeamCard_3" parent="SafeMargin/MainVBox/TeamCardsRow/PodSlot_3" instance=ExtResource("15_team_card")]
 layout_mode = 2
 
 [node name="BottomRow" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 120)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 alignment = 1
 
 [node name="BtnStartGame" type="Button" parent="SafeMargin/MainVBox/BottomRow"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 112)
+custom_minimum_size = Vector2(360, 104)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_vertical = 8
 focus_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 42
+theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = ExtResource("7_btn_gold")
 theme_override_styles/hover = ExtResource("7_btn_gold")
 theme_override_styles/pressed = ExtResource("7_btn_gold")

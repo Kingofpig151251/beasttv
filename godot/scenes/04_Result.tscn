@@ -203,7 +203,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="BottomButtons" type="HBoxContainer" parent="SafeMargin/MainVBox"]
-custom_minimum_size = Vector2(0, 116)
+custom_minimum_size = Vector2(0, 108)
 layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
@@ -211,7 +211,7 @@ alignment = 1
 [node name="BtnPlayAgain" type="Button" parent="SafeMargin/MainVBox/BottomButtons"]
 custom_minimum_size = Vector2(340, 104)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_vertical = 8
 focus_mode = 2
 theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = ExtResource("7_btn_gold")
@@ -222,7 +222,7 @@ text = "再玩一局"
 [node name="BtnHome" type="Button" parent="SafeMargin/MainVBox/BottomButtons"]
 custom_minimum_size = Vector2(340, 104)
 layout_mode = 2
-size_flags_vertical = 4
+size_flags_vertical = 8
 focus_mode = 2
 theme_override_font_sizes/font_size = 40
 theme_override_styles/normal = ExtResource("8_btn_navy")
