@@ -73,6 +73,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Animal_0" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.145
@@ -101,6 +102,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Animal_1" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.298
@@ -129,6 +131,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Animal_2" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.452
@@ -157,6 +160,7 @@ expand_mode = 1
 stretch_mode = 5
 
 [node name="Animal_3" type="TextureRect" parent="StageBackdrop/StageCanvas/StageAnimals"]
+texture_filter = 4
 layout_mode = 1
 anchors_preset = -1
 anchor_left = 0.605
