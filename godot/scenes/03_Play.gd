@@ -571,19 +571,14 @@ func _on_correct() -> void:
 	_last_ding_pitch = pitch
 	_play_ding(pitch)
 
-	# The mascot stays at the card's bottom-left and reacts in place; only the
-	# old WordCard copy flies to the score pill.
 	_flash_mascot("correct", 0.8)
-	var ghost := _spawn_card_ghost()
-
 	gs.call("judge_correct")
-	_prepare_card_for_new()
 	_refresh_score()
-	_refresh_word_label()
+	_trigger_action_flash(Color(0.14, 0.88, 0.42))
+	_show_action_stamp("+1", Color(0.22, 0.92, 0.44, 0.96), Color(0.03, 0.28, 0.10, 0.96), -8.0)
+	_burst_sparks()
 	_show_undo_hint()
-
-	_fly_ghost_to_score(ghost)
-	_pop_in_new_card(0.16, Vector2(0, 160), 0.86)
+	_shake_card_for_action()
 
 
 func _on_foul() -> void:
@@ -605,11 +600,11 @@ func _on_foul() -> void:
 	if am != null:
 		am.call("play_sfx", "foul")
 	_flash_mascot("foul", 0.65)
-	_trigger_foul_flash()
+	_trigger_action_flash(Color(0.96, 0.06, 0.04))
 	if penalty < 0:
 		_stamp_penalty(penalty)
 	_show_undo_hint()
-	_shake_card_for_foul()
+	_shake_card_for_action()
 
 
 func _on_skip() -> void:
@@ -628,10 +623,12 @@ func _on_skip() -> void:
 	if am != null:
 		am.call("play_sfx", "whoosh")
 	_flash_mascot("skip", 0.6)
+	_trigger_action_flash(Color(0.98, 0.72, 0.14))
+	_show_action_stamp("PASS", Color(1.0, 0.78, 0.22, 0.96), Color(0.32, 0.16, 0.02, 0.96), -10.0)
 	_bounce_skip_badge()
 	_update_skip_badge()
 	_show_undo_hint()
-	_slide_out_for_skip()
+	_shake_card_for_action()
 
 
 func _on_undo() -> void:
@@ -800,6 +797,10 @@ func _after_skip_slide_out() -> void:
 	_pop_in_new_card(0.0, Vector2(0, 160), 0.86)
 
 
+func _shake_card_for_action() -> void:
+	_shake_card_for_foul()
+
+
 func _shake_card_for_foul() -> void:
 	_ensure_card_layout()
 	_kill_card_tween()
@@ -827,6 +828,10 @@ func _after_foul_shake() -> void:
 
 
 func _trigger_foul_flash() -> void:
+	_trigger_action_flash(Color(0.96, 0.06, 0.04))
+
+
+func _trigger_action_flash(tint: Color) -> void:
 	if foul_flash == null:
 		return
 	var mat := foul_flash.material as ShaderMaterial
@@ -834,6 +839,7 @@ func _trigger_foul_flash() -> void:
 		return
 	if _flash_tween != null and _flash_tween.is_valid():
 		_flash_tween.kill()
+	mat.set_shader_parameter("tint_color", Vector3(tint.r, tint.g, tint.b))
 	mat.set_shader_parameter("strength", 1.0)
 	_flash_tween = create_tween()
 	_flash_tween.tween_method(func(v: float) -> void:
@@ -843,15 +849,29 @@ func _trigger_foul_flash() -> void:
 
 
 func _stamp_penalty(penalty: int) -> void:
+	_show_action_stamp(
+		"−%d" % absi(penalty),
+		Color(0.95, 0.18, 0.13, 0.92),
+		Color(0.35, 0.03, 0.04, 0.95),
+		-10.0
+	)
+
+
+func _show_action_stamp(stamp_text: String, fill_color: Color, outline_color: Color, tilt_deg: float = -10.0) -> void:
 	if foul_stamp == null:
 		return
-	foul_stamp.text = "−%d" % absi(penalty)
+	foul_stamp.text = stamp_text
+	if foul_stamp.label_settings != null:
+		var ls := foul_stamp.label_settings.duplicate() as LabelSettings
+		ls.font_color = fill_color
+		ls.outline_color = outline_color
+		foul_stamp.label_settings = ls
 	foul_stamp.visible = true
 	foul_stamp.modulate = Color(1, 1, 1, 1)
 	foul_stamp.position = _stamp_home_pos
 	foul_stamp.pivot_offset = foul_stamp.size * 0.5
 	foul_stamp.scale = Vector2(2.0, 2.0)
-	foul_stamp.rotation = deg_to_rad(-10.0)
+	foul_stamp.rotation = deg_to_rad(tilt_deg)
 	if _stamp_tween != null and _stamp_tween.is_valid():
 		_stamp_tween.kill()
 	_stamp_tween = create_tween()
@@ -904,7 +924,10 @@ func _show_score_delta(text: String) -> void:
 func _burst_sparks() -> void:
 	if spark_burst == null:
 		return
-	spark_burst.position = score_pill.global_position + score_pill.size * 0.5
+	if word_card != null:
+		spark_burst.position = word_card.global_position + word_card.size * 0.5
+	elif score_pill != null:
+		spark_burst.position = score_pill.global_position + score_pill.size * 0.5
 	spark_burst.restart()
 	spark_burst.emitting = true
 
