@@ -29,6 +29,8 @@ const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 var _ceremony_done: bool = false
 var _timeline_tween: Tween
 var _has_3rd: bool = false
+var _navigating: bool = false
+var _ceremony_done_ms: int = -10000
 
 
 func _get_autoload(autoload_name: String) -> Node:
@@ -193,6 +195,7 @@ func _finish_ceremony() -> void:
 		slot_3rd.modulate.a = 1.0
 	trophy_icon.scale = Vector2.ONE
 	bottom_buttons.modulate.a = 1.0
+	_ceremony_done_ms = Time.get_ticks_msec()
 	btn_play_again.grab_focus()
 
 
@@ -209,6 +212,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _on_play_again() -> void:
+	if _navigating or Time.get_ticks_msec() - _ceremony_done_ms < 350:
+		return
+	_navigating = true
 	var am := _am()
 	if am != null:
 		am.call("stop_drums")
@@ -220,6 +226,9 @@ func _on_play_again() -> void:
 
 
 func _on_home() -> void:
+	if _navigating or Time.get_ticks_msec() - _ceremony_done_ms < 350:
+		return
+	_navigating = true
 	var am := _am()
 	if am != null:
 		am.call("stop_drums")

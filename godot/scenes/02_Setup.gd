@@ -15,6 +15,7 @@ const ROSTER_ORDER := ["lion", "panda", "shiba", "bunny"]
 var _card_buttons: Array[Button] = []
 var _selected_ids: Array[String] = []
 var _settings_overlay: Node = null
+var _navigating: bool = false
 
 
 func _gs() -> Node:
@@ -230,11 +231,14 @@ func _on_settings_closed() -> void:
 
 
 func _on_start_game_pressed() -> void:
+	if _navigating:
+		return
 	if _selected_ids.size() < MIN_TEAMS:
 		var am := _am()
 		if am != null and am.has_method("play_sfx"):
 			am.call("play_sfx", "foul")
 		return
+	_navigating = true
 	_sync_selection_to_game_state()
 	var gs := _gs()
 	if gs != null and gs.has_method("start_new_game"):
@@ -243,6 +247,9 @@ func _on_start_game_pressed() -> void:
 
 
 func _on_web_back_pressed() -> void:
+	if _navigating:
+		return
+	_navigating = true
 	var am := _am()
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
@@ -253,6 +260,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _settings_overlay != null and is_instance_valid(_settings_overlay):
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if _navigating:
+			return
+		_navigating = true
 		get_viewport().set_input_as_handled()
 		get_tree().change_scene_to_file(HOME_SCENE_PATH)
 

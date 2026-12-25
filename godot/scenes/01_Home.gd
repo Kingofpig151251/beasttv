@@ -7,6 +7,7 @@ const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
 @onready var btn_settings: Button = %BtnSettings
 
 var _settings_overlay: Node = null
+var _navigating: bool = false
 
 
 func _ready() -> void:
@@ -25,6 +26,9 @@ func _ready() -> void:
 
 
 func _on_start_pressed() -> void:
+	if _navigating:
+		return
+	_navigating = true
 	get_tree().change_scene_to_file(SETUP_SCENE_PATH)
 
 

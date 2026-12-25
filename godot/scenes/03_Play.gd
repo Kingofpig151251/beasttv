@@ -8,6 +8,8 @@ const WORD_FONT_MAX := 200
 const WORD_FONT_MIN := 120
 const URGENT_SECONDS := 10.0
 const UNDO_HINT_SECONDS := 2.0
+const JUDGE_COOLDOWN_MS := 650
+const UNDO_COOLDOWN_MS := 350
 const SCORE_GOLD_BG := Color(0.972, 0.776, 0.286, 1.0)
 const WATERMARK_ALPHA := 0.12
 const URGENT_EXTRA_BORDER_MIN := 5
@@ -49,6 +51,9 @@ var _pause_instance: Node = null
 var _streak: int = 0
 var _urgent_mode: bool = false
 var _last_ding_pitch: float = 1.0
+var _last_judge_ms: int = -10000
+var _last_undo_ms: int = -10000
+var _navigating: bool = false
 
 var _card_layout_ready: bool = false
 var _card_home_pos: Vector2 = Vector2.ZERO
@@ -274,6 +279,8 @@ func _enter_playing() -> void:
 	_time_left = float(int(rules.get("round_seconds", 90)))
 	timer_ring.call("reset", _time_left)
 	_streak = 0
+	_last_judge_ms = -10000
+	_last_undo_ms = -10000
 	_ensure_card_layout()
 	_reset_urgent_state(true)
 	_reset_card_transform()
@@ -307,7 +314,7 @@ func _on_timer_second_ticked(whole: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _pause_instance != null:
+	if _pause_instance != null or event.is_echo():
 		return
 	if _phase == Phase.PLAYING:
 		if event.is_action_pressed("ui_left"):
@@ -540,8 +547,18 @@ func _update_skip_badge() -> void:
 # ---------------------------------------------------------------------------
 # Judgment handlers
 # ---------------------------------------------------------------------------
+func _try_consume_judge_cooldown() -> bool:
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _last_judge_ms < JUDGE_COOLDOWN_MS:
+		return false
+	_last_judge_ms = now_ms
+	return true
+
+
 func _on_correct() -> void:
 	if _phase != Phase.PLAYING:
+		return
+	if not _try_consume_judge_cooldown():
 		return
 	_ensure_card_layout()
 	_bounce_button(btn_correct)
@@ -572,6 +589,8 @@ func _on_correct() -> void:
 func _on_foul() -> void:
 	if _phase != Phase.PLAYING:
 		return
+	if not _try_consume_judge_cooldown():
+		return
 	var gs := _gs()
 	if gs == null:
 		return
@@ -596,6 +615,8 @@ func _on_foul() -> void:
 func _on_skip() -> void:
 	if _phase != Phase.PLAYING:
 		return
+	if not _try_consume_judge_cooldown():
+		return
 	var gs := _gs()
 	var am := _am()
 	if gs == null or not bool(gs.call("judge_skip")):
@@ -616,8 +637,13 @@ func _on_skip() -> void:
 func _on_undo() -> void:
 	if _phase != Phase.PLAYING:
 		return
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _last_undo_ms < UNDO_COOLDOWN_MS:
+		return
 	var gs := _gs()
 	if gs != null and bool(gs.call("undo_last")):
+		_last_undo_ms = now_ms
+		_last_judge_ms = -10000
 		_streak = 0
 		_hide_undo_hint()
 		var am := _am()
@@ -1086,11 +1112,14 @@ func _show_settle_overlay() -> void:
 
 
 func _on_next_turn() -> void:
+	if _phase != Phase.SETTLE or _navigating:
+		return
 	var gs := _gs()
 	if gs != null and bool(gs.call("advance_turn")):
 		_enter_ready()
 		_refresh_ui()
 	else:
+		_navigating = true
 		get_tree().change_scene_to_file(RESULT_SCENE_PATH)
 
 
