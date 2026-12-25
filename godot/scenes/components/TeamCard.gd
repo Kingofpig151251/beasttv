@@ -1,15 +1,9 @@
 extends Button
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 signal card_selected(slot_index: int)
 signal swap_step_requested(slot_index: int, delta: int)
-
-## FocusFX 聚焦時會把按鈕放大 1.032；選角時 Content 再放大 1.028，合計約 1.061 倍。
-const SELECTED_CONTENT_SCALE := 1.028
-const ARROW_REST_LEFT := 4.0
-const ARROW_REST_RIGHT := 88.0
-const ARROW_RIGHT_REST_LEFT := -88.0
-const ARROW_RIGHT_REST_RIGHT := -4.0
-const ARROW_PUSH := 4.0
 
 @onready var content: Control = $Content
 @onready var portrait: TextureRect = $Content/Portrait
@@ -22,10 +16,7 @@ const ARROW_PUSH := 4.0
 
 var _slot_index: int = 0
 var _is_empty: bool = false
-var _is_picking: bool = false
 var _team_color: Color = Color("#FFD648")
-var _arrow_tween: Tween = null
-var _content_tween: Tween = null
 
 
 func _ready() -> void:
@@ -40,8 +31,6 @@ func _ready() -> void:
 	)
 	content.resized.connect(_sync_content_pivot)
 	_sync_content_pivot()
-	_bind_arrow_feedback(swap_left_btn, swap_left_btn.get_node("ArrowChip") as Panel)
-	_bind_arrow_feedback(swap_right_btn, swap_right_btn.get_node("ArrowChip") as Panel)
 
 
 func _sync_content_pivot() -> void:
@@ -49,74 +38,12 @@ func _sync_content_pivot() -> void:
 		content.pivot_offset = content.size * 0.5
 
 
-func _bind_arrow_feedback(btn: Button, chip: Panel) -> void:
-	if btn == null or chip == null:
-		return
-	btn.mouse_entered.connect(func() -> void:
-		_style_arrow_chip(chip, true, false)
-	)
-	btn.mouse_exited.connect(func() -> void:
-		_style_arrow_chip(chip, false, false)
-	)
-	btn.button_down.connect(func() -> void:
-		_style_arrow_chip(chip, true, true)
-	)
-	btn.button_up.connect(func() -> void:
-		_style_arrow_chip(chip, btn.is_hovered(), false)
-	)
-
-
-func _style_arrow_chip(chip: Panel, hovered: bool, pressed: bool) -> void:
-	if not is_instance_valid(chip):
-		return
-	chip.pivot_offset = chip.size * 0.5
-	if pressed:
-		chip.scale = Vector2(0.93, 0.93)
-		chip.modulate = Color(0.86, 0.86, 0.86, 1.0)
-	elif hovered:
-		chip.scale = Vector2(1.07, 1.07)
-		chip.modulate = Color(1.18, 1.18, 1.18, 1.0)
-	else:
-		chip.scale = Vector2.ONE
-		chip.modulate = Color.WHITE
-
-
 func is_empty_slot() -> bool:
 	return _is_empty
 
 
-func is_picking() -> bool:
-	return _is_picking
-
-
 func get_team_color() -> Color:
 	return _team_color
-
-
-func set_picking(_active: bool) -> void:
-	_is_picking = false
-	swap_left_btn.visible = false
-	swap_right_btn.visible = false
-	selected_ring.visible = false
-	check_badge.visible = false
-	if _arrow_tween != null and _arrow_tween.is_valid():
-		_arrow_tween.kill()
-		_arrow_tween = null
-	_apply_content_scale(false)
-
-
-func _apply_content_scale(selected: bool) -> void:
-	if _content_tween != null and _content_tween.is_valid():
-		_content_tween.kill()
-		_content_tween = null
-	_sync_content_pivot()
-	var target := Vector2.ONE * (SELECTED_CONTENT_SCALE if selected else 1.0)
-	if not is_inside_tree():
-		content.scale = target
-		return
-	_content_tween = create_tween()
-	_content_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	_content_tween.tween_property(content, "scale", target, 0.16)
 
 
 func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
@@ -127,14 +54,16 @@ func setup(team: Dictionary, slot_index: int, _total_count: int) -> void:
 	portrait.visible = true
 	portrait.modulate = Color.WHITE
 	empty_medallion.visible = false
-	swap_left_btn.visible = false
-	swap_right_btn.visible = false
+	_hide_legacy_chrome()
 
 	var tid: String = str(team.get("id", "lion"))
-	var headshot_path := "res://assets/art/team/%s.webp" % tid
-	if ResourceLoader.exists(headshot_path):
-		portrait.texture = load(headshot_path)
-	_apply_team_color(team)
+	var tex := Autoloads.load_team_tex(tid, "portrait")
+	if tex != null:
+		portrait.texture = tex
+	var raw: Variant = team.get("color", Color("#FFD648"))
+	var col: Color = raw if raw is Color else Color("#FFD648")
+	col.a = 1.0
+	_team_color = col
 
 
 func setup_empty(slot_index: int, team: Dictionary = {}) -> void:
@@ -143,29 +72,21 @@ func setup_empty(slot_index: int, team: Dictionary = {}) -> void:
 	name = "TeamCard_Empty_%d" % slot_index
 
 	var tid: String = str(team.get("id", ""))
-	var headshot_path := "res://assets/art/team/%s.webp" % tid if not tid.is_empty() else ""
-	if not headshot_path.is_empty() and ResourceLoader.exists(headshot_path):
-		portrait.texture = load(headshot_path)
+	var tex := Autoloads.load_team_tex(tid, "portrait")
+	if tex != null:
+		portrait.texture = tex
 		portrait.visible = true
 		portrait.modulate = Color(0.0, 0.0, 0.0, 0.88)
 		empty_medallion.visible = false
 	else:
 		portrait.visible = false
 		empty_medallion.visible = true
+	_hide_legacy_chrome()
+
+
+func _hide_legacy_chrome() -> void:
 	team_color_ring.visible = false
 	selected_ring.visible = false
 	check_badge.visible = false
 	swap_left_btn.visible = false
 	swap_right_btn.visible = false
-
-
-func _apply_team_color(team: Dictionary) -> void:
-	var raw: Variant = team.get("color", Color("#FFD648"))
-	var col: Color = raw if raw is Color else Color("#FFD648")
-	col.a = 1.0
-	_team_color = col
-
-	# 不顯示圓形邊框與底部色條，直接由全彩動物立繪與剪影區分已選／未選
-	team_color_ring.visible = false
-	selected_ring.visible = false
-	check_badge.visible = false

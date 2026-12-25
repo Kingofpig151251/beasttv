@@ -1,5 +1,7 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 const SETUP_SCENE_PATH := "res://scenes/02_Setup.tscn"
 const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
 
@@ -11,7 +13,7 @@ var _navigating: bool = false
 
 
 func _ready() -> void:
-	var ffx := get_node_or_null("/root/FocusFX")
+	var ffx := Autoloads.focus_fx(self)
 	if ffx != null and ffx.has_method("register_button"):
 		ffx.call("register_button", btn_start)
 		ffx.call("register_button", btn_settings)

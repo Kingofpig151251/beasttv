@@ -1,5 +1,7 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 
@@ -33,27 +35,16 @@ var _navigating: bool = false
 var _ceremony_done_ms: int = -10000
 
 
-func _get_autoload(autoload_name: String) -> Node:
-	if is_inside_tree():
-		var n := get_node_or_null("/root/" + autoload_name)
-		if n != null:
-			return n
-	var ml := Engine.get_main_loop()
-	if ml is SceneTree:
-		return (ml as SceneTree).root.get_node_or_null(autoload_name)
-	return null
-
-
 func _gs() -> Node:
-	return _get_autoload("GameState")
+	return Autoloads.game_state(self)
 
 
 func _am() -> Node:
-	return _get_autoload("AudioManager")
+	return Autoloads.audio(self)
 
 
 func _fx() -> Node:
-	return _get_autoload("FocusFX")
+	return Autoloads.focus_fx(self)
 
 
 func _ready() -> void:
@@ -102,7 +93,7 @@ func _apply_slot(team: Dictionary, mascot: TextureRect, lbl_name: Label, lbl_sco
 	var tname := str(team.get("name", ""))
 	var tscore := int(team.get("score", 0))
 	var trank := int(team.get("rank", 1))
-	mascot.texture = _load_team_correct(tid)
+	mascot.texture = Autoloads.load_team_tex(tid, "correct")
 	lbl_name.text = "#%d %s" % [trank, tname]
 	lbl_score.text = "%d 分" % tscore
 	var ink: Color = Color.WHITE
@@ -234,10 +225,3 @@ func _on_home() -> void:
 		am.call("stop_drums")
 		am.call("stop_bgm")
 	get_tree().change_scene_to_file(HOME_SCENE_PATH)
-
-
-func _load_team_correct(tid: String) -> Texture2D:
-	var path := "res://assets/art/team/%s-correct.webp" % tid
-	if ResourceLoader.exists(path):
-		return load(path) as Texture2D
-	return null

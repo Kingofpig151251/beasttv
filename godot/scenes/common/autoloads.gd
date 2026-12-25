@@ -1,0 +1,53 @@
+extends RefCounted
+## 共用 Autoload 查詢、隊伍貼圖快取與 Tween 清理工具。
+## 使用 preload("res://scenes/common/autoloads.gd") 呼叫，不依賴全域 class_name 快取。
+
+static var _team_tex_cache: Dictionary = {}
+
+
+static func get_node_safe(host: Node, autoload_name: String) -> Node:
+	if host != null and host.is_inside_tree():
+		var n := host.get_node_or_null("/root/" + autoload_name)
+		if n != null:
+			return n
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null(autoload_name)
+	return null
+
+
+static func game_state(host: Node) -> Node:
+	return get_node_safe(host, "GameState")
+
+
+static func audio(host: Node) -> Node:
+	return get_node_safe(host, "AudioManager")
+
+
+static func focus_fx(host: Node) -> Node:
+	return get_node_safe(host, "FocusFX")
+
+
+static func load_team_tex(tid: String, pose: String = "portrait") -> Texture2D:
+	if tid.is_empty():
+		return null
+	var key := "%s:%s" % [tid, pose]
+	if _team_tex_cache.has(key):
+		return _team_tex_cache[key] as Texture2D
+	var path := (
+		"res://assets/art/team/%s.webp" % tid
+		if pose == "portrait" or pose.is_empty()
+		else "res://assets/art/team/%s-%s.webp" % [tid, pose]
+	)
+	var tex: Texture2D = null
+	if ResourceLoader.exists(path):
+		tex = load(path) as Texture2D
+	if tex != null:
+		_team_tex_cache[key] = tex
+	return tex
+
+
+static func kill_tween(tw: Tween) -> Tween:
+	if tw != null and tw.is_valid():
+		tw.kill()
+	return null

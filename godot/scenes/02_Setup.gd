@@ -1,5 +1,7 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
@@ -19,15 +21,15 @@ var _navigating: bool = false
 
 
 func _gs() -> Node:
-	return get_node_or_null("/root/GameState")
+	return Autoloads.game_state(self)
 
 
 func _ffx() -> Node:
-	return get_node_or_null("/root/FocusFX")
+	return Autoloads.focus_fx(self)
 
 
 func _am() -> Node:
-	return get_node_or_null("/root/AudioManager")
+	return Autoloads.audio(self)
 
 
 func _ready() -> void:

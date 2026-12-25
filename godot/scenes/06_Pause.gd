@@ -1,5 +1,7 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 signal resumed
 signal restarted
 signal back_home_requested
@@ -16,7 +18,7 @@ var _opened_msec := 0
 
 func _ready() -> void:
 	_opened_msec = Time.get_ticks_msec()
-	var ffx := get_node_or_null("/root/FocusFX")
+	var ffx := Autoloads.focus_fx(self)
 	if ffx != null and ffx.has_method("register_button"):
 		ffx.call("register_button", btn_resume)
 		ffx.call("register_button", btn_restart)
@@ -43,7 +45,7 @@ func _on_resume_pressed() -> void:
 func _on_restart_pressed() -> void:
 	get_tree().paused = false
 	restarted.emit()
-	var gs := get_node_or_null("/root/GameState")
+	var gs := Autoloads.game_state(self)
 	if gs != null and gs.has_method("start_new_game"):
 		gs.call("start_new_game")
 	get_tree().change_scene_to_file(PLAY_SCENE_PATH)
