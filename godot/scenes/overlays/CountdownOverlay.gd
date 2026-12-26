@@ -1,17 +1,22 @@
 extends ColorRect
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 signal countdown_finished
 
 @onready var countdown_label: Label = $CountdownLabel
 
-var _countdown_tween: Tween
+var _countdown_tween: Tween = null
+
+
+func _exit_tree() -> void:
+	_countdown_tween = Autoloads.kill_tween(_countdown_tween)
 
 
 func play_countdown() -> void:
-	if _countdown_tween != null and _countdown_tween.is_valid():
-		_countdown_tween.kill()
+	_countdown_tween = Autoloads.kill_tween(_countdown_tween)
 	visible = true
-	var am := get_node_or_null("/root/AudioManager")
+	var am := Autoloads.audio(self)
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "countdown")
 

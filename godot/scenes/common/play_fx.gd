@@ -22,6 +22,7 @@ var _gold_color: Color = Color(0.871, 0.671, 0.267, 1.0)
 var _gold_shadow: Color = Color(0.02, 0.04, 0.1, 0.36)
 var _gold_widths: Array[int] = [5, 5, 5, 7]
 var _stamp_home_pos: Vector2 = Vector2.ZERO
+var _stamp_label_settings: LabelSettings = null
 
 var _stamp_tween: Tween = null
 var _flash_tween: Tween = null
@@ -45,6 +46,9 @@ func bind(
 	_dim_overlay = dim_overlay
 	_spark_burst = spark_burst
 	_countdown_watermark = countdown_watermark
+	if _foul_stamp != null and _foul_stamp.label_settings != null:
+		_stamp_label_settings = _foul_stamp.label_settings.duplicate() as LabelSettings
+		_foul_stamp.label_settings = _stamp_label_settings
 
 
 func setup_word_style() -> StyleBoxFlat:
@@ -123,11 +127,9 @@ func show_action_stamp(
 	if _host == null or _foul_stamp == null:
 		return
 	_foul_stamp.text = stamp_text
-	if _foul_stamp.label_settings != null:
-		var ls := _foul_stamp.label_settings.duplicate() as LabelSettings
-		ls.font_color = fill_color
-		ls.outline_color = outline_color
-		_foul_stamp.label_settings = ls
+	if _stamp_label_settings != null:
+		_stamp_label_settings.font_color = fill_color
+		_stamp_label_settings.outline_color = outline_color
 	_foul_stamp.visible = true
 	_foul_stamp.modulate = Color.WHITE
 	_foul_stamp.position = _stamp_home_pos

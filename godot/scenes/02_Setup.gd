@@ -59,6 +59,12 @@ func _ready() -> void:
 		btn_start_game.grab_focus()
 
 
+func _exit_tree() -> void:
+	var gs := _gs()
+	if gs != null and gs.has_signal("config_applied") and gs.is_connected("config_applied", _refresh_all):
+		gs.disconnect("config_applied", _refresh_all)
+
+
 func _bind_existing_team_cards() -> void:
 	_card_buttons.clear()
 	var ffx := _ffx()

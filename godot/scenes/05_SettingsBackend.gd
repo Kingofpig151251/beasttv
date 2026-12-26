@@ -1,5 +1,7 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+
 signal closed
 
 # 與 ConfigStore 合法範圍對齊（手機控制頁與電視設定共用同一組值）。
@@ -47,11 +49,23 @@ var _is_web := false
 var _opened_msec := 0
 
 
+func _gs() -> Node:
+	return Autoloads.game_state(self)
+
+
+func _am() -> Node:
+	return Autoloads.audio(self)
+
+
+func _ffx() -> Node:
+	return Autoloads.focus_fx(self)
+
+
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
 	_opened_msec = Time.get_ticks_msec()
 
-	var ffx := get_node_or_null("/root/FocusFX")
+	var ffx := _ffx()
 	if ffx != null and ffx.has_method("register_button"):
 		ffx.call("register_button", toggle_bgm)
 		ffx.call("register_button", toggle_sfx)
@@ -76,10 +90,10 @@ func _ready() -> void:
 		btn_close_qr.pressed.connect(_close_qr_modal)
 	_wire_rule_steppers()
 
-	var gs := get_node_or_null("/root/GameState")
-	if gs != null and gs.has_signal("state_changed"):
+	var gs := _gs()
+	if gs != null and gs.has_signal("state_changed") and not gs.is_connected("state_changed", _on_game_state_changed):
 		gs.connect("state_changed", _on_game_state_changed)
-	var store := get_node_or_null("/root/ConfigStore")
+	var store := Autoloads.get_node_safe(self, "ConfigStore")
 	if store != null and store.has_signal("changed") and not store.is_connected("changed", _on_config_changed):
 		store.connect("changed", _on_config_changed)
 
@@ -96,6 +110,15 @@ func _ready() -> void:
 	btn_resync.grab_focus()
 
 
+func _exit_tree() -> void:
+	var gs := _gs()
+	if gs != null and gs.has_signal("state_changed") and gs.is_connected("state_changed", _on_game_state_changed):
+		gs.disconnect("state_changed", _on_game_state_changed)
+	var store := Autoloads.get_node_safe(self, "ConfigStore")
+	if store != null and store.has_signal("changed") and store.is_connected("changed", _on_config_changed):
+		store.disconnect("changed", _on_config_changed)
+
+
 func _open_qr_modal() -> void:
 	if qr_modal_overlay == null:
 		return
@@ -106,7 +129,7 @@ func _open_qr_modal() -> void:
 
 
 func _close_qr_modal() -> void:
-	var am := get_node_or_null("/root/AudioManager")
+	var am := _am()
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
 	if qr_modal_overlay != null:
@@ -129,7 +152,7 @@ func _refresh_wordbank_qr() -> void:
 			qr_texture.texture = null
 		return
 
-	var control := get_node_or_null("/root/LocalControlServer")
+	var control := Autoloads.get_node_safe(self, "LocalControlServer")
 	var running: bool = (
 		control != null
 		and control.has_method("is_running")
@@ -153,7 +176,7 @@ func _refresh_wordbank_qr() -> void:
 	var url: String = str(control.call("control_url")) if control.has_method("control_url") else ""
 	if url_label != null:
 		url_label.text = url
-	var qr := get_node_or_null("/root/QrGenerator")
+	var qr := Autoloads.get_node_safe(self, "QrGenerator")
 	if qr != null and qr.has_method("generate_texture") and not url.is_empty():
 		if qr_texture != null:
 			qr_texture.texture = qr.call("generate_texture", url, 280)
@@ -163,7 +186,7 @@ func _refresh_wordbank_qr() -> void:
 
 
 func _wire_rule_steppers() -> void:
-	var ffx := get_node_or_null("/root/FocusFX")
+	var ffx := _ffx()
 	var pairs := [
 		[btn_time_minus, _step_round_seconds, -1],
 		[btn_time_plus, _step_round_seconds, 1],
@@ -186,7 +209,7 @@ func _wire_rule_steppers() -> void:
 
 
 func _refresh_rule_labels() -> void:
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	if gs == null:
 		return
 	var r: Dictionary = gs.get("rules")
@@ -211,7 +234,7 @@ func _refresh_rule_labels() -> void:
 
 
 func _step_round_seconds(dir: int) -> void:
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("round_seconds", 90))
@@ -228,7 +251,7 @@ func _step_round_seconds(dir: int) -> void:
 
 
 func _step_rounds_per_team(dir: int) -> void:
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("rounds_per_team", 2))
@@ -237,7 +260,7 @@ func _step_rounds_per_team(dir: int) -> void:
 
 
 func _step_max_skips(dir: int) -> void:
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var cur := int(gs.get("rules").get("max_skips", 3))
@@ -247,7 +270,7 @@ func _step_max_skips(dir: int) -> void:
 
 
 func _toggle_foul_penalty(dir: int) -> void:
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	if gs == null or not gs.has_method("set_rule"):
 		return
 	var foul := int(gs.get("rules").get("foul_penalty", -1))
@@ -269,7 +292,7 @@ func _on_config_changed(keys: Array) -> void:
 
 
 func _refresh_sound_toggles() -> void:
-	var am := get_node_or_null("/root/AudioManager")
+	var am := _am()
 	if am == null:
 		return
 	if toggle_bgm != null:
@@ -279,14 +302,14 @@ func _refresh_sound_toggles() -> void:
 
 
 func _on_bgm_toggled(pressed_state: bool) -> void:
-	var am := get_node_or_null("/root/AudioManager")
+	var am := _am()
 	if am != null and am.has_method("set_bgm_enabled"):
 		am.call("set_bgm_enabled", pressed_state)
 	_refresh_sound_toggles()
 
 
 func _on_sfx_toggled(pressed_state: bool) -> void:
-	var am := get_node_or_null("/root/AudioManager")
+	var am := _am()
 	if am != null and am.has_method("set_sfx_enabled"):
 		am.call("set_sfx_enabled", pressed_state)
 	_refresh_sound_toggles()
@@ -298,21 +321,21 @@ func _on_edit_wordbank_pressed() -> void:
 		_open_qr_modal()
 		return
 
-	var gs := get_node_or_null("/root/GameState")
+	var gs := _gs()
 	var current_words: PackedStringArray = gs.get("words") if gs != null else PackedStringArray()
 
 	var on_save := func(raw_text: String) -> void:
 		var lines := raw_text.replace("\r\n", "\n").split("\n")
-		var gs_inner := get_node_or_null("/root/GameState")
+		var gs_inner := _gs()
 		if gs_inner != null and gs_inner.has_method("set_words"):
 			gs_inner.call("set_words", lines)
 
 	var on_restore := func() -> void:
-		var gs_inner := get_node_or_null("/root/GameState")
+		var gs_inner := _gs()
 		if gs_inner != null and gs_inner.has_method("restore_default_words"):
 			gs_inner.call("restore_default_words")
 
-	var web_overlay := get_node_or_null("/root/WebInputOverlay")
+	var web_overlay := Autoloads.get_node_safe(self, "WebInputOverlay")
 	if web_overlay != null and web_overlay.has_method("open_wordbank_editor"):
 		var opened: bool = bool(web_overlay.call(
 			"open_wordbank_editor",
@@ -468,7 +491,7 @@ func _add_web_close_button() -> void:
 
 
 func _close_modal() -> void:
-	var am := get_node_or_null("/root/AudioManager")
+	var am := _am()
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
 	closed.emit()

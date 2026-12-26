@@ -63,6 +63,10 @@ func _ready() -> void:
 	_start_5_act_timeline()
 
 
+func _exit_tree() -> void:
+	_timeline_tween = Autoloads.kill_tween(_timeline_tween)
+
+
 func _populate_podium() -> void:
 	var gs := _gs()
 	var ranked: Array = gs.call("get_ranked_teams") if gs != null else []

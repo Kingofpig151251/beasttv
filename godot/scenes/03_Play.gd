@@ -57,11 +57,15 @@ var _card_layout_ready: bool = false
 var _card_home_pos: Vector2 = Vector2.ZERO
 var _word_label_settings: LabelSettings = null
 var _score_pill_style: StyleBoxFlat = null
+var _dot_style_current: StyleBoxFlat = null
+var _dot_style_done: StyleBoxFlat = null
+var _dot_style_upcoming: StyleBoxFlat = null
 
 var _fx: RefCounted = PlayFx.new()
 var _card_tween: Tween = null
 var _hint_tween: Tween = null
 var _mascot_tween: Tween = null
+var _settle_tween: Tween = null
 var _mascot_generation: int = 0
 var _ding_player: AudioStreamPlayer = null
 
@@ -106,6 +110,7 @@ func _exit_tree() -> void:
 	_card_tween = Autoloads.kill_tween(_card_tween)
 	_hint_tween = Autoloads.kill_tween(_hint_tween)
 	_mascot_tween = Autoloads.kill_tween(_mascot_tween)
+	_settle_tween = Autoloads.kill_tween(_settle_tween)
 	_fx.kill_all()
 
 
@@ -117,12 +122,37 @@ func _setup_word_label_settings() -> void:
 
 
 func _setup_team_styles() -> void:
-	if score_pill == null:
-		return
-	var pill_base := score_pill.get_theme_stylebox("panel")
-	if pill_base is StyleBoxFlat:
-		_score_pill_style = (pill_base as StyleBoxFlat).duplicate() as StyleBoxFlat
-		score_pill.add_theme_stylebox_override("panel", _score_pill_style)
+	if score_pill != null:
+		var pill_base := score_pill.get_theme_stylebox("panel")
+		if pill_base is StyleBoxFlat:
+			_score_pill_style = (pill_base as StyleBoxFlat).duplicate() as StyleBoxFlat
+			score_pill.add_theme_stylebox_override("panel", _score_pill_style)
+	_dot_style_current = _make_dot_style(
+		4, Color(1.0, 0.84, 0.30, 1.0), Color(1.0, 0.97, 0.84, 0.98), 3, Color(1.0, 0.74, 0.20, 0.76), 10, Vector2.ZERO
+	)
+	_dot_style_done = _make_dot_style(
+		3, Color(0.86, 0.65, 0.20, 0.92), Color(0.48, 0.32, 0.06, 0.80), 2, Color(0, 0, 0, 0.30), 3, Vector2(0, 2)
+	)
+	_dot_style_upcoming = _make_dot_style(
+		3, Color(0.04, 0.09, 0.24, 0.78), Color(0.92, 0.80, 0.48, 0.85), 2, Color(0, 0, 0, 0.30), 3, Vector2(0, 2)
+	)
+
+
+func _make_dot_style(
+	corner: int, bg: Color, border: Color, border_w: int, shadow: Color, shadow_sz: int, shadow_off: Vector2
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.set_corner_radius_all(corner)
+	sb.corner_detail = 8
+	sb.anti_aliasing = true
+	sb.anti_aliasing_size = 1.2
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.shadow_color = shadow
+	sb.shadow_size = shadow_sz
+	sb.shadow_offset = shadow_off
+	return sb
 
 
 func _setup_ding_player() -> void:
@@ -309,33 +339,9 @@ func _refresh_round_dots(cur_round: int, total_rounds: int) -> void:
 		dot.custom_minimum_size = Vector2(dot_size, dot_size)
 		dot.pivot_offset = Vector2(dot_size * 0.5, dot_size * 0.5)
 		dot.rotation = PI * 0.25
-		var sb := StyleBoxFlat.new()
-		sb.set_corner_radius_all(4 if is_current else 3)
-		sb.corner_detail = 8
-		sb.anti_aliasing = true
-		sb.anti_aliasing_size = 1.2
-		if is_current:
-			sb.bg_color = Color(1.0, 0.84, 0.30, 1.0)
-			sb.border_color = Color(1.0, 0.97, 0.84, 0.98)
-			sb.set_border_width_all(3)
-			sb.shadow_color = Color(1.0, 0.74, 0.20, 0.76)
-			sb.shadow_size = 10
-			sb.shadow_offset = Vector2.ZERO
-		elif is_done:
-			sb.bg_color = Color(0.86, 0.65, 0.20, 0.92)
-			sb.border_color = Color(0.48, 0.32, 0.06, 0.80)
-			sb.set_border_width_all(2)
-			sb.shadow_color = Color(0, 0, 0, 0.30)
-			sb.shadow_size = 3
-			sb.shadow_offset = Vector2(0, 2)
-		else:
-			sb.bg_color = Color(0.04, 0.09, 0.24, 0.78)
-			sb.border_color = Color(0.92, 0.80, 0.48, 0.85)
-			sb.set_border_width_all(2)
-			sb.shadow_color = Color(0, 0, 0, 0.30)
-			sb.shadow_size = 3
-			sb.shadow_offset = Vector2(0, 2)
-		dot.add_theme_stylebox_override("panel", sb)
+		var sb := _dot_style_current if is_current else (_dot_style_done if is_done else _dot_style_upcoming)
+		if sb != null:
+			dot.add_theme_stylebox_override("panel", sb)
 
 
 func _refresh_score() -> void:
@@ -670,9 +676,10 @@ func _on_time_up() -> void:
 	var am := _am()
 	if am != null:
 		am.call("play_sfx", "whistle")
-	var tw := create_tween()
-	tw.tween_interval(0.55)
-	tw.tween_callback(func() -> void:
+	_settle_tween = Autoloads.kill_tween(_settle_tween)
+	_settle_tween = create_tween()
+	_settle_tween.tween_interval(0.55)
+	_settle_tween.tween_callback(func() -> void:
 		_reset_urgent_state(true)
 		var am2 := _am()
 		if am2 != null:
