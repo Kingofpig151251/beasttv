@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scenes/components/TeamCard.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/chevron-gold-right.png" id="4_chevron"]
 [ext_resource type="Texture2D" path="res://assets/art/team/lion.webp" id="5_default_headshot"]
-[ext_resource type="FontFile" path="res://assets/fonts/NotoSansHK-Bold.ttf" id="6_check_font"]
+[ext_resource type="FontFile" path="res://assets/fonts/jf-openhuninn-2.1.ttf" id="6_check_font"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/animal-ground-shadow.png" id="7_ground_shadow"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_transparent"]

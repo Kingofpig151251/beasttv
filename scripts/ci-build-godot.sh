@@ -34,79 +34,15 @@ chmod +x "${GODOT_BIN}"
 export PATH="${HOME}/.cache/godot-ci:${PATH}"
 
 # ----------------------------------------------------------------------------
-# 2. Fetch primary rounded font & subset NotoSansHK fallback for Web size
+# 2. Ensure cute rounded font (jf-openhuninn-2.1.ttf) is present
 # ----------------------------------------------------------------------------
 HUNINN_PATH="godot/assets/fonts/jf-openhuninn-2.1.ttf"
-NOTO_PATH="godot/assets/fonts/NotoSansHK-Bold.ttf"
 
 if [ ! -f "${HUNINN_PATH}" ]; then
   echo "==> Downloading jf-openhuninn-2.1.ttf..."
   mkdir -p "$(dirname "${HUNINN_PATH}")"
   curl -fSL -o "${HUNINN_PATH}" \
     "https://github.com/justfont/open-huninn-font/releases/download/v2.1/jf-openhuninn-2.1.ttf"
-fi
-
-if [ -f "${NOTO_PATH}" ] && [ -f "${HUNINN_PATH}" ]; then
-  echo "==> Subsetting NotoSansHK-Bold.ttf fallback font for Web export..."
-  if ! python3 -c "import fontTools" >/dev/null 2>&1; then
-    python3 -m pip install --user --quiet fonttools >/dev/null 2>&1 \
-      || python3 -m pip install --break-system-packages --quiet fonttools >/dev/null 2>&1 \
-      || true
-  fi
-
-  python3 - <<'PYEOF' || echo "Warning: font subsetting skipped; using full NotoSansHK-Bold.ttf"
-import glob
-import os
-from fontTools.ttLib import TTFont
-from fontTools.subset import Subsetter, Options
-
-huninn_path = "godot/assets/fonts/jf-openhuninn-2.1.ttf"
-noto_path = "godot/assets/fonts/NotoSansHK-Bold.ttf"
-orig_size = os.path.getsize(noto_path)
-
-huninn_font = TTFont(huninn_path)
-huninn_cps = set(huninn_font.getBestCmap().keys())
-huninn_font.close()
-
-keep_cps = set()
-# Always keep ASCII, CJK punctuation, Fullwidth forms, and UI symbols
-keep_cps.update(range(0x0020, 0x007F))
-keep_cps.update(range(0x3000, 0x3040))
-keep_cps.update(range(0xFF00, 0xFFF0))
-for ch in "●∞×−✕←⏸★▶–—·…「」『』《》【】（）！？、。：；":
-    keep_cps.add(ord(ch))
-
-# Keep all characters used in seed.txt, scenes, and scripts
-for pattern in ("godot/assets/data/*.txt", "godot/**/*.gd", "godot/**/*.tscn"):
-    for path in glob.glob(pattern, recursive=True):
-        try:
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
-                for ch in f.read():
-                    keep_cps.add(ord(ch))
-        except OSError:
-            pass
-
-# Keep every BMP CJK Unified Ideograph not already covered by jf-openhuninn-2.1
-for cp in range(0x4E00, 0xA000):
-    if cp not in huninn_cps:
-        keep_cps.add(cp)
-
-noto_font = TTFont(noto_path)
-options = Options()
-options.layout_features = ["*"]
-options.name_IDs = ["*"]
-options.drop_tables += ["DSIG"]
-subsetter = Subsetter(options=options)
-subsetter.populate(unicodes=keep_cps)
-subsetter.subset(noto_font)
-tmp_path = noto_path + ".subset.ttf"
-noto_font.save(tmp_path)
-noto_font.close()
-os.replace(tmp_path, noto_path)
-
-new_size = os.path.getsize(noto_path)
-print(f"NotoSansHK-Bold.ttf subsetted: {orig_size/1024/1024:.2f} MB -> {new_size/1024/1024:.2f} MB")
-PYEOF
 fi
 
 # ----------------------------------------------------------------------------
