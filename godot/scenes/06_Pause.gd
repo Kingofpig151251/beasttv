@@ -48,13 +48,13 @@ func _on_restart_pressed() -> void:
 	var gs := Autoloads.game_state(self)
 	if gs != null and gs.has_method("start_new_game"):
 		gs.call("start_new_game")
-	get_tree().change_scene_to_file(PLAY_SCENE_PATH)
+	Autoloads.change_scene(self, PLAY_SCENE_PATH)
 
 
 func _on_back_home_pressed() -> void:
 	get_tree().paused = false
 	back_home_requested.emit()
-	get_tree().change_scene_to_file(HOME_SCENE_PATH)
+	Autoloads.change_scene(self, HOME_SCENE_PATH)
 
 
 func _input(event: InputEvent) -> void:

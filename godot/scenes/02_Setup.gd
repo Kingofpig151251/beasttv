@@ -251,7 +251,7 @@ func _on_start_game_pressed() -> void:
 	var gs := _gs()
 	if gs != null and gs.has_method("start_new_game"):
 		gs.call("start_new_game")
-	get_tree().change_scene_to_file(PLAY_SCENE_PATH)
+	Autoloads.change_scene(self, PLAY_SCENE_PATH)
 
 
 func _on_web_back_pressed() -> void:
@@ -261,7 +261,7 @@ func _on_web_back_pressed() -> void:
 	var am := _am()
 	if am != null and am.has_method("play_sfx"):
 		am.call("play_sfx", "tap")
-	get_tree().change_scene_to_file(HOME_SCENE_PATH)
+	Autoloads.change_scene(self, HOME_SCENE_PATH)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -272,7 +272,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_navigating = true
 		get_viewport().set_input_as_handled()
-		get_tree().change_scene_to_file(HOME_SCENE_PATH)
+		Autoloads.change_scene(self, HOME_SCENE_PATH)
 
 
 func _add_web_back_button() -> void:

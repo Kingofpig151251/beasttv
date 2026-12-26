@@ -217,7 +217,7 @@ func _on_play_again() -> void:
 	var gs := _gs()
 	if gs != null:
 		gs.call("start_new_game")
-	get_tree().change_scene_to_file(PLAY_SCENE_PATH)
+	Autoloads.change_scene(self, PLAY_SCENE_PATH)
 
 
 func _on_home() -> void:
@@ -228,4 +228,4 @@ func _on_home() -> void:
 	if am != null:
 		am.call("stop_drums")
 		am.call("stop_bgm")
-	get_tree().change_scene_to_file(HOME_SCENE_PATH)
+	Autoloads.change_scene(self, HOME_SCENE_PATH)

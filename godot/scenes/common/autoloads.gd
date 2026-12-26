@@ -1,6 +1,8 @@
 extends RefCounted
-## 共用 Autoload 查詢、隊伍貼圖快取與 Tween 清理工具。
+## 共用 Autoload 查詢、隊伍貼圖快取、幕布轉場與 Tween 清理工具。
 ## 使用 preload("res://scenes/common/autoloads.gd") 呼叫，不依賴全域 class_name 快取。
+
+const SceneCurtainScript := preload("res://scenes/common/scene_curtain.gd")
 
 static var _team_tex_cache: Dictionary = {}
 
@@ -51,3 +53,19 @@ static func kill_tween(tw: Tween) -> Tween:
 	if tw != null and tw.is_valid():
 		tw.kill()
 	return null
+
+
+static func change_scene(host: Node, scene_path: String) -> void:
+	if scene_path.is_empty():
+		return
+	var tree: SceneTree = host.get_tree() if (host != null and host.is_inside_tree()) else (Engine.get_main_loop() as SceneTree)
+	if tree == null:
+		return
+	if DisplayServer.get_name() == "headless":
+		tree.change_scene_to_file(scene_path)
+		return
+	var curtain := tree.root.get_node_or_null("SceneCurtain")
+	if curtain == null:
+		curtain = SceneCurtainScript.new()
+		tree.root.add_child(curtain)
+	curtain.call("transition_to", scene_path)

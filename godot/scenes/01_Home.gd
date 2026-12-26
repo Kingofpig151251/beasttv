@@ -31,7 +31,7 @@ func _on_start_pressed() -> void:
 	if _navigating:
 		return
 	_navigating = true
-	get_tree().change_scene_to_file(SETUP_SCENE_PATH)
+	Autoloads.change_scene(self, SETUP_SCENE_PATH)
 
 
 func _on_settings_pressed() -> void:

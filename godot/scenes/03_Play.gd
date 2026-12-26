@@ -714,7 +714,7 @@ func _on_next_turn() -> void:
 		_refresh_ui()
 	else:
 		_navigating = true
-		get_tree().change_scene_to_file(RESULT_SCENE_PATH)
+		Autoloads.change_scene(self, RESULT_SCENE_PATH)
 
 
 func _open_pause() -> void:
