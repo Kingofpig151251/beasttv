@@ -458,7 +458,7 @@ func _on_correct() -> void:
 	gs.call("judge_correct")
 	_refresh_score()
 	_fx.trigger_action_flash(Color(0.14, 0.88, 0.42))
-	_fx.show_action_stamp("+1", Color(0.22, 0.92, 0.44, 0.96), Color(0.03, 0.28, 0.10, 0.96), -8.0)
+	_fx.show_action_stamp("+1", Color(0.22, 0.92, 0.44, 0.96), Color(0.03, 0.28, 0.10, 0.96), -10.0)
 	_fx.burst_sparks(score_pill)
 	_show_undo_hint()
 	_shake_card_for_action()
