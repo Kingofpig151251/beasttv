@@ -1,8 +1,10 @@
 extends CanvasLayer
-## 皇室鈷藍絲絨劇院幕布轉場（1D 物理質點鏈 + 絲絨褶皺法線打光）。
+## 皇室鈷藍絲絨劇院幕布轉場（手繪絲絨貼圖 + 頂部金穗簾頭 + 1D 物理質點鏈）。
 ## 頂部掛環先拉動、下擺因慣性滯後並帶剎停回擺，切場景穩跑 60fps。
 
 const CURTAIN_SHADER_PATH := "res://shaders/curtain_drape.gdshader"
+const CURTAIN_PANEL_TEX_PATH := "res://assets/art/ui/curtain-panel-royal.webp"
+const CURTAIN_VALANCE_TEX_PATH := "res://assets/art/ui/curtain-valance-royal.webp"
 
 const CHAIN_NODES := 10
 const CLOSE_DURATION := 0.36
@@ -10,6 +12,7 @@ const HOLD_DURATION := 0.07
 const OPEN_DURATION := 0.44
 const CLOSED_EDGE := 0.506
 const OPEN_EDGE := -0.045
+const VALANCE_HEIGHT_RATIO := 0.23
 
 # 1D 垂直布料彈簧阻尼參數（上緊下柔，模擬絲絨重力與空氣阻力）
 const K_UP := 190.0
@@ -19,12 +22,14 @@ const DAMPING := 11.2
 const MAX_SUBSTEP := 1.0 / 120.0
 
 var _stage_rect: ColorRect = null
+var _valance_rect: TextureRect = null
 var _mat: ShaderMaterial = null
 var _rail_tween: Tween = null
 var _transitioning: bool = false
 
 var _rail_pos: float = OPEN_EDGE
 var _backdrop_alpha: float = 0.0
+var _valance_progress: float = 0.0
 var _sway_time: float = 0.0
 var _pos: PackedFloat32Array = PackedFloat32Array()
 var _vel: PackedFloat32Array = PackedFloat32Array()
@@ -36,7 +41,7 @@ func _ready() -> void:
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_init_chain(OPEN_EDGE)
-	_build_curtain_node()
+	_build_curtain_nodes()
 	visible = false
 	set_process(false)
 
@@ -70,7 +75,7 @@ func _init_chain(edge_x: float) -> void:
 		_shader_profile[i] = edge_x
 
 
-func _build_curtain_node() -> void:
+func _build_curtain_nodes() -> void:
 	_stage_rect = ColorRect.new()
 	_stage_rect.name = "CurtainStage"
 	_stage_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -81,9 +86,33 @@ func _build_curtain_node() -> void:
 	if shader != null:
 		_mat = ShaderMaterial.new()
 		_mat.shader = shader
+		var panel_tex: Texture2D = load(CURTAIN_PANEL_TEX_PATH) as Texture2D if ResourceLoader.exists(CURTAIN_PANEL_TEX_PATH) else null
+		if panel_tex != null:
+			_mat.set_shader_parameter("curtain_tex", panel_tex)
+			_mat.set_shader_parameter("has_texture", 1.0)
+		else:
+			_mat.set_shader_parameter("has_texture", 0.0)
 		_stage_rect.material = _mat
 	add_child(_stage_rect)
+
+	var valance_tex: Texture2D = load(CURTAIN_VALANCE_TEX_PATH) as Texture2D if ResourceLoader.exists(CURTAIN_VALANCE_TEX_PATH) else null
+	if valance_tex != null:
+		_valance_rect = TextureRect.new()
+		_valance_rect.name = "CurtainValance"
+		_valance_rect.texture = valance_tex
+		_valance_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_valance_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		_valance_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_valance_rect.anchor_left = -0.015
+		_valance_rect.anchor_right = 1.015
+		_valance_rect.anchor_top = 0.0
+		_valance_rect.anchor_bottom = VALANCE_HEIGHT_RATIO
+		_valance_rect.offset_left = 0.0
+		_valance_rect.offset_right = 0.0
+		add_child(_valance_rect)
+
 	_push_shader_uniforms()
+	_update_valance_position()
 
 
 func _process(delta: float) -> void:
@@ -97,6 +126,7 @@ func _process(delta: float) -> void:
 	for _s in range(steps):
 		_step_cloth(h)
 	_push_shader_uniforms()
+	_update_valance_position()
 
 
 func _step_cloth(h: float) -> void:
@@ -126,6 +156,17 @@ func _push_shader_uniforms() -> void:
 	_mat.set_shader_parameter("edge_profile", _shader_profile)
 	_mat.set_shader_parameter("sway_time", _sway_time)
 	_mat.set_shader_parameter("backdrop_alpha", _backdrop_alpha)
+
+
+func _update_valance_position() -> void:
+	if _valance_rect == null:
+		return
+	var vp := get_viewport()
+	var vh := vp.get_visible_rect().size.y if vp != null else 1080.0
+	var valance_h := maxf(vh * VALANCE_HEIGHT_RATIO, 120.0)
+	var slide_y := lerpf(-valance_h - 12.0, -4.0, clampf(_valance_progress, 0.0, 1.0))
+	_valance_rect.offset_top = slide_y
+	_valance_rect.offset_bottom = slide_y
 
 
 func _min_chain_pos() -> float:
@@ -173,8 +214,10 @@ func _run_transition(scene_path: String) -> void:
 	_init_chain(OPEN_EDGE)
 	_rail_pos = OPEN_EDGE
 	_backdrop_alpha = 0.0
+	_valance_progress = 0.0
 	_sway_time = 0.0
 	_push_shader_uniforms()
+	_update_valance_position()
 
 	_stage_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
@@ -183,10 +226,11 @@ func _run_transition(scene_path: String) -> void:
 	_play_whoosh(-5.0)
 	_kill_rail_tween()
 
-	# 1. 關幕：頂部路軌拉向中線，下擺因慣性滯後並在合攏時自然回擺
+	# 1. 關幕：頂部路軌拉向中線 + 金穗簾頭順勢垂降，下擺因慣性滯後回擺
 	_rail_tween = create_tween()
 	_rail_tween.set_parallel(true)
 	_rail_tween.tween_property(self, "_rail_pos", CLOSED_EDGE, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_rail_tween.tween_property(self, "_valance_progress", 1.0, CLOSE_DURATION * 0.72).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_rail_tween.tween_property(self, "_backdrop_alpha", 0.34, CLOSE_DURATION * 0.85).set_ease(Tween.EASE_OUT)
 	await _rail_tween.finished
 
@@ -212,12 +256,13 @@ func _run_transition(scene_path: String) -> void:
 		set_process(false)
 		return
 
-	# 3. 開幕：頂部先向兩側拉開，下擺拖出絲絨弧線隨之聚攏退場
+	# 3. 開幕：頂部先向兩側拉開，下擺拖出絲絨弧線隨之聚攏退場，簾頭同步升起收合
 	_play_whoosh(-7.0)
 	_kill_rail_tween()
 	_rail_tween = create_tween()
 	_rail_tween.set_parallel(true)
 	_rail_tween.tween_property(self, "_rail_pos", OPEN_EDGE, OPEN_DURATION).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	_rail_tween.tween_property(self, "_valance_progress", 0.0, OPEN_DURATION * 0.85).set_delay(OPEN_DURATION * 0.15).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	_rail_tween.tween_property(self, "_backdrop_alpha", 0.0, OPEN_DURATION * 0.7).set_ease(Tween.EASE_IN)
 	await _rail_tween.finished
 
