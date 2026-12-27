@@ -41,3 +41,12 @@ jobs:
         env:
           GODOT_CACHE_HIT: ${{ steps.godot-cache.outputs.cache-hit }}
         run: bash scripts/ci-build-godot.sh
+
+      - name: Prune old Vercel deployments
+        continue-on-error: true
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
+          VERCEL_KEEP_COUNT: "5"
+        run: python3 scripts/ci-prune-vercel-deployments.py
