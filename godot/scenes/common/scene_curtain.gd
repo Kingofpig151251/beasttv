@@ -1,72 +1,147 @@
 extends CanvasLayer
-## 皇室劇院絲絨幕布轉場（關幕 → 切換場景 → 開幕）。
-## 以單例掛載於 SceneTree.root（layer = 100），無需改動 project.godot。
+## 皇室鈷藍絲絨劇院幕布轉場（1D 物理質點鏈 + 絲絨褶皺法線打光）。
+## 頂部掛環先拉動、下擺因慣性滯後並帶剎停回擺，切場景穩跑 60fps。
 
 const CURTAIN_SHADER_PATH := "res://shaders/curtain_drape.gdshader"
-const CLOSE_DURATION := 0.32
-const HOLD_DURATION := 0.05
-const OPEN_DURATION := 0.36
-const OVERLAP_PX := 24.0
 
-var _root_ctrl: Control = null
-var _backdrop_dim: ColorRect = null
-var _left_curtain: ColorRect = null
-var _right_curtain: ColorRect = null
-var _left_mat: ShaderMaterial = null
-var _right_mat: ShaderMaterial = null
-var _tween: Tween = null
+const CHAIN_NODES := 10
+const CLOSE_DURATION := 0.36
+const HOLD_DURATION := 0.07
+const OPEN_DURATION := 0.44
+const CLOSED_EDGE := 0.506
+const OPEN_EDGE := -0.045
+
+# 1D 垂直布料彈簧阻尼參數（上緊下柔，模擬絲絨重力與空氣阻力）
+const K_UP := 190.0
+const K_DOWN := 68.0
+const K_GRAV := 20.0
+const DAMPING := 11.2
+const MAX_SUBSTEP := 1.0 / 120.0
+
+var _stage_rect: ColorRect = null
+var _mat: ShaderMaterial = null
+var _rail_tween: Tween = null
 var _transitioning: bool = false
+
+var _rail_pos: float = OPEN_EDGE
+var _backdrop_alpha: float = 0.0
+var _sway_time: float = 0.0
+var _pos: PackedFloat32Array = PackedFloat32Array()
+var _vel: PackedFloat32Array = PackedFloat32Array()
+var _shader_profile: Array[float] = []
 
 
 func _ready() -> void:
 	name = "SceneCurtain"
 	layer = 100
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_build_curtain_nodes()
+	_init_chain(OPEN_EDGE)
+	_build_curtain_node()
 	visible = false
+	set_process(false)
 
 
 func _exit_tree() -> void:
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-		_tween = null
+	_kill_rail_tween()
 
 
-func _build_curtain_nodes() -> void:
-	_root_ctrl = Control.new()
-	_root_ctrl.name = "CurtainRoot"
-	_root_ctrl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_root_ctrl)
+func _kill_rail_tween() -> void:
+	if _rail_tween != null and _rail_tween.is_valid():
+		_rail_tween.kill()
+	_rail_tween = null
 
-	_backdrop_dim = ColorRect.new()
-	_backdrop_dim.name = "BackdropDim"
-	_backdrop_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_backdrop_dim.color = Color(0.02, 0.04, 0.12, 0.0)
-	_backdrop_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root_ctrl.add_child(_backdrop_dim)
+
+func _play_whoosh(volume_db: float) -> void:
+	var tree := get_tree()
+	if tree == null:
+		return
+	var am := tree.root.get_node_or_null("AudioManager")
+	if am != null and is_instance_valid(am) and am.has_method("play_sfx"):
+		am.call("play_sfx", "whoosh", volume_db)
+
+
+func _init_chain(edge_x: float) -> void:
+	_pos.resize(CHAIN_NODES)
+	_vel.resize(CHAIN_NODES)
+	_shader_profile.resize(CHAIN_NODES)
+	for i in range(CHAIN_NODES):
+		_pos[i] = edge_x
+		_vel[i] = 0.0
+		_shader_profile[i] = edge_x
+
+
+func _build_curtain_node() -> void:
+	_stage_rect = ColorRect.new()
+	_stage_rect.name = "CurtainStage"
+	_stage_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_stage_rect.color = Color(0.075, 0.204, 0.510, 0.0)
+	_stage_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	var shader: Shader = load(CURTAIN_SHADER_PATH) as Shader if ResourceLoader.exists(CURTAIN_SHADER_PATH) else null
-
-	_left_curtain = _make_curtain_panel("LeftCurtain", shader, 0.0)
-	_right_curtain = _make_curtain_panel("RightCurtain", shader, 1.0)
-	_left_mat = _left_curtain.material as ShaderMaterial
-	_right_mat = _right_curtain.material as ShaderMaterial
-	_root_ctrl.add_child(_left_curtain)
-	_root_ctrl.add_child(_right_curtain)
-
-
-func _make_curtain_panel(panel_name: String, shader: Shader, is_right: float) -> ColorRect:
-	var panel := ColorRect.new()
-	panel.name = panel_name
-	panel.color = Color(0.50, 0.07, 0.13, 1.0)
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if shader != null:
-		var mat := ShaderMaterial.new()
-		mat.shader = shader
-		mat.set_shader_parameter("is_right_panel", is_right)
-		panel.material = mat
-	return panel
+		_mat = ShaderMaterial.new()
+		_mat.shader = shader
+		_stage_rect.material = _mat
+	add_child(_stage_rect)
+	_push_shader_uniforms()
+
+
+func _process(delta: float) -> void:
+	if not _transitioning:
+		set_process(false)
+		return
+	var dt := minf(delta, 0.05)
+	_sway_time += dt
+	var steps := maxi(1, ceili(dt / MAX_SUBSTEP))
+	var h := dt / float(steps)
+	for _s in range(steps):
+		_step_cloth(h)
+	_push_shader_uniforms()
+
+
+func _step_cloth(h: float) -> void:
+	# 第 0 節固定於幕頂路軌掛環
+	_pos[0] = _rail_pos
+	_vel[0] = 0.0
+	for i in range(1, CHAIN_NODES):
+		var p := _pos[i]
+		var v := _vel[i]
+		var weight := 1.0 - 0.35 * (float(i) / float(CHAIN_NODES - 1))
+		var force := (_pos[i - 1] - p) * (K_UP * weight)
+		if i + 1 < CHAIN_NODES:
+			force += (_pos[i + 1] - p) * K_DOWN
+		force += (_rail_pos - p) * K_GRAV
+		force -= v * DAMPING
+		v += force * h
+		p += v * h
+		_pos[i] = p
+		_vel[i] = v
+
+
+func _push_shader_uniforms() -> void:
+	if _mat == null:
+		return
+	for i in range(CHAIN_NODES):
+		_shader_profile[i] = clampf(_pos[i], 0.0, 0.54)
+	_mat.set_shader_parameter("edge_profile", _shader_profile)
+	_mat.set_shader_parameter("sway_time", _sway_time)
+	_mat.set_shader_parameter("backdrop_alpha", _backdrop_alpha)
+
+
+func _min_chain_pos() -> float:
+	var m := _pos[0]
+	for i in range(1, CHAIN_NODES):
+		if _pos[i] < m:
+			m = _pos[i]
+	return m
+
+
+func _max_chain_pos() -> float:
+	var m := _pos[0]
+	for i in range(1, CHAIN_NODES):
+		if _pos[i] > m:
+			m = _pos[i]
+	return m
 
 
 func is_transitioning() -> bool:
@@ -95,41 +170,38 @@ func _run_transition(scene_path: String) -> void:
 		_transitioning = false
 		return
 
-	var vp_size := get_viewport().get_visible_rect().size
-	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
-		vp_size = Vector2(1920.0, 1080.0)
-	var half_w := vp_size.x * 0.5 + OVERLAP_PX
+	_init_chain(OPEN_EDGE)
+	_rail_pos = OPEN_EDGE
+	_backdrop_alpha = 0.0
+	_sway_time = 0.0
+	_push_shader_uniforms()
 
-	_left_curtain.size = Vector2(half_w, vp_size.y)
-	_right_curtain.size = Vector2(half_w, vp_size.y)
-	_left_curtain.position = Vector2(-half_w, 0.0)
-	_right_curtain.position = Vector2(vp_size.x, 0.0)
-	_backdrop_dim.color = Color(0.02, 0.04, 0.12, 0.0)
-
-	_root_ctrl.mouse_filter = Control.MOUSE_FILTER_STOP
+	_stage_rect.mouse_filter = Control.MOUSE_FILTER_STOP
 	visible = true
+	set_process(true)
 
-	var am := tree.root.get_node_or_null("AudioManager")
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "whoosh", -5.0)
+	_play_whoosh(-5.0)
+	_kill_rail_tween()
 
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
+	# 1. 關幕：頂部路軌拉向中線，下擺因慣性滯後並在合攏時自然回擺
+	_rail_tween = create_tween()
+	_rail_tween.set_parallel(true)
+	_rail_tween.tween_property(self, "_rail_pos", CLOSED_EDGE, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_rail_tween.tween_property(self, "_backdrop_alpha", 0.34, CLOSE_DURATION * 0.85).set_ease(Tween.EASE_OUT)
+	await _rail_tween.finished
 
-	# 1. 關幕（左右兩側同時向中央合攏）
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(_left_curtain, "position:x", 0.0, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(_right_curtain, "position:x", vp_size.x - half_w, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	_tween.tween_property(_backdrop_dim, "color:a", 0.35, CLOSE_DURATION).set_ease(Tween.EASE_OUT)
-	_tween.tween_method(_set_sway_phase, 0.0, 1.4, CLOSE_DURATION)
-	await _tween.finished
+	# 等待下擺慣性完全覆蓋中線（最多等 0.18s），確保切換場景零穿幫
+	var wait_elapsed := 0.0
+	while is_instance_valid(self) and get_tree() != null and _min_chain_pos() < 0.495 and wait_elapsed < 0.18:
+		await tree.process_frame
+		wait_elapsed += get_process_delta_time()
 
 	if not is_instance_valid(self) or get_tree() == null:
 		_transitioning = false
+		set_process(false)
 		return
 
-	# 2. 完整遮蔽期間切換場景並等待新場景完成首幀佈局
+	# 2. 完整遮蔽期間切換場景，同時布料下擺繼續自然微晃沉靜
 	tree.change_scene_to_file(scene_path)
 	await tree.process_frame
 	if HOLD_DURATION > 0.0:
@@ -137,37 +209,26 @@ func _run_transition(scene_path: String) -> void:
 
 	if not is_instance_valid(self) or get_tree() == null:
 		_transitioning = false
+		set_process(false)
 		return
 
-	# 3. 開幕（左右兩側大幅拉開，揭示新舞台）
-	vp_size = get_viewport().get_visible_rect().size
-	if vp_size.x <= 1.0 or vp_size.y <= 1.0:
-		vp_size = Vector2(1920.0, 1080.0)
-	half_w = vp_size.x * 0.5 + OVERLAP_PX
-	_left_curtain.size = Vector2(half_w, vp_size.y)
-	_right_curtain.size = Vector2(half_w, vp_size.y)
-	_left_curtain.position = Vector2(0.0, 0.0)
-	_right_curtain.position = Vector2(vp_size.x - half_w, 0.0)
+	# 3. 開幕：頂部先向兩側拉開，下擺拖出絲絨弧線隨之聚攏退場
+	_play_whoosh(-7.0)
+	_kill_rail_tween()
+	_rail_tween = create_tween()
+	_rail_tween.set_parallel(true)
+	_rail_tween.tween_property(self, "_rail_pos", OPEN_EDGE, OPEN_DURATION).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
+	_rail_tween.tween_property(self, "_backdrop_alpha", 0.0, OPEN_DURATION * 0.7).set_ease(Tween.EASE_IN)
+	await _rail_tween.finished
 
-	if am != null and is_instance_valid(am) and am.has_method("play_sfx"):
-		am.call("play_sfx", "whoosh", -7.0)
-
-	_tween = create_tween()
-	_tween.set_parallel(true)
-	_tween.tween_property(_left_curtain, "position:x", -half_w, OPEN_DURATION).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_right_curtain, "position:x", vp_size.x, OPEN_DURATION).set_trans(Tween.TRANS_QUINT).set_ease(Tween.EASE_OUT)
-	_tween.tween_property(_backdrop_dim, "color:a", 0.0, OPEN_DURATION * 0.75).set_ease(Tween.EASE_IN)
-	_tween.tween_method(_set_sway_phase, 1.4, 2.8, OPEN_DURATION)
-	await _tween.finished
+	# 等待下擺完全退至畫面外（最多等 0.28s）
+	var clear_elapsed := 0.0
+	while is_instance_valid(self) and get_tree() != null and _max_chain_pos() > 0.002 and clear_elapsed < 0.28:
+		await tree.process_frame
+		clear_elapsed += get_process_delta_time()
 
 	if is_instance_valid(self):
 		visible = false
-		_root_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		set_process(false)
+		_stage_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_transitioning = false
-
-
-func _set_sway_phase(val: float) -> void:
-	if _left_mat != null:
-		_left_mat.set_shader_parameter("sway_phase", val)
-	if _right_mat != null:
-		_right_mat.set_shader_parameter("sway_phase", val)
