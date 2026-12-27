@@ -1,24 +1,24 @@
 extends CanvasLayer
-## 皇室鈷藍絲絨劇院幕布轉場（手繪絲絨貼圖 + 頂部金穗簾頭 + 1D 物理質點鏈）。
-## 頂部掛環先拉動、下擺因慣性滯後並帶剎停回擺，切場景穩跑 60fps。
+## 皇室鈷藍絲絨劇院幕布轉場（純藍手繪絲絨貼圖 + 頂部金穗簾頭 + 臨界阻尼 1D 物理質點鏈）。
+## 頂部掛環先拉動、下擺以厚重絲絨單一垂墜弧線跟隨，切場景穩跑 60fps。
 
 const CURTAIN_SHADER_PATH := "res://shaders/curtain_drape.gdshader"
 const CURTAIN_PANEL_TEX_PATH := "res://assets/art/ui/curtain-panel-royal.webp"
 const CURTAIN_VALANCE_TEX_PATH := "res://assets/art/ui/curtain-valance-royal.webp"
 
 const CHAIN_NODES := 10
-const CLOSE_DURATION := 0.36
-const HOLD_DURATION := 0.07
-const OPEN_DURATION := 0.44
+const CLOSE_DURATION := 0.34
+const HOLD_DURATION := 0.06
+const OPEN_DURATION := 0.42
 const CLOSED_EDGE := 0.506
 const OPEN_EDGE := -0.045
 const VALANCE_HEIGHT_RATIO := 0.23
 
-# 1D 垂直布料彈簧阻尼參數（上緊下柔，模擬絲絨重力與空氣阻力）
-const K_UP := 190.0
-const K_DOWN := 68.0
-const K_GRAV := 20.0
-const DAMPING := 11.2
+# 1D 臨界阻尼厚重絲絨參數（消除多段 S 形波浪晃動，保留平滑單一弧線）
+const K_UP := 280.0
+const K_DOWN := 120.0
+const K_GRAV := 55.0
+const DAMPING := 26.0
 const MAX_SUBSTEP := 1.0 / 120.0
 
 var _stage_rect: ColorRect = null
@@ -136,7 +136,7 @@ func _step_cloth(h: float) -> void:
 	for i in range(1, CHAIN_NODES):
 		var p := _pos[i]
 		var v := _vel[i]
-		var weight := 1.0 - 0.35 * (float(i) / float(CHAIN_NODES - 1))
+		var weight := 1.0 - 0.30 * (float(i) / float(CHAIN_NODES - 1))
 		var force := (_pos[i - 1] - p) * (K_UP * weight)
 		if i + 1 < CHAIN_NODES:
 			force += (_pos[i + 1] - p) * K_DOWN
@@ -156,6 +156,7 @@ func _push_shader_uniforms() -> void:
 	_mat.set_shader_parameter("edge_profile", _shader_profile)
 	_mat.set_shader_parameter("sway_time", _sway_time)
 	_mat.set_shader_parameter("backdrop_alpha", _backdrop_alpha)
+	_mat.set_shader_parameter("valance_progress", clampf(_valance_progress, 0.0, 1.0))
 
 
 func _update_valance_position() -> void:
@@ -226,7 +227,7 @@ func _run_transition(scene_path: String) -> void:
 	_play_whoosh(-5.0)
 	_kill_rail_tween()
 
-	# 1. 關幕：頂部路軌拉向中線 + 金穗簾頭順勢垂降，下擺因慣性滯後回擺
+	# 1. 關幕：頂部路軌拉向中線 + 金穗簾頭順勢垂降，下擺以單一厚重弧線平滑合攏
 	_rail_tween = create_tween()
 	_rail_tween.set_parallel(true)
 	_rail_tween.tween_property(self, "_rail_pos", CLOSED_EDGE, CLOSE_DURATION).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -234,9 +235,9 @@ func _run_transition(scene_path: String) -> void:
 	_rail_tween.tween_property(self, "_backdrop_alpha", 0.34, CLOSE_DURATION * 0.85).set_ease(Tween.EASE_OUT)
 	await _rail_tween.finished
 
-	# 等待下擺慣性完全覆蓋中線（最多等 0.18s），確保切換場景零穿幫
+	# 等待下擺慣性完全覆蓋中線（最多等 0.16s），確保切換場景零穿幫
 	var wait_elapsed := 0.0
-	while is_instance_valid(self) and get_tree() != null and _min_chain_pos() < 0.495 and wait_elapsed < 0.18:
+	while is_instance_valid(self) and get_tree() != null and _min_chain_pos() < 0.495 and wait_elapsed < 0.16:
 		await tree.process_frame
 		wait_elapsed += get_process_delta_time()
 
@@ -245,7 +246,7 @@ func _run_transition(scene_path: String) -> void:
 		set_process(false)
 		return
 
-	# 2. 完整遮蔽期間切換場景，同時布料下擺繼續自然微晃沉靜
+	# 2. 完整遮蔽期間切換場景，同時布料下擺繼續自然沉靜
 	tree.change_scene_to_file(scene_path)
 	await tree.process_frame
 	if HOLD_DURATION > 0.0:
@@ -256,7 +257,7 @@ func _run_transition(scene_path: String) -> void:
 		set_process(false)
 		return
 
-	# 3. 開幕：頂部先向兩側拉開，下擺拖出絲絨弧線隨之聚攏退場，簾頭同步升起收合
+	# 3. 開幕：頂部先向兩側拉開，下擺拖出平滑絲絨弧線滑動退場，簾頭同步升起收合
 	_play_whoosh(-7.0)
 	_kill_rail_tween()
 	_rail_tween = create_tween()
@@ -266,9 +267,9 @@ func _run_transition(scene_path: String) -> void:
 	_rail_tween.tween_property(self, "_backdrop_alpha", 0.0, OPEN_DURATION * 0.7).set_ease(Tween.EASE_IN)
 	await _rail_tween.finished
 
-	# 等待下擺完全退至畫面外（最多等 0.28s）
+	# 等待下擺完全退至畫面外（最多等 0.24s）
 	var clear_elapsed := 0.0
-	while is_instance_valid(self) and get_tree() != null and _max_chain_pos() > 0.002 and clear_elapsed < 0.28:
+	while is_instance_valid(self) and get_tree() != null and _max_chain_pos() > 0.002 and clear_elapsed < 0.24:
 		await tree.process_frame
 		clear_elapsed += get_process_delta_time()
 
