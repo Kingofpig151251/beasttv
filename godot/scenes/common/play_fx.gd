@@ -3,6 +3,7 @@ extends RefCounted
 ## 最後 10 秒紅框／暗場／3-2-1 浮水印與按鈕微彈跳。
 
 const Autoloads := preload("res://scenes/common/autoloads.gd")
+const UiAnim := preload("res://scenes/common/ui_anim.gd")
 
 const URGENT_SECONDS := 10.0
 const WATERMARK_ALPHA := 0.12
@@ -162,32 +163,15 @@ func burst_sparks(fallback_target: Control = null) -> void:
 
 
 func bounce_badge(badge: Control) -> void:
-	if _host == null or badge == null:
-		return
-	badge.pivot_offset = badge.size * 0.5
-	badge.scale = Vector2(1.3, 1.3)
-	var tw := _host.create_tween()
-	tw.tween_property(badge, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	UiAnim.pop_spring(_host, badge, UiAnim.POP_MEDIUM_SCALE, UiAnim.POP_MEDIUM_DUR)
 
 
 func bounce_button(btn: Control) -> void:
-	if btn == null:
-		return
-	btn.pivot_offset = btn.size * 0.5
-	var tw := btn.create_tween()
-	tw.tween_property(btn, "scale", Vector2(0.96, 0.96), 0.05).set_ease(Tween.EASE_OUT)
-	tw.tween_property(btn, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	UiAnim.tap_bounce(btn)
 
 
 func dim_background(target_alpha: float, duration: float) -> void:
-	if _dim_overlay == null:
-		return
-	_dim_tween = Autoloads.kill_tween(_dim_tween)
-	if duration <= 0.0 or _host == null:
-		_dim_overlay.color = Color(_dim_overlay.color.r, _dim_overlay.color.g, _dim_overlay.color.b, target_alpha)
-		return
-	_dim_tween = _host.create_tween()
-	_dim_tween.tween_property(_dim_overlay, "color:a", target_alpha, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_dim_tween = UiAnim.fade(_host, _dim_overlay, target_alpha, duration, _dim_tween, true)
 
 
 func apply_urgent_frame(whole: int) -> void:
@@ -226,11 +210,13 @@ func show_urgent_number(whole: int) -> void:
 	_countdown_watermark.text = str(whole)
 	_countdown_watermark.visible = true
 	_countdown_watermark.modulate = Color(1, 1, 1, WATERMARK_ALPHA)
-	_countdown_watermark.pivot_offset = _countdown_watermark.size * 0.5
-	_countdown_watermark.scale = Vector2(1.18, 1.18)
-	_number_tween = Autoloads.kill_tween(_number_tween)
-	_number_tween = _host.create_tween()
-	_number_tween.tween_property(_countdown_watermark, "scale", Vector2.ONE, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_number_tween = UiAnim.pop_spring(
+		_host,
+		_countdown_watermark,
+		UiAnim.POP_MEDIUM_SCALE,
+		UiAnim.POP_MEDIUM_DUR,
+		_number_tween
+	)
 
 
 func hide_urgent_number() -> void:

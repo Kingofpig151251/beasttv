@@ -1,5 +1,8 @@
 extends Control
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+const UiAnim := preload("res://scenes/common/ui_anim.gd")
+
 signal second_ticked(whole_seconds: int)
 
 @onready var bezel_tex: TextureRect = $BezelTex
@@ -18,8 +21,14 @@ const FONT_SIZE_URGENT := 76
 var _max_seconds: float = 90.0
 var _last_whole_sec: int = 90
 var _pulse_tween: Tween
+var _digit_tween: Tween
 var _urgent: bool = false
 var _current_font_size: int = FONT_SIZE_NORMAL
+
+
+func _exit_tree() -> void:
+	_pulse_tween = Autoloads.kill_tween(_pulse_tween)
+	_digit_tween = Autoloads.kill_tween(_digit_tween)
 
 
 func _ready() -> void:
@@ -122,10 +131,7 @@ func _update_visuals(whole: int, time_left: float, pop_digit: bool) -> void:
 		timer_label.label_settings.font_size = _current_font_size
 		timer_label.label_settings.font_color = text_col
 	if pop_digit and whole <= 10 and whole > 0:
-		timer_label.pivot_offset = timer_label.size * 0.5
-		timer_label.scale = Vector2(1.22, 1.22)
-		var pop := create_tween()
-		pop.tween_property(timer_label, "scale", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_digit_tween = UiAnim.pop_spring(self, timer_label, UiAnim.POP_MEDIUM_SCALE, UiAnim.POP_MEDIUM_DUR, _digit_tween)
 
 
 func _start_urgent_pulse() -> void:

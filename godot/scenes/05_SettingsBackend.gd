@@ -129,9 +129,7 @@ func _open_qr_modal() -> void:
 
 
 func _close_qr_modal() -> void:
-	var am := _am()
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
+	Autoloads.play_sfx(self, "tap")
 	if qr_modal_overlay != null:
 		qr_modal_overlay.visible = false
 	if btn_resync != null:
@@ -491,9 +489,7 @@ func _add_web_close_button() -> void:
 
 
 func _close_modal() -> void:
-	var am := _am()
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
+	Autoloads.play_sfx(self, "tap")
 	closed.emit()
 	queue_free()
 

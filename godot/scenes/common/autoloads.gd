@@ -26,6 +26,16 @@ static func audio(host: Node) -> Node:
 	return get_node_safe(host, "AudioManager")
 
 
+static func play_sfx(host: Node, sfx_name: String, volume_db: float = 0.0) -> void:
+	var am := audio(host)
+	if am == null or not am.has_method("play_sfx"):
+		return
+	if is_zero_approx(volume_db):
+		am.call("play_sfx", sfx_name)
+	else:
+		am.call("play_sfx", sfx_name, volume_db)
+
+
 static func focus_fx(host: Node) -> Node:
 	return get_node_safe(host, "FocusFX")
 

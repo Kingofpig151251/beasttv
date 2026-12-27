@@ -1,6 +1,7 @@
 extends Control
 
 const Autoloads := preload("res://scenes/common/autoloads.gd")
+const UiAnim := preload("res://scenes/common/ui_anim.gd")
 
 const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
@@ -30,6 +31,7 @@ const HOME_SCENE_PATH := "res://scenes/01_Home.tscn"
 
 var _ceremony_done: bool = false
 var _timeline_tween: Tween
+var _sub_tweens: Array[Tween] = []
 var _has_3rd: bool = false
 var _navigating: bool = false
 var _ceremony_done_ms: int = -10000
@@ -64,7 +66,19 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_kill_ceremony_tweens()
+
+
+func _kill_ceremony_tweens() -> void:
 	_timeline_tween = Autoloads.kill_tween(_timeline_tween)
+	for tw in _sub_tweens:
+		Autoloads.kill_tween(tw)
+	_sub_tweens.clear()
+
+
+func _track_tween(tw: Tween) -> void:
+	if tw != null:
+		_sub_tweens.append(tw)
 
 
 func _populate_podium() -> void:
@@ -133,22 +147,16 @@ func _start_5_act_timeline() -> void:
 	# Act 2 (0.6s): 3rd place rises
 	_timeline_tween.tween_callback(func() -> void:
 		if _has_3rd:
-			var am2 := _am()
-			if am2 != null:
-				am2.call("play_sfx", "tap")
-			var tw3 := create_tween()
-			tw3.tween_property(slot_3rd, "modulate:a", 1.0, 0.35).set_ease(Tween.EASE_OUT)
+			Autoloads.play_sfx(self, "tap")
+			_track_tween(UiAnim.fade(self, slot_3rd, 1.0))
 	)
 	_timeline_tween.tween_interval(0.8)
 
 	# Act 3 (1.4s): 2nd place rises
 	_timeline_tween.tween_callback(func() -> void:
 		if slot_2nd.visible:
-			var am3 := _am()
-			if am3 != null:
-				am3.call("play_sfx", "tap")
-			var tw2 := create_tween()
-			tw2.tween_property(slot_2nd, "modulate:a", 1.0, 0.35).set_ease(Tween.EASE_OUT)
+			Autoloads.play_sfx(self, "tap")
+			_track_tween(UiAnim.fade(self, slot_2nd, 1.0))
 	)
 	_timeline_tween.tween_interval(0.9)
 
@@ -159,12 +167,9 @@ func _start_5_act_timeline() -> void:
 			am4.call("stop_drums")
 			am4.call("play_sfx", "snare")
 			am4.call("play_bgm", "champion")
-		var tw1 := create_tween().set_parallel(true)
-		tw1.tween_property(stage_dim, "modulate:a", 0.0, 0.45)
-		tw1.tween_property(slot_1st, "modulate:a", 1.0, 0.4).set_ease(Tween.EASE_OUT)
-		trophy_icon.pivot_offset = trophy_icon.size * 0.5
-		trophy_icon.scale = Vector2(0.3, 0.3)
-		tw1.tween_property(trophy_icon, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_track_tween(UiAnim.fade(self, stage_dim, 0.0))
+		_track_tween(UiAnim.fade(self, slot_1st, 1.0))
+		_track_tween(UiAnim.pop_spring(self, trophy_icon, UiAnim.POP_IN_SCALE, UiAnim.POP_IN_DUR))
 	)
 	_timeline_tween.tween_interval(0.9)
 
@@ -176,8 +181,7 @@ func _finish_ceremony() -> void:
 	if _ceremony_done:
 		return
 	_ceremony_done = true
-	if _timeline_tween != null and _timeline_tween.is_valid():
-		_timeline_tween.kill()
+	_kill_ceremony_tweens()
 	var am := _am()
 	if am != null:
 		am.call("stop_drums")

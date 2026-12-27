@@ -1,5 +1,8 @@
 extends Button
 
+const Autoloads := preload("res://scenes/common/autoloads.gd")
+const UiAnim := preload("res://scenes/common/ui_anim.gd")
+
 var _pop_tween: Tween
 
 
@@ -8,16 +11,13 @@ func _ready() -> void:
 	toggled.connect(_on_toggled)
 
 
+func _exit_tree() -> void:
+	_pop_tween = Autoloads.kill_tween(_pop_tween)
+
+
 func set_checked_no_signal(is_on: bool) -> void:
 	set_pressed_no_signal(is_on)
 
 
 func _on_toggled(_is_on: bool) -> void:
-	if not is_inside_tree():
-		return
-	pivot_offset = size * 0.5
-	if _pop_tween != null and _pop_tween.is_valid():
-		_pop_tween.kill()
-	_pop_tween = create_tween()
-	_pop_tween.tween_property(self, "scale", Vector2(1.06, 1.06), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_pop_tween.tween_property(self, "scale", Vector2.ONE, 0.10).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
+	_pop_tween = UiAnim.tap_bounce(self, _pop_tween)

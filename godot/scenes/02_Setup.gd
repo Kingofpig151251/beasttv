@@ -203,7 +203,6 @@ func _on_team_card_pressed(idx: int) -> void:
 	var tid := str(roster[idx].get("id", ""))
 	if tid.is_empty():
 		return
-	var am := _am()
 
 	if tid in _selected_ids:
 		_selected_ids.erase(tid)
@@ -213,8 +212,7 @@ func _on_team_card_pressed(idx: int) -> void:
 	if _selected_ids.size() >= MIN_TEAMS:
 		_sync_selection_to_game_state()
 
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
+	Autoloads.play_sfx(self, "tap")
 	_refresh_all()
 	if idx < _card_buttons.size():
 		_card_buttons[idx].grab_focus()
@@ -242,9 +240,7 @@ func _on_start_game_pressed() -> void:
 	if _navigating:
 		return
 	if _selected_ids.size() < MIN_TEAMS:
-		var am := _am()
-		if am != null and am.has_method("play_sfx"):
-			am.call("play_sfx", "foul")
+		Autoloads.play_sfx(self, "foul")
 		return
 	_navigating = true
 	_sync_selection_to_game_state()
@@ -258,9 +254,7 @@ func _on_web_back_pressed() -> void:
 	if _navigating:
 		return
 	_navigating = true
-	var am := _am()
-	if am != null and am.has_method("play_sfx"):
-		am.call("play_sfx", "tap")
+	Autoloads.play_sfx(self, "tap")
 	Autoloads.change_scene(self, HOME_SCENE_PATH)
 
 

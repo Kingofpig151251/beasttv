@@ -2,6 +2,7 @@ extends Control
 
 const Autoloads := preload("res://scenes/common/autoloads.gd")
 const PlayFx := preload("res://scenes/common/play_fx.gd")
+const UiAnim := preload("res://scenes/common/ui_anim.gd")
 
 enum Phase { READY, COUNTDOWN, PLAYING, SETTLE }
 
@@ -12,6 +13,8 @@ const WORD_FONT_MIN := 120
 const URGENT_SECONDS := 10.0
 const JUDGE_COOLDOWN_MS := 650
 const UNDO_COOLDOWN_MS := 350
+const CARD_ENTER_OFFSET := Vector2(0, 96)
+const CARD_ENTER_SCALE := 0.90
 const SCORE_GOLD_BG := Color(0.972, 0.776, 0.286, 1.0)
 
 @onready var round_dots: HBoxContainer = $SafeMargin/MainVBox/TopHud/TopRight/TimerCluster/RoundPlaque/RoundDots
@@ -396,17 +399,15 @@ func _flash_mascot(pose: String, duration: float) -> void:
 	var tex := Autoloads.load_team_tex(_current_team_id(), pose)
 	if tex != null:
 		mascot_sprite.texture = tex
-	_mascot_tween = Autoloads.kill_tween(_mascot_tween)
-	mascot_sprite.pivot_offset = mascot_sprite.size * 0.5
-	var pop_scale := 1.10 if pose == "correct" else 1.06
-	var wiggle := deg_to_rad(-5.0) if pose == "foul" else (deg_to_rad(4.0) if pose == "skip" else 0.0)
-	mascot_sprite.scale = Vector2(pop_scale, pop_scale)
-	mascot_sprite.rotation = wiggle
-	_mascot_tween = create_tween()
-	_mascot_tween.set_parallel(true)
-	_mascot_tween.tween_property(mascot_sprite, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if absf(wiggle) > 0.001:
-		_mascot_tween.tween_property(mascot_sprite, "rotation", 0.0, 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var wiggle_deg := -5.0 if pose == "foul" else (4.0 if pose == "skip" else 0.0)
+	_mascot_tween = UiAnim.pop_spring(
+		self,
+		mascot_sprite,
+		UiAnim.POP_LIGHT_SCALE,
+		UiAnim.POP_LIGHT_DUR,
+		_mascot_tween,
+		wiggle_deg
+	)
 	if duration <= 0.0:
 		return
 	await get_tree().create_timer(duration).timeout
@@ -441,11 +442,28 @@ func _try_consume_judge_cooldown() -> bool:
 	return true
 
 
+func _trigger_judge_fx(
+	btn: Control,
+	pose: String,
+	mascot_dur: float,
+	flash_tint: Color,
+	stamp_text: String,
+	stamp_fill: Color,
+	stamp_outline: Color
+) -> void:
+	_fx.bounce_button(btn)
+	_flash_mascot(pose, mascot_dur)
+	_fx.trigger_action_flash(flash_tint)
+	if not stamp_text.is_empty():
+		_fx.show_action_stamp(stamp_text, stamp_fill, stamp_outline, -10.0)
+	_show_undo_hint()
+	_shake_card_for_action()
+
+
 func _on_correct() -> void:
 	if _phase != Phase.PLAYING or not _try_consume_judge_cooldown():
 		return
 	_ensure_card_layout()
-	_fx.bounce_button(btn_correct)
 	var gs := _gs()
 	if gs == null:
 		return
@@ -454,14 +472,18 @@ func _on_correct() -> void:
 	_streak += 1
 	_play_ding(pitch)
 
-	_flash_mascot("correct", 0.8)
 	gs.call("judge_correct")
 	_refresh_score()
-	_fx.trigger_action_flash(Color(0.14, 0.88, 0.42))
-	_fx.show_action_stamp("+1", Color(0.22, 0.92, 0.44, 0.96), Color(0.03, 0.28, 0.10, 0.96), -10.0)
 	_fx.burst_sparks(score_pill)
-	_show_undo_hint()
-	_shake_card_for_action()
+	_trigger_judge_fx(
+		btn_correct,
+		"correct",
+		0.8,
+		Color(0.14, 0.88, 0.42),
+		"+1",
+		Color(0.22, 0.92, 0.44, 0.96),
+		Color(0.03, 0.28, 0.10, 0.96)
+	)
 
 
 func _on_foul() -> void:
@@ -471,43 +493,44 @@ func _on_foul() -> void:
 	if gs == null:
 		return
 	_streak = 0
-	_fx.bounce_button(btn_foul)
 	var rules: Dictionary = gs.get("rules")
 	var penalty := int(rules.get("foul_penalty", -1))
 	gs.call("judge_foul")
 	_refresh_score()
 
-	var am := _am()
-	if am != null:
-		am.call("play_sfx", "foul")
-	_flash_mascot("foul", 0.65)
-	_fx.trigger_action_flash(Color(0.96, 0.06, 0.04))
-	if penalty < 0:
-		_fx.show_action_stamp("−%d" % absi(penalty), Color(0.95, 0.18, 0.13, 0.92), Color(0.35, 0.03, 0.04, 0.95), -10.0)
-	_show_undo_hint()
-	_shake_card_for_action()
+	Autoloads.play_sfx(self, "foul")
+	var stamp_text := "−%d" % absi(penalty) if penalty < 0 else ""
+	_trigger_judge_fx(
+		btn_foul,
+		"foul",
+		0.65,
+		Color(0.96, 0.06, 0.04),
+		stamp_text,
+		Color(0.95, 0.18, 0.13, 0.92),
+		Color(0.35, 0.03, 0.04, 0.95)
+	)
 
 
 func _on_skip() -> void:
 	if _phase != Phase.PLAYING or not _try_consume_judge_cooldown():
 		return
 	var gs := _gs()
-	var am := _am()
 	if gs == null or not bool(gs.call("judge_skip")):
-		if am != null:
-			am.call("play_sfx", "foul", -6.0)
+		Autoloads.play_sfx(self, "foul", -6.0)
 		return
 	_streak = 0
-	_fx.bounce_button(btn_skip)
-	if am != null:
-		am.call("play_sfx", "whoosh")
-	_flash_mascot("skip", 0.6)
-	_fx.trigger_action_flash(Color(0.98, 0.72, 0.14))
-	_fx.show_action_stamp("PASS", Color(1.0, 0.78, 0.22, 0.96), Color(0.32, 0.16, 0.02, 0.96), -10.0)
+	Autoloads.play_sfx(self, "whoosh")
 	_fx.bounce_badge(skip_badge)
 	_update_skip_badge()
-	_show_undo_hint()
-	_shake_card_for_action()
+	_trigger_judge_fx(
+		btn_skip,
+		"skip",
+		0.6,
+		Color(0.98, 0.72, 0.14),
+		"PASS",
+		Color(1.0, 0.78, 0.22, 0.96),
+		Color(0.32, 0.16, 0.02, 0.96)
+	)
 
 
 func _on_undo() -> void:
@@ -522,14 +545,12 @@ func _on_undo() -> void:
 		_last_judge_ms = -10000
 		_streak = 0
 		_hide_undo_hint()
-		var am := _am()
-		if am != null:
-			am.call("play_sfx", "tap")
+		Autoloads.play_sfx(self, "tap")
 		_ensure_card_layout()
 		_card_tween = Autoloads.kill_tween(_card_tween)
 		_reset_card_transform()
 		_refresh_ui()
-		_pop_in_new_card(0.0, Vector2(0, 80), 0.92)
+		_pop_in_new_card()
 
 
 # ---------------------------------------------------------------------------
@@ -550,7 +571,7 @@ func _reset_card_transform() -> void:
 	word_card.visible = true
 
 
-func _pop_in_new_card(delay: float, offset: Vector2, start_scale: float) -> void:
+func _pop_in_new_card(delay: float = 0.0, offset: Vector2 = CARD_ENTER_OFFSET, start_scale: float = CARD_ENTER_SCALE) -> void:
 	_card_tween = Autoloads.kill_tween(_card_tween)
 	if not _card_layout_ready:
 		return
@@ -590,7 +611,7 @@ func _after_action_shake() -> void:
 	_refresh_score()
 	_update_skip_badge()
 	_refresh_word_label()
-	_pop_in_new_card(0.0, Vector2(0, 100), 0.90)
+	_pop_in_new_card()
 
 
 # ---------------------------------------------------------------------------
@@ -609,11 +630,7 @@ func _show_undo_hint() -> void:
 	_refresh_undo_button()
 	if btn_undo == null or btn_undo.disabled:
 		return
-	_hint_tween = Autoloads.kill_tween(_hint_tween)
-	btn_undo.pivot_offset = btn_undo.size * 0.5
-	btn_undo.scale = Vector2(1.12, 1.12)
-	_hint_tween = create_tween()
-	_hint_tween.tween_property(btn_undo, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_hint_tween = UiAnim.pop_spring(self, btn_undo, UiAnim.POP_LIGHT_SCALE, UiAnim.POP_LIGHT_DUR, _hint_tween)
 
 
 func _hide_undo_hint() -> void:
@@ -673,17 +690,13 @@ func _on_time_up() -> void:
 	_phase = Phase.SETTLE
 	timer_ring.call("stop_pulse")
 	_hide_urgent_number()
-	var am := _am()
-	if am != null:
-		am.call("play_sfx", "whistle")
+	Autoloads.play_sfx(self, "whistle")
 	_settle_tween = Autoloads.kill_tween(_settle_tween)
 	_settle_tween = create_tween()
 	_settle_tween.tween_interval(0.55)
 	_settle_tween.tween_callback(func() -> void:
 		_reset_urgent_state(true)
-		var am2 := _am()
-		if am2 != null:
-			am2.call("play_sfx", "settle")
+		Autoloads.play_sfx(self, "settle")
 		_show_settle_overlay()
 	)
 
