@@ -6,6 +6,7 @@ on:
     paths:
       - "godot/**"
       - "scripts/ci-build-godot.sh"
+      - "vercel.json"
       - ".github/workflows/godot-build.yml"
   workflow_dispatch:
 

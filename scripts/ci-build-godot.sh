@@ -55,9 +55,39 @@ godot --headless --path godot --import --quit
 echo "==> Running Godot automated tests..."
 godot --headless --path godot --script res://tests/run_tests.gd
 
-echo "==> Exporting Web build to public/godot..."
+echo "==> Exporting versioned Web build to public/godot..."
+BUILD_ID="${GITHUB_SHA:-$(git rev-parse HEAD 2>/dev/null || date +%s)}"
+BUILD_ID="${BUILD_ID:0:8}"
+rm -rf public/godot
 mkdir -p public/godot
-godot --headless --path godot --export-release "Web" ../public/godot/index.html
+godot --headless --path godot --export-release "Web" "../public/godot/app-${BUILD_ID}.html"
+mv "public/godot/app-${BUILD_ID}.html" "public/godot/index.html"
+
+# Inject build stamp + legacy Service Worker / bfcache auto-cleanup into index.html
+python3 - "${BUILD_ID}" <<'PY'
+import sys
+from pathlib import Path
+
+build_id = sys.argv[1]
+p = Path("public/godot/index.html")
+html = p.read_text(encoding="utf-8")
+snippet = (
+    f'<meta name="beasttv-build" content="{build_id}">'
+    '<script>(function(){try{'
+    'if("serviceWorker"in navigator){navigator.serviceWorker.getRegistrations().then(function(rs){'
+    'if(!rs||!rs.length)return;'
+    'Promise.all(rs.map(function(r){return r.unregister();})).then(function(){'
+    'if("caches"in window){caches.keys().then(function(ks){return Promise.all(ks.map(function(c){return caches.delete(c);}));}).finally(function(){location.reload();});}'
+    'else{location.reload();}});});}'
+    'if("caches"in window){caches.keys().then(function(ks){ks.forEach(function(c){caches.delete(c);});});}'
+    'window.addEventListener("pageshow",function(e){if(e.persisted)location.reload();});'
+    '}catch(e){}})();</script>'
+)
+if "</head>" in html:
+    html = html.replace("</head>", snippet + "\n</head>", 1)
+p.write_text(html, encoding="utf-8")
+print(f"Injected cache-buster for build {build_id}")
+PY
 
 for asset in apple-touch-icon.png favicon.ico icon-192.png icon-512.png icon-maskable-512.png; do
   if [ -f "public/${asset}" ]; then
@@ -65,7 +95,7 @@ for asset in apple-touch-icon.png favicon.ico icon-192.png icon-512.png icon-mas
   fi
 done
 
-ls -lh public/godot/index.pck public/godot/index.wasm || true
+ls -lh "public/godot/app-${BUILD_ID}.pck" "public/godot/app-${BUILD_ID}.wasm" || true
 
 # ----------------------------------------------------------------------------
 # 4. Force-push single-commit orphan deploy branch (zero .git history bloat)
