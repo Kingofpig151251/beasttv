@@ -11,6 +11,8 @@
 [ext_resource type="Texture2D" uid="uid://nswcxlhphd77" path="res://assets/art/ui/btn-minus-royal.png" id="13_btn_minus"]
 [ext_resource type="Texture2D" uid="uid://dy0nhodrd4jwy" path="res://assets/art/ui/btn-plus-royal.png" id="14_btn_plus"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="15_qr_card"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/backstage-control-royal.webp" id="16_backstage_bg"]
+[ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="17_btn_gold"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
 shader = ExtResource("2_shader")
@@ -19,6 +21,28 @@ shader_parameter/dim_alpha = 0.58
 shader_parameter/dim_color = Color(0.047, 0.102, 0.259, 1)
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_console"]
+content_margin_left = 30.0
+content_margin_top = 24.0
+content_margin_right = 30.0
+content_margin_bottom = 24.0
+bg_color = Color(0.055, 0.106, 0.235, 0.91)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
+border_color = Color(0.91, 0.737, 0.345, 0.96)
+border_blend = true
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+corner_detail = 12
+shadow_color = Color(0, 0.015, 0.06, 0.62)
+shadow_size = 18
+shadow_offset = Vector2(0, 8)
+anti_aliasing = true
 
 [node name="SettingsBackend" type="Control" unique_id=451459162]
 process_mode = 3
@@ -30,7 +54,31 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
+[node name="BackstageBg" type="TextureRect" parent="." unique_id=1943710537]
+texture_filter = 4
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+texture = ExtResource("16_backstage_bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="StageVignette" type="ColorRect" parent="." unique_id=1943710538]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.015, 0.04, 0.12, 0.24)
+
 [node name="BlurBackdrop" type="ColorRect" parent="." unique_id=1943710536]
+visible = false
 material = SubResource("ShaderMaterial_blur")
 layout_mode = 1
 anchors_preset = 15
@@ -56,20 +104,20 @@ theme_override_constants/margin_bottom = 54
 layout_mode = 2
 
 [node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox" unique_id=1184339334]
-custom_minimum_size = Vector2(1180, 800)
+custom_minimum_size = Vector2(1040, 700)
 layout_mode = 2
-theme_override_styles/panel = ExtResource("3_modal")
+theme_override_styles/panel = SubResource("StyleBoxFlat_console")
 
 [node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel" unique_id=819371573]
 layout_mode = 2
-theme_override_constants/margin_left = 40
-theme_override_constants/margin_top = 30
-theme_override_constants/margin_right = 40
-theme_override_constants/margin_bottom = 26
+theme_override_constants/margin_left = 28
+theme_override_constants/margin_top = 18
+theme_override_constants/margin_right = 28
+theme_override_constants/margin_bottom = 18
 
 [node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin" unique_id=321016571]
 layout_mode = 2
-theme_override_constants/separation = 22
+theme_override_constants/separation = 18
 
 [node name="HeaderRow" type="HBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox" unique_id=170502447]
 layout_mode = 2
@@ -90,8 +138,10 @@ mouse_filter = 2
 
 [node name="ModalTitle" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/HeaderRow" unique_id=1127438365]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(1, 0.94902, 0.780392, 1)
+theme_override_colors/font_outline_color = Color(0.04, 0.09, 0.24, 0.96)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 40
 text = "設定與題庫"
 vertical_alignment = 1
 
@@ -460,14 +510,16 @@ layout_mode = 2
 
 [node name="BtnResync" type="Button" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol" unique_id=503015922]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(400, 108)
+custom_minimum_size = Vector2(360, 108)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.227451, 0.121569, 0, 1)
+theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 36
-theme_override_styles/normal = ExtResource("11_royal_blue")
-theme_override_styles/pressed = ExtResource("11_royal_blue")
-theme_override_styles/hover = ExtResource("11_royal_blue")
+theme_override_styles/normal = ExtResource("17_btn_gold")
+theme_override_styles/pressed = ExtResource("17_btn_gold")
+theme_override_styles/hover = ExtResource("17_btn_gold")
 text = "編輯題庫"
 
 [node name="QrModalOverlay" type="Control" parent="." unique_id=1990100001]

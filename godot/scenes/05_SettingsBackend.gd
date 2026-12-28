@@ -1,6 +1,7 @@
 extends Control
 
 const Autoloads := preload("res://scenes/common/autoloads.gd")
+const ConsoleGauge := preload("res://scenes/components/ConsoleGauge.gd")
 
 signal closed
 
@@ -47,6 +48,15 @@ const FOUL_MAX := 1
 
 var _is_web := false
 var _opened_msec := 0
+var _fade_tween: Tween = null
+var _gauge_time: Control = null
+var _gauge_rounds: Control = null
+var _gauge_skips: Control = null
+var _gauge_foul: Control = null
+var _gauge_bgm: Control = null
+var _gauge_sfx: Control = null
+var _rack_style_normal: StyleBoxFlat = null
+var _rack_style_focus: StyleBoxFlat = null
 
 
 func _gs() -> Node:
@@ -77,6 +87,8 @@ func _ready() -> void:
 	toggle_sfx.focus_neighbor_bottom = toggle_sfx.get_path_to(btn_resync)
 	btn_resync.focus_neighbor_top = btn_resync.get_path_to(toggle_sfx)
 
+	_build_console_hardware_ui()
+	_wire_console_focus_neighbors()
 	_refresh_sound_toggles()
 
 	toggle_bgm.toggled.connect(_on_bgm_toggled)
@@ -107,16 +119,167 @@ func _ready() -> void:
 		qr_modal_overlay.visible = false
 	_refresh_rule_labels()
 
+	if DisplayServer.get_name() != "headless":
+		modulate.a = 0.0
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(self, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
+
 	btn_resync.grab_focus()
 
 
 func _exit_tree() -> void:
+	_fade_tween = Autoloads.kill_tween(_fade_tween)
 	var gs := _gs()
 	if gs != null and gs.has_signal("state_changed") and gs.is_connected("state_changed", _on_game_state_changed):
 		gs.disconnect("state_changed", _on_game_state_changed)
 	var store := Autoloads.get_node_safe(self, "ConfigStore")
 	if store != null and store.has_signal("changed") and store.is_connected("changed", _on_config_changed):
 		store.disconnect("changed", _on_config_changed)
+
+
+func _build_console_hardware_ui() -> void:
+	_rack_style_normal = StyleBoxFlat.new()
+	_rack_style_normal.bg_color = Color(0.032, 0.072, 0.18, 0.84)
+	_rack_style_normal.border_color = Color(0.76, 0.61, 0.28, 0.55)
+	_rack_style_normal.set_border_width_all(2)
+	_rack_style_normal.set_corner_radius_all(14)
+	_rack_style_normal.content_margin_left = 16.0
+	_rack_style_normal.content_margin_right = 16.0
+	_rack_style_normal.content_margin_top = 10.0
+	_rack_style_normal.content_margin_bottom = 10.0
+
+	_rack_style_focus = _rack_style_normal.duplicate() as StyleBoxFlat
+	_rack_style_focus.bg_color = Color(0.068, 0.135, 0.30, 0.94)
+	_rack_style_focus.border_color = Color(1.0, 0.84, 0.32, 1.0)
+	_rack_style_focus.set_border_width_all(3)
+	_rack_style_focus.shadow_color = Color(1.0, 0.78, 0.22, 0.28)
+	_rack_style_focus.shadow_size = 8
+
+	# 左側規則機架槽 + 實體推桿／LED／刻度槽／警示燈
+	_gauge_time = _wrap_rack_slot(
+		rules_box.get_node_or_null("RowTurnSeconds"),
+		ConsoleGauge.Mode.FADER,
+		Vector2(0, 22),
+		[btn_time_minus, btn_time_plus]
+	)
+	_gauge_rounds = _wrap_rack_slot(
+		rules_box.get_node_or_null("RowRounds"),
+		ConsoleGauge.Mode.STEP_LEDS,
+		Vector2(0, 20),
+		[btn_rounds_minus, btn_rounds_plus]
+	)
+	_gauge_skips = _wrap_rack_slot(
+		rules_box.get_node_or_null("RowMaxSkips"),
+		ConsoleGauge.Mode.SCALE_METER,
+		Vector2(0, 20),
+		[btn_skips_minus, btn_skips_plus]
+	)
+	_gauge_foul = _wrap_rack_slot(
+		rules_box.get_node_or_null("RowFoulPenalty"),
+		ConsoleGauge.Mode.ALERT_LAMP,
+		Vector2(0, 22),
+		[btn_foul_minus, btn_foul_plus]
+	)
+
+	# 右側音控軌道槽 + 即時動態 VU 錶
+	var right_col := get_node_or_null("SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox/ColumnsRow/RightCol")
+	if right_col != null:
+		_gauge_bgm = _wrap_rack_slot(
+			right_col.get_node_or_null("BgmRow"),
+			ConsoleGauge.Mode.VU_METER,
+			Vector2(0, 18),
+			[toggle_bgm]
+		)
+		_gauge_sfx = _wrap_rack_slot(
+			right_col.get_node_or_null("SfxRow"),
+			ConsoleGauge.Mode.VU_METER,
+			Vector2(0, 18),
+			[toggle_sfx]
+		)
+
+
+func _wrap_rack_slot(row: Node, gauge_mode: int, gauge_size: Vector2, focus_controls: Array) -> Control:
+	if row == null or not (row is Control):
+		return null
+	var parent := row.get_parent()
+	if parent == null:
+		return null
+	var idx := row.get_index()
+
+	var slot := PanelContainer.new()
+	slot.name = row.name + "Rack"
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.add_theme_stylebox_override("panel", _rack_style_normal)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	slot.add_child(vbox)
+
+	parent.remove_child(row)
+	parent.add_child(slot)
+	parent.move_child(slot, idx)
+	vbox.add_child(row)
+
+	var gauge := ConsoleGauge.new()
+	gauge.configure(gauge_mode, gauge_size)
+	gauge.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.add_child(gauge)
+
+	for ctrl in focus_controls:
+		if ctrl is Control:
+			var c := ctrl as Control
+			c.focus_entered.connect(func() -> void:
+				slot.add_theme_stylebox_override("panel", _rack_style_focus)
+			)
+			c.focus_exited.connect(func() -> void:
+				var still_focused := false
+				for other in focus_controls:
+					if other is Control and (other as Control).has_focus():
+						still_focused = true
+						break
+				if not still_focused:
+					slot.add_theme_stylebox_override("panel", _rack_style_normal)
+			)
+	return gauge
+
+
+func _wire_console_focus_neighbors() -> void:
+	var rows: Array = [
+		[btn_time_minus, btn_time_plus, toggle_bgm],
+		[btn_rounds_minus, btn_rounds_plus, toggle_bgm],
+		[btn_skips_minus, btn_skips_plus, toggle_sfx],
+		[btn_foul_minus, btn_foul_plus, btn_resync],
+	]
+	for i in range(rows.size()):
+		var minus_btn: Button = rows[i][0]
+		var plus_btn: Button = rows[i][1]
+		var right_target: Button = rows[i][2]
+		if minus_btn != null and plus_btn != null:
+			minus_btn.focus_neighbor_right = minus_btn.get_path_to(plus_btn)
+			plus_btn.focus_neighbor_left = plus_btn.get_path_to(minus_btn)
+		if plus_btn != null and right_target != null:
+			plus_btn.focus_neighbor_right = plus_btn.get_path_to(right_target)
+		if i > 0:
+			var prev_minus: Button = rows[i - 1][0]
+			var prev_plus: Button = rows[i - 1][1]
+			if minus_btn != null and prev_minus != null:
+				minus_btn.focus_neighbor_top = minus_btn.get_path_to(prev_minus)
+			if plus_btn != null and prev_plus != null:
+				plus_btn.focus_neighbor_top = plus_btn.get_path_to(prev_plus)
+		if i < rows.size() - 1:
+			var next_minus: Button = rows[i + 1][0]
+			var next_plus: Button = rows[i + 1][1]
+			if minus_btn != null and next_minus != null:
+				minus_btn.focus_neighbor_bottom = minus_btn.get_path_to(next_minus)
+			if plus_btn != null and next_plus != null:
+				plus_btn.focus_neighbor_bottom = plus_btn.get_path_to(next_plus)
+
+	if toggle_bgm != null and btn_time_plus != null:
+		toggle_bgm.focus_neighbor_left = toggle_bgm.get_path_to(btn_time_plus)
+	if toggle_sfx != null and btn_skips_plus != null:
+		toggle_sfx.focus_neighbor_left = toggle_sfx.get_path_to(btn_skips_plus)
+	if btn_resync != null and btn_foul_plus != null:
+		btn_resync.focus_neighbor_left = btn_resync.get_path_to(btn_foul_plus)
 
 
 func _open_qr_modal() -> void:
@@ -230,6 +393,16 @@ func _refresh_rule_labels() -> void:
 	if _rule_foul_val != null:
 		_rule_foul_val.text = ("−%d 分" % -foul) if foul < 0 else "不扣分"
 
+	if _gauge_time != null and _gauge_time.has_method("set_gauge_state"):
+		var time_ratio := 1.0 if sec >= 90 else 0.0
+		_gauge_time.call("set_gauge_state", time_ratio, 1.0, true, false)
+	if _gauge_rounds != null and _gauge_rounds.has_method("set_gauge_state"):
+		_gauge_rounds.call("set_gauge_state", float(rounds), float(ROUNDS_MAX), true, false)
+	if _gauge_skips != null and _gauge_skips.has_method("set_gauge_state"):
+		_gauge_skips.call("set_gauge_state", float(maxi(skips, 0)), float(SKIPS_MAX), skips != 0, skips < 0)
+	if _gauge_foul != null and _gauge_foul.has_method("set_gauge_state"):
+		_gauge_foul.call("set_gauge_state", 1.0 if foul < 0 else 0.0, 1.0, foul < 0, false)
+
 
 func _step_round_seconds(dir: int) -> void:
 	var gs := _gs()
@@ -293,10 +466,16 @@ func _refresh_sound_toggles() -> void:
 	var am := _am()
 	if am == null:
 		return
+	var bgm_on := bool(am.get("bgm_enabled"))
+	var sfx_on := bool(am.get("sfx_enabled"))
 	if toggle_bgm != null:
-		toggle_bgm.call("set_checked_no_signal", bool(am.get("bgm_enabled")))
+		toggle_bgm.call("set_checked_no_signal", bgm_on)
 	if toggle_sfx != null:
-		toggle_sfx.call("set_checked_no_signal", bool(am.get("sfx_enabled")))
+		toggle_sfx.call("set_checked_no_signal", sfx_on)
+	if _gauge_bgm != null and _gauge_bgm.has_method("set_gauge_state"):
+		_gauge_bgm.call("set_gauge_state", 1.0 if bgm_on else 0.0, 1.0, bgm_on, false)
+	if _gauge_sfx != null and _gauge_sfx.has_method("set_gauge_state"):
+		_gauge_sfx.call("set_gauge_state", 1.0 if sfx_on else 0.0, 1.0, sfx_on, false)
 
 
 func _on_bgm_toggled(pressed_state: bool) -> void:
