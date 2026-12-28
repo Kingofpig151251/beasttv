@@ -72,11 +72,11 @@ def list_all_deployments(project_id: str, token: str, team_id: str) -> list[dict
     return deployments
 
 
-def main() -> int:
+def main() -> None:
     token = os.environ.get("VERCEL_TOKEN", "").strip()
     if not token:
         print("VERCEL_TOKEN secret is not set; skipping Vercel deployment pruning.")
-        return 0
+        return
 
     project_ref = os.environ.get("VERCEL_PROJECT_ID", "").strip() or "beasttv"
     team_id = os.environ.get("VERCEL_TEAM_ID", "").strip()
@@ -103,7 +103,7 @@ def main() -> int:
 
     if not to_delete:
         print("Nothing to prune.")
-        return 0
+        return
 
     deleted = 0
     failed = 0
@@ -122,8 +122,7 @@ def main() -> int:
             print(f"  Failed to delete {uid}: {e}")
 
     print(f"Prune complete: kept={len(deployments) - len(to_delete)}, deleted={deleted}, failed={failed}")
-    return 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

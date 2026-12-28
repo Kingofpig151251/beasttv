@@ -13,17 +13,17 @@ git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 # ----------------------------------------------------------------------------
 # 1. Install / reuse cached Godot 4.8 & Web export templates
 # ----------------------------------------------------------------------------
-if [ "${GODOT_CACHE_HIT}" != "true" ] || [ ! -x "${GODOT_BIN}" ] || [ ! -f "${TEMPLATE_ROOT}/version.txt" ]; then
+if [[ "${GODOT_CACHE_HIT}" != "true" ]] || [[ ! -x "${GODOT_BIN}" ]] || [[ ! -f "${TEMPLATE_ROOT}/version.txt" ]]; then
   echo "==> Installing Godot ${GODOT_VERSION} & Web export templates..."
   mkdir -p "${HOME}/.cache/godot-ci" "${TEMPLATE_ROOT}"
 
-  curl -fSL -o /tmp/godot.zip \
+  curl -fSL --proto '=https' -o /tmp/godot.zip \
     "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_linux.x86_64.zip"
   unzip -o /tmp/godot.zip -d /tmp/godot_bin
   mv "/tmp/godot_bin/Godot_v${GODOT_VERSION}_linux.x86_64" "${GODOT_BIN}"
   chmod +x "${GODOT_BIN}"
 
-  curl -fSL -o /tmp/templates.tpz \
+  curl -fSL --proto '=https' -o /tmp/templates.tpz \
     "https://github.com/godotengine/godot-builds/releases/download/${GODOT_VERSION}/Godot_v${GODOT_VERSION}_export_templates.tpz"
   unzip -o -j /tmp/templates.tpz "templates/web_*" "templates/version.txt" -d "${TEMPLATE_ROOT}"
 
@@ -38,10 +38,10 @@ export PATH="${HOME}/.cache/godot-ci:${PATH}"
 # ----------------------------------------------------------------------------
 HUNINN_PATH="godot/assets/fonts/jf-openhuninn-2.1.ttf"
 
-if [ ! -f "${HUNINN_PATH}" ]; then
+if [[ ! -f "${HUNINN_PATH}" ]]; then
   echo "==> Downloading jf-openhuninn-2.1.ttf..."
   mkdir -p "$(dirname "${HUNINN_PATH}")"
-  curl -fSL -o "${HUNINN_PATH}" \
+  curl -fSL --proto '=https' -o "${HUNINN_PATH}" \
     "https://github.com/justfont/open-huninn-font/releases/download/v2.1/jf-openhuninn-2.1.ttf"
 fi
 
@@ -90,7 +90,7 @@ print(f"Injected cache-buster for build {build_id}")
 PY
 
 for asset in apple-touch-icon.png favicon.ico icon-192.png icon-512.png icon-maskable-512.png; do
-  if [ -f "public/${asset}" ]; then
+  if [[ -f "public/${asset}" ]]; then
     cp "public/${asset}" "public/godot/${asset}"
   fi
 done

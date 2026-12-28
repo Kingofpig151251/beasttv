@@ -569,8 +569,8 @@
   }
 
   function clampInt(value, fallback, min, max) {
-    var n = parseInt(value, 10);
-    if (isNaN(n)) n = fallback;
+    var n = Number.parseInt(value, 10);
+    if (Number.isNaN(n)) n = fallback;
     return Math.max(min, Math.min(max, n));
   }
 
