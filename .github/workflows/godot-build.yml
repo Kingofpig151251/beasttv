@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   build-and-export:
-    runs-on: instabox-medium
+    runs-on: ubuntu-latest
     env:
       GODOT_VERSION: "4.8-stable"
       GODOT_TEMPLATE_DIR: "4.8.stable"
