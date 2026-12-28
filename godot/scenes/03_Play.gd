@@ -3,6 +3,7 @@ extends Control
 const Autoloads := preload("res://scenes/common/autoloads.gd")
 const PlayFx := preload("res://scenes/common/play_fx.gd")
 const UiAnim := preload("res://scenes/common/ui_anim.gd")
+const Keybinds := preload("res://scenes/common/keybinds.gd")
 
 enum Phase { READY, COUNTDOWN, PLAYING, SETTLE }
 
@@ -305,23 +306,25 @@ func _on_timer_second_ticked(whole: int) -> void:
 func _input(event: InputEvent) -> void:
 	if _pause_instance != null or _pause_opening or _pause_closing or _settling_drop or event.is_echo():
 		return
+	var act := Keybinds.match_action(event)
 	if _phase == Phase.PLAYING:
-		if event.is_action_pressed("ui_left"):
-			get_viewport().set_input_as_handled()
-			_on_foul()
-		elif event.is_action_pressed("ui_accept"):
-			get_viewport().set_input_as_handled()
-			_on_correct()
-		elif event.is_action_pressed("ui_right"):
-			get_viewport().set_input_as_handled()
-			_on_skip()
-		elif event.is_action_pressed("ui_up"):
-			get_viewport().set_input_as_handled()
-			_on_undo()
-		elif event.is_action_pressed("ui_cancel"):
-			get_viewport().set_input_as_handled()
-			_open_pause()
-	elif _phase == Phase.READY and event.is_action_pressed("ui_cancel"):
+		match act:
+			"foul":
+				get_viewport().set_input_as_handled()
+				_on_foul()
+			"correct":
+				get_viewport().set_input_as_handled()
+				_on_correct()
+			"skip":
+				get_viewport().set_input_as_handled()
+				_on_skip()
+			"undo":
+				get_viewport().set_input_as_handled()
+				_on_undo()
+			"pause":
+				get_viewport().set_input_as_handled()
+				_open_pause()
+	elif _phase == Phase.READY and act == "pause":
 		get_viewport().set_input_as_handled()
 		_open_pause()
 
@@ -850,6 +853,8 @@ func _play_ding(pitch: float) -> void:
 					_ding_player.stream = stream
 		if _ding_player.stream != null:
 			_ding_player.pitch_scale = pitch
+			if am.has_method("get_sfx_volume_db"):
+				_ding_player.volume_db = float(am.call("get_sfx_volume_db"))
 			_ding_player.play()
 			return
 	am.call("play_sfx", "ding")
