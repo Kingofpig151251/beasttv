@@ -1,8 +1,9 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scenes/overlays/ReadyOverlay.gd" id="1_script"]
-[ext_resource type="StyleBox" path="res://theme/styleboxes/panel_modal_glass.tres" id="2_modal"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="3_btn_gold"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_curtain"]
 
 [node name="ReadyOverlay" type="ColorRect"]
 anchors_preset = 15
@@ -10,11 +11,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.0470588, 0.101961, 0.258824, 0.82)
+color = Color(0.0470588, 0.101961, 0.258824, 0)
 script = ExtResource("1_script")
 
 [node name="ReadyPanel" type="PanelContainer" parent="."]
-custom_minimum_size = Vector2(760, 480)
+custom_minimum_size = Vector2(760, 520)
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -24,18 +25,18 @@ anchor_bottom = 0.5
 offset_left = -380.0
 offset_top = -240.0
 offset_right = 380.0
-offset_bottom = 240.0
+offset_bottom = 280.0
 grow_horizontal = 2
 grow_vertical = 2
-theme_override_styles/panel = ExtResource("2_modal")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_curtain")
 
 [node name="VBox" type="VBoxContainer" parent="ReadyPanel"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 28
 alignment = 1
 
 [node name="ReadyMascot" type="TextureRect" parent="ReadyPanel/VBox"]
-custom_minimum_size = Vector2(180, 180)
+custom_minimum_size = Vector2(240, 240)
 layout_mode = 2
 size_flags_horizontal = 4
 expand_mode = 1
@@ -43,8 +44,12 @@ stretch_mode = 5
 
 [node name="ReadyTeamLabel" type="Label" parent="ReadyPanel/VBox"]
 layout_mode = 2
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.16, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0.02, 0.08, 0.72)
+theme_override_constants/outline_size = 8
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 56
 text = "第 1 輪"
 horizontal_alignment = 1
 

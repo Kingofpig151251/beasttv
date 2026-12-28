@@ -7,11 +7,7 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="5_royal_blue"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_red.tres" id="6_navy_glass"]
 
-[sub_resource type="ShaderMaterial" id="ShaderMaterial_blur"]
-shader = ExtResource("2_shader")
-shader_parameter/blur_radius = 4.0
-shader_parameter/dim_alpha = 0.58
-shader_parameter/dim_color = Color(0.047, 0.102, 0.259, 1)
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_curtain"]
 
 [node name="Pause" type="Control" unique_id=1525102088]
 process_mode = 3
@@ -24,14 +20,14 @@ grow_vertical = 2
 script = ExtResource("1_script")
 
 [node name="BlurBackdrop" type="ColorRect" parent="." unique_id=2107520354]
-material = SubResource("ShaderMaterial_blur")
+visible = false
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.047, 0.102, 0.259, 0.72)
+color = Color(0.047, 0.102, 0.259, 0.0)
 
 [node name="SafeMargin" type="MarginContainer" parent="." unique_id=888238215]
 layout_mode = 1
@@ -51,7 +47,7 @@ layout_mode = 2
 [node name="ModalPanel" type="PanelContainer" parent="SafeMargin/CenterBox" unique_id=499148741]
 custom_minimum_size = Vector2(600, 560)
 layout_mode = 2
-theme_override_styles/panel = ExtResource("3_modal")
+theme_override_styles/panel = SubResource("StyleBoxEmpty_curtain")
 
 [node name="ModalMargin" type="MarginContainer" parent="SafeMargin/CenterBox/ModalPanel" unique_id=935893712]
 layout_mode = 2
@@ -62,13 +58,17 @@ theme_override_constants/margin_bottom = 32
 
 [node name="ModalVBox" type="VBoxContainer" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin" unique_id=596248289]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 28
 alignment = 1
 
 [node name="TitleLabel" type="Label" parent="SafeMargin/CenterBox/ModalPanel/ModalMargin/ModalVBox" unique_id=1173305660]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 42
+theme_override_colors/font_color = Color(1, 0.96, 0.82, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.16, 0.95)
+theme_override_colors/font_shadow_color = Color(0, 0.02, 0.08, 0.72)
+theme_override_constants/outline_size = 8
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 56
 text = "遊戲暫停"
 horizontal_alignment = 1
 

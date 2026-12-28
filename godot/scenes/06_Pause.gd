@@ -14,6 +14,8 @@ const PLAY_SCENE_PATH := "res://scenes/03_Play.tscn"
 @onready var btn_back_home: Button = %BtnBackHome
 
 var _opened_msec := 0
+var _closing: bool = false
+var _fade_tween: Tween = null
 
 
 func _ready() -> void:
@@ -33,16 +35,31 @@ func _ready() -> void:
 	btn_restart.pressed.connect(_on_restart_pressed)
 	btn_back_home.pressed.connect(_on_back_home_pressed)
 
+	if DisplayServer.get_name() != "headless":
+		modulate.a = 0.0
+		_fade_tween = create_tween()
+		_fade_tween.tween_property(self, "modulate:a", 1.0, 0.16).set_ease(Tween.EASE_OUT)
+
 	btn_resume.grab_focus()
 
 
+func _exit_tree() -> void:
+	_fade_tween = Autoloads.kill_tween(_fade_tween)
+
+
 func _on_resume_pressed() -> void:
+	if _closing:
+		return
+	_closing = true
 	get_tree().paused = false
 	resumed.emit()
 	queue_free()
 
 
 func _on_restart_pressed() -> void:
+	if _closing:
+		return
+	_closing = true
 	get_tree().paused = false
 	restarted.emit()
 	var gs := Autoloads.game_state(self)
@@ -52,6 +69,9 @@ func _on_restart_pressed() -> void:
 
 
 func _on_back_home_pressed() -> void:
+	if _closing:
+		return
+	_closing = true
 	get_tree().paused = false
 	back_home_requested.emit()
 	Autoloads.change_scene(self, HOME_SCENE_PATH)

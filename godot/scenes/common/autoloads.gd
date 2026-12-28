@@ -65,6 +65,17 @@ static func kill_tween(tw: Tween) -> Tween:
 	return null
 
 
+static func get_curtain(host: Node) -> Node:
+	var tree: SceneTree = host.get_tree() if (host != null and host.is_inside_tree()) else (Engine.get_main_loop() as SceneTree)
+	if tree == null:
+		return null
+	var curtain := tree.root.get_node_or_null("SceneCurtain")
+	if curtain == null:
+		curtain = SceneCurtainScript.new()
+		tree.root.add_child(curtain)
+	return curtain
+
+
 static func change_scene(host: Node, scene_path: String) -> void:
 	if scene_path.is_empty():
 		return
@@ -74,8 +85,6 @@ static func change_scene(host: Node, scene_path: String) -> void:
 	if DisplayServer.get_name() == "headless":
 		tree.change_scene_to_file(scene_path)
 		return
-	var curtain := tree.root.get_node_or_null("SceneCurtain")
-	if curtain == null:
-		curtain = SceneCurtainScript.new()
-		tree.root.add_child(curtain)
-	curtain.call("transition_to", scene_path)
+	var curtain := get_curtain(host)
+	if curtain != null:
+		curtain.call("transition_to", scene_path)

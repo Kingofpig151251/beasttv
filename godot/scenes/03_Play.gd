@@ -50,6 +50,11 @@ const SCORE_GOLD_BG := Color(0.972, 0.776, 0.286, 1.0)
 var _phase: Phase = Phase.READY
 var _time_left: float = 90.0
 var _pause_instance: Node = null
+var _curtain_ui_layer: CanvasLayer = null
+var _pause_opening: bool = false
+var _pause_closing: bool = false
+var _pause_from_ready: bool = false
+var _settling_drop: bool = false
 var _streak: int = 0
 var _urgent_mode: bool = false
 var _last_judge_ms: int = -10000
@@ -81,6 +86,22 @@ func _am() -> Node:
 	return Autoloads.audio(self)
 
 
+func _curtain() -> Node:
+	return Autoloads.get_curtain(self)
+
+
+func _setup_curtain_ui_layer() -> void:
+	_curtain_ui_layer = CanvasLayer.new()
+	_curtain_ui_layer.name = "CurtainUiLayer"
+	_curtain_ui_layer.layer = 105
+	_curtain_ui_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_curtain_ui_layer)
+	for ov in [ready_overlay, countdown_overlay, settle_overlay]:
+		if ov != null and ov.get_parent() != _curtain_ui_layer:
+			ov.reparent(_curtain_ui_layer, false)
+			ov.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+
 func _ready() -> void:
 	_fx.bind(self, word_card, foul_stamp, foul_flash, dim_overlay, spark_burst, countdown_watermark)
 	_fx.setup_word_style()
@@ -104,6 +125,10 @@ func _ready() -> void:
 		web_pause.visible = OS.has_feature("web")
 		if not web_pause.pressed.is_connected(_on_web_pause_pressed):
 			web_pause.pressed.connect(_on_web_pause_pressed)
+	_setup_curtain_ui_layer()
+	var curtain := _curtain()
+	if curtain != null and curtain.has_method("hold_down_immediate"):
+		curtain.call("hold_down_immediate", true)
 	_capture_layout.call_deferred()
 	_enter_ready()
 	_refresh_ui()
@@ -115,6 +140,11 @@ func _exit_tree() -> void:
 	_mascot_tween = Autoloads.kill_tween(_mascot_tween)
 	_settle_tween = Autoloads.kill_tween(_settle_tween)
 	_fx.kill_all()
+	if not _navigating:
+		var curtain := _curtain()
+		if curtain != null and curtain.has_method("is_transitioning") and not bool(curtain.call("is_transitioning")):
+			if curtain.has_method("is_down") and bool(curtain.call("is_down")) and curtain.has_method("lift"):
+				curtain.call("lift", 0.20)
 
 
 func _setup_word_label_settings() -> void:
@@ -205,6 +235,12 @@ func _enter_ready() -> void:
 
 	countdown_overlay.visible = false
 	settle_overlay.visible = false
+	var curtain := _curtain()
+	if curtain != null and curtain.has_method("hold_down_immediate"):
+		if not curtain.has_method("is_down") or not bool(curtain.call("is_down")):
+			curtain.call("hold_down_immediate", true)
+		elif curtain.has_method("set_scrim"):
+			curtain.call("set_scrim", true, 0.14)
 	ready_overlay.call("show_for_turn", team_title, Autoloads.load_team_tex(tid, "idle"))
 
 
@@ -236,10 +272,13 @@ func _enter_playing() -> void:
 	_reset_card_transform()
 	_refresh_ui()
 	btn_correct.grab_focus()
+	var curtain := _curtain()
+	if curtain != null and curtain.has_method("lift"):
+		curtain.call("lift", 0.32)
 
 
 func _process(delta: float) -> void:
-	if _phase != Phase.PLAYING or _pause_instance != null:
+	if _phase != Phase.PLAYING or _pause_instance != null or _pause_opening or _pause_closing:
 		return
 	_time_left = maxf(0.0, _time_left - delta)
 	timer_ring.call("set_time", _time_left)
@@ -264,7 +303,7 @@ func _on_timer_second_ticked(whole: int) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _pause_instance != null or event.is_echo():
+	if _pause_instance != null or _pause_opening or _pause_closing or _settling_drop or event.is_echo():
 		return
 	if _phase == Phase.PLAYING:
 		if event.is_action_pressed("ui_left"):
@@ -692,13 +731,26 @@ func _on_time_up() -> void:
 	_hide_urgent_number()
 	Autoloads.play_sfx(self, "whistle")
 	_settle_tween = Autoloads.kill_tween(_settle_tween)
-	_settle_tween = create_tween()
-	_settle_tween.tween_interval(0.55)
-	_settle_tween.tween_callback(func() -> void:
-		_reset_urgent_state(true)
-		Autoloads.play_sfx(self, "settle")
-		_show_settle_overlay()
-	)
+	_run_settle_sequence()
+
+
+func _run_settle_sequence() -> void:
+	_settling_drop = true
+	if DisplayServer.get_name() != "headless":
+		await get_tree().create_timer(0.45).timeout
+		if not is_instance_valid(self) or _navigating:
+			_settling_drop = false
+			return
+		var curtain := _curtain()
+		if curtain != null and curtain.has_method("drop_and_hold"):
+			await curtain.call("drop_and_hold", 0.34, true)
+		if not is_instance_valid(self) or _navigating:
+			_settling_drop = false
+			return
+	_settling_drop = false
+	_reset_urgent_state(true)
+	Autoloads.play_sfx(self, "settle")
+	_show_settle_overlay()
 
 
 func _show_settle_overlay() -> void:
@@ -731,20 +783,58 @@ func _on_next_turn() -> void:
 
 
 func _open_pause() -> void:
-	if _pause_instance != null or not ResourceLoader.exists(PAUSE_SCENE_PATH):
+	if _pause_instance != null or _pause_opening or _pause_closing or _settling_drop or _navigating:
 		return
+	if not ResourceLoader.exists(PAUSE_SCENE_PATH):
+		return
+	_pause_from_ready = (_phase == Phase.READY)
+	if _pause_from_ready:
+		ready_overlay.visible = false
+		var curtain := _curtain()
+		if curtain != null and curtain.has_method("hold_down_immediate"):
+			curtain.call("hold_down_immediate", true)
+	else:
+		_pause_opening = true
+		var curtain := _curtain()
+		if curtain != null and curtain.has_method("drop_and_hold"):
+			await curtain.call("drop_and_hold", 0.24, true)
+		_pause_opening = false
+		if not is_instance_valid(self) or _navigating:
+			return
 	var packed: PackedScene = load(PAUSE_SCENE_PATH)
 	if packed == null:
+		if _pause_from_ready:
+			ready_overlay.visible = true
+			ready_overlay.call("focus_primary")
 		return
 	_pause_instance = packed.instantiate()
+	if _pause_instance.has_signal("resumed"):
+		_pause_instance.connect("resumed", _on_pause_resumed)
+	if _pause_instance.has_signal("restarted"):
+		_pause_instance.connect("restarted", func() -> void: _navigating = true)
+	if _pause_instance.has_signal("back_home_requested"):
+		_pause_instance.connect("back_home_requested", func() -> void: _navigating = true)
 	_pause_instance.tree_exited.connect(func() -> void:
 		_pause_instance = null
-		if _phase == Phase.PLAYING:
-			btn_correct.call_deferred("grab_focus")
-		elif _phase == Phase.READY:
-			ready_overlay.call("focus_primary")
 	)
-	add_child(_pause_instance)
+	var mount: Node = _curtain_ui_layer if _curtain_ui_layer != null else self
+	mount.add_child(_pause_instance)
+
+
+func _on_pause_resumed() -> void:
+	if not is_instance_valid(self) or _navigating:
+		return
+	if _pause_from_ready and _phase == Phase.READY:
+		ready_overlay.visible = true
+		ready_overlay.call("focus_primary")
+	elif _phase == Phase.PLAYING:
+		_pause_closing = true
+		var curtain := _curtain()
+		if curtain != null and curtain.has_method("lift"):
+			await curtain.call("lift", 0.28)
+		_pause_closing = false
+		if is_instance_valid(self) and _phase == Phase.PLAYING and not _navigating:
+			btn_correct.call_deferred("grab_focus")
 
 
 func _play_ding(pitch: float) -> void:
@@ -766,5 +856,5 @@ func _play_ding(pitch: float) -> void:
 
 
 func _on_web_pause_pressed() -> void:
-	if _pause_instance == null and (_phase == Phase.PLAYING or _phase == Phase.READY):
+	if _pause_instance == null and not _pause_opening and not _pause_closing and not _settling_drop and (_phase == Phase.PLAYING or _phase == Phase.READY):
 		_open_pause()
