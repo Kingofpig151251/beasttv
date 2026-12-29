@@ -124,7 +124,7 @@ func _exit_tree() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Build Diegetic Console Hardware (Left Detents / Center Faders / Right Screen)
+# Build Diegetic Perspective Console Hardware (Left Detents / Center Faders / Right Screen)
 # ---------------------------------------------------------------------------
 func _build_console_detents() -> void:
 	if rules_box == null:
@@ -132,11 +132,13 @@ func _build_console_detents() -> void:
 	for child in rules_box.get_children():
 		child.queue_free()
 
+	# 4 條檔位右緣嚴格沿左側 / 斜隔板斜率（dx/dy = -0.1367）逐列向內收斂
 	_detent_time = ConsoleDetent.new()
 	_detent_time.name = "DetentTurnSeconds"
 	_detent_time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detent_time.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_time.call("configure", "每回合秒數", PackedStringArray(["60秒", "90秒"]), 1)
+	_detent_time.call("set_perspective_inset", 0.0, 12.0)
 	_detent_time.connect("index_changed", _on_time_detent_changed)
 	rules_box.add_child(_detent_time)
 
@@ -145,6 +147,7 @@ func _build_console_detents() -> void:
 	_detent_rounds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detent_rounds.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_rounds.call("configure", "回合數", PackedStringArray(["1輪", "2輪", "3輪"]), 1)
+	_detent_rounds.call("set_perspective_inset", 14.0, 26.0)
 	_detent_rounds.connect("index_changed", _on_rounds_detent_changed)
 	rules_box.add_child(_detent_rounds)
 
@@ -153,6 +156,7 @@ func _build_console_detents() -> void:
 	_detent_skips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detent_skips.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_skips.call("configure", "跳過次數", PackedStringArray(["停用", "1次", "3次", "5次"]), 2)
+	_detent_skips.call("set_perspective_inset", 28.0, 40.0)
 	_detent_skips.connect("index_changed", _on_skips_detent_changed)
 	rules_box.add_child(_detent_skips)
 
@@ -161,6 +165,7 @@ func _build_console_detents() -> void:
 	_detent_foul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detent_foul.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_foul.call("configure", "犯規扣分", PackedStringArray(["不扣", "-1分"]), 1)
+	_detent_foul.call("set_perspective_inset", 42.0, 54.0)
 	_detent_foul.connect("index_changed", _on_foul_detent_changed)
 	rules_box.add_child(_detent_foul)
 
@@ -171,11 +176,13 @@ func _build_console_faders() -> void:
 	for child in audio_bay.get_children():
 		child.queue_free()
 
+	# 左右兩組無外盒推桿沿中區梯形一點透視向頂部消失點微傾
 	_fader_bgm = ConsoleFader.new()
 	_fader_bgm.name = "FaderBGM"
 	_fader_bgm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fader_bgm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_fader_bgm.call("configure", "BGM", ICON_MUSIC, 80)
+	_fader_bgm.call("set_perspective_tilt", 24.0, -8.0)
 	_fader_bgm.connect("volume_changed", _on_bgm_volume_changed)
 	audio_bay.add_child(_fader_bgm)
 
@@ -184,6 +191,7 @@ func _build_console_faders() -> void:
 	_fader_sfx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_fader_sfx.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_fader_sfx.call("configure", "SFX", ICON_SFX, 80)
+	_fader_sfx.call("set_perspective_tilt", -24.0, 8.0)
 	_fader_sfx.connect("volume_changed", _on_sfx_volume_changed)
 	audio_bay.add_child(_fader_sfx)
 
@@ -196,17 +204,17 @@ func _build_keybind_rows() -> void:
 	_keybind_buttons.clear()
 
 	var row_normal := StyleBoxFlat.new()
-	row_normal.bg_color = Color(0.08, 0.15, 0.28, 0.92)
-	row_normal.border_color = Color(0.32, 0.60, 0.86, 0.55)
+	row_normal.bg_color = Color(0.055, 0.135, 0.255, 0.72)
+	row_normal.border_color = Color(0.32, 0.68, 0.92, 0.45)
 	row_normal.set_border_width_all(1)
-	row_normal.set_corner_radius_all(8)
-	row_normal.content_margin_left = 12.0
-	row_normal.content_margin_right = 12.0
-	row_normal.content_margin_top = 4.0
-	row_normal.content_margin_bottom = 4.0
+	row_normal.set_corner_radius_all(6)
+	row_normal.content_margin_left = 10.0
+	row_normal.content_margin_right = 10.0
+	row_normal.content_margin_top = 2.0
+	row_normal.content_margin_bottom = 2.0
 
 	var row_focus := row_normal.duplicate() as StyleBoxFlat
-	row_focus.bg_color = Color(0.16, 0.26, 0.44, 0.98)
+	row_focus.bg_color = Color(0.14, 0.26, 0.44, 0.92)
 	row_focus.border_color = Color(1.0, 0.85, 0.34, 1.0)
 	row_focus.set_border_width_all(2)
 
@@ -218,10 +226,10 @@ func _build_keybind_rows() -> void:
 		btn.name = "Keybind_" + aid
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 44)
+		btn.custom_minimum_size = Vector2(0, 34)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 18)
+		btn.add_theme_font_size_override("font_size", 15)
 		btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 		btn.add_theme_stylebox_override("normal", row_normal)
 		btn.add_theme_stylebox_override("hover", row_focus)
@@ -347,8 +355,8 @@ func _refresh_keybind_rows() -> void:
 			b.add_theme_color_override("font_color", Color(1.0, 0.86, 0.32, 1.0))
 		else:
 			var key_name := Keybinds.format_key(Keybinds.get_keycode(aid))
-			var star := " ★" if Keybinds.is_custom(aid) else ""
-			b.text = "%s    [ %s ]%s" % [lbl, key_name, star]
+			var tag := " (自訂)" if Keybinds.is_custom(aid) else ""
+			b.text = "%s    [ %s ]%s" % [lbl, key_name, tag]
 			b.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 
 

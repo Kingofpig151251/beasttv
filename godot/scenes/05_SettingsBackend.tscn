@@ -8,92 +8,83 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="15_qr_card"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/backstage-control-royal.webp" id="16_backstage_bg"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_gold.tres" id="17_btn_gold"]
+[ext_resource type="Script" path="res://scenes/components/ConsoleDeskOverlay.gd" id="18_desk_overlay"]
 
 [sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_orb"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_screen_bg"]
-content_margin_left = 14.0
-content_margin_top = 12.0
-content_margin_right = 14.0
-content_margin_bottom = 12.0
-bg_color = Color(0.04, 0.088, 0.19, 0.92)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.28, 0.54, 0.78, 0.45)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_screen"]
+content_margin_left = 8.0
+content_margin_top = 6.0
+content_margin_right = 8.0
+content_margin_bottom = 6.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_gold"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.11, 0.18, 0.31, 0.94)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.11, 0.19, 0.34, 0.72)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.95, 0.78, 0.34, 0.88)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.96, 0.78, 0.34, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_gold_focus"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.20, 0.27, 0.40, 0.98)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.22, 0.30, 0.45, 0.90)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(1.0, 0.87, 0.38, 1.0)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(1.0, 0.80, 0.25, 0.36)
-shadow_size = 8
+border_color = Color(1.0, 0.88, 0.40, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(1.0, 0.80, 0.25, 0.34)
+shadow_size = 6
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_cyan"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.08, 0.16, 0.30, 0.94)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.06, 0.16, 0.30, 0.72)
 border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(0.32, 0.72, 0.95, 0.72)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+border_color = Color(0.34, 0.76, 0.98, 0.68)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_cyan_focus"]
-content_margin_left = 16.0
-content_margin_top = 12.0
-content_margin_right = 16.0
-content_margin_bottom = 12.0
-bg_color = Color(0.13, 0.26, 0.44, 0.98)
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.12, 0.27, 0.46, 0.90)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.54, 0.88, 1.0, 1.0)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-shadow_color = Color(0.32, 0.78, 1.0, 0.35)
-shadow_size = 8
+border_color = Color(0.56, 0.90, 1.0, 1.0)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.32, 0.78, 1.0, 0.34)
+shadow_size = 6
 
 [node name="SettingsBackend" type="Control" unique_id=451459162]
 process_mode = 3
@@ -105,7 +96,32 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BackstageBg" type="TextureRect" parent="." unique_id=1943710537]
+[node name="BackdropCurtain" type="ColorRect" parent="." unique_id=1943710530]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.028, 0.072, 0.175, 1.0)
+
+[node name="ConsoleAspect" type="AspectRatioContainer" parent="." unique_id=1943710531]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+ratio = 1.77778
+stretch_mode = 2
+alignment_horizontal = 1
+alignment_vertical = 1
+
+[node name="StageCanvas" type="Control" parent="ConsoleAspect" unique_id=1943710532]
+layout_mode = 2
+
+[node name="BackstageBg" type="TextureRect" parent="ConsoleAspect/StageCanvas" unique_id=1943710537]
 texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
@@ -116,7 +132,226 @@ grow_vertical = 2
 mouse_filter = 2
 texture = ExtResource("16_backstage_bg")
 expand_mode = 1
-stretch_mode = 6
+stretch_mode = 0
+
+[node name="DeskOverlay" type="Control" parent="ConsoleAspect/StageCanvas" unique_id=1943710538]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("18_desk_overlay")
+
+[node name="RulesBox" type="VBoxContainer" parent="ConsoleAspect/StageCanvas" unique_id=1811400001]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.10625
+anchor_top = 0.57963
+anchor_right = 0.3625
+anchor_bottom = 0.94444
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="AudioBay" type="HBoxContainer" parent="ConsoleAspect/StageCanvas" unique_id=1811400002]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.35625
+anchor_top = 0.57963
+anchor_right = 0.64375
+anchor_bottom = 0.94444
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 0
+alignment = 1
+
+[node name="RightScreen" type="PanelContainer" parent="ConsoleAspect/StageCanvas" unique_id=1811400003]
+unique_name_in_owner = true
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.68958
+anchor_top = 0.61852
+anchor_right = 0.8625
+anchor_bottom = 0.9
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxEmpty_screen")
+
+[node name="ScreenVBox" type="VBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen" unique_id=1811400004]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ScreenHeader" type="Label" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox" unique_id=1811400005]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.56, 0.92, 0.72, 0.96)
+theme_override_font_sizes/font_size = 15
+text = "後台系統  ● READY"
+horizontal_alignment = 1
+
+[node name="ScreenMenuView" type="VBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox" unique_id=1811400006]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BtnResync" type="Button" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1427319874]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 82)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_colors/font_outline_color = Color(0.14, 0.08, 0.01, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile_gold")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_gold_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_gold_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_gold_focus")
+text = "編輯題庫"
+
+[node name="WordCountLabel" type="Label" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1811400007]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.76, 0.88, 1, 0.86)
+theme_override_font_sizes/font_size = 14
+text = "目前題庫：360 題"
+horizontal_alignment = 1
+
+[node name="BtnKeybinds" type="Button" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1811400008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 78)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.08, 0.18, 0.95)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile_cyan")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_cyan_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_cyan_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_cyan_focus")
+text = "自定義快捷鍵"
+
+[node name="QrModalOverlay" type="VBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox" unique_id=1990100001]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 5
+alignment = 1
+
+[node name="QrFrame" type="PanelContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100008]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 148)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_styles/panel = ExtResource("15_qr_card")
+
+[node name="QrMargin" type="MarginContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay/QrFrame" unique_id=1990100009]
+layout_mode = 2
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 6
+
+[node name="QrTexture" type="TextureRect" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay/QrFrame/QrMargin" unique_id=1990100010]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(134, 134)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="QrHintLabel" type="Label" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100011]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.90, 1, 1)
+theme_override_font_sizes/font_size = 13
+text = "用手機掃碼編輯題庫"
+horizontal_alignment = 1
+
+[node name="UrlLabel" type="Label" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100012]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="QrOfflineLabel" type="Label" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100013]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.76, 0.2, 1)
+theme_override_font_sizes/font_size = 15
+text = "本機控制服務未啟動，暫時無法顯示 QR Code"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="BtnCloseQr" type="Button" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100014]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 36)
+layout_mode = 2
+size_flags_horizontal = 4
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_styles/normal = ExtResource("11_royal_blue")
+theme_override_styles/pressed = ExtResource("11_royal_blue")
+theme_override_styles/hover = ExtResource("11_royal_blue")
+text = "完成"
+
+[node name="KeybindsView" type="VBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox" unique_id=1811400009]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="KeybindsList" type="VBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/KeybindsView" unique_id=1811400010]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="KeybindsFooter" type="HBoxContainer" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/KeybindsView" unique_id=1811400011]
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="BtnResetKeys" type="Button" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/KeybindsView/KeybindsFooter" unique_id=1811400012]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.72, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile_cyan")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_cyan_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_cyan_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_cyan_focus")
+text = "恢復預設"
+
+[node name="BtnCloseKeys" type="Button" parent="ConsoleAspect/StageCanvas/RightScreen/ScreenVBox/KeybindsView/KeybindsFooter" unique_id=1811400013]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(110, 34)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_tile_gold")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_gold_focus")
+theme_override_styles/hover = SubResource("StyleBoxFlat_tile_gold_focus")
+theme_override_styles/focus = SubResource("StyleBoxFlat_tile_gold_focus")
+text = "完成"
 
 [node name="SafeMargin" type="MarginContainer" parent="." unique_id=95404835]
 layout_mode = 1
@@ -125,15 +360,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/margin_left = 96
 theme_override_constants/margin_top = 54
 theme_override_constants/margin_right = 96
 theme_override_constants/margin_bottom = 54
 
-[node name="ConsoleLayer" type="Control" parent="SafeMargin" unique_id=1784604648]
+[node name="OverlayLayer" type="Control" parent="SafeMargin" unique_id=1784604648]
 layout_mode = 2
+mouse_filter = 2
 
-[node name="BtnWebClose" type="Button" parent="SafeMargin/ConsoleLayer" unique_id=1700000102]
+[node name="BtnWebClose" type="Button" parent="SafeMargin/OverlayLayer" unique_id=1700000102]
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
@@ -156,212 +393,3 @@ icon = ExtResource("12_btn_close")
 flat = true
 icon_alignment = 1
 expand_icon = true
-
-[node name="RulesBox" type="VBoxContainer" parent="SafeMargin/ConsoleLayer" unique_id=1811400001]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.056
-anchor_top = 0.576
-anchor_right = 0.324
-anchor_bottom = 0.986
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="AudioBay" type="HBoxContainer" parent="SafeMargin/ConsoleLayer" unique_id=1811400002]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.358
-anchor_top = 0.576
-anchor_right = 0.636
-anchor_bottom = 0.986
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_constants/separation = 18
-alignment = 1
-
-[node name="RightScreen" type="PanelContainer" parent="SafeMargin/ConsoleLayer" unique_id=1811400003]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = -1
-anchor_left = 0.700
-anchor_top = 0.588
-anchor_right = 0.909
-anchor_bottom = 0.976
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_screen_bg")
-
-[node name="ScreenVBox" type="VBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen" unique_id=1811400004]
-layout_mode = 2
-theme_override_constants/separation = 10
-
-[node name="ScreenHeader" type="Label" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox" unique_id=1811400005]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.56, 0.92, 0.72, 0.96)
-theme_override_font_sizes/font_size = 18
-text = "後台系統  ● READY"
-horizontal_alignment = 1
-
-[node name="ScreenMenuView" type="VBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox" unique_id=1811400006]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 14
-alignment = 1
-
-[node name="BtnResync" type="Button" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1427319874]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 108)
-layout_mode = 2
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
-theme_override_colors/font_outline_color = Color(0.14, 0.08, 0.01, 0.95)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 30
-theme_override_styles/normal = SubResource("StyleBoxFlat_tile_gold")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_gold_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_tile_gold_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_tile_gold_focus")
-text = "編輯題庫"
-
-[node name="WordCountLabel" type="Label" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1811400007]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.76, 0.86, 0.98, 0.82)
-theme_override_font_sizes/font_size = 16
-text = "目前題庫：360 題"
-horizontal_alignment = 1
-
-[node name="BtnKeybinds" type="Button" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/ScreenMenuView" unique_id=1811400008]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 104)
-layout_mode = 2
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.88, 0.96, 1, 1)
-theme_override_colors/font_outline_color = Color(0.03, 0.08, 0.18, 0.95)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 28
-theme_override_styles/normal = SubResource("StyleBoxFlat_tile_cyan")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_cyan_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_tile_cyan_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_tile_cyan_focus")
-text = "自定義快捷鍵"
-
-[node name="QrModalOverlay" type="VBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox" unique_id=1990100001]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="QrFrame" type="PanelContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100008]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(182, 182)
-layout_mode = 2
-size_flags_horizontal = 4
-theme_override_styles/panel = ExtResource("15_qr_card")
-
-[node name="QrMargin" type="MarginContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay/QrFrame" unique_id=1990100009]
-layout_mode = 2
-theme_override_constants/margin_left = 8
-theme_override_constants/margin_top = 8
-theme_override_constants/margin_right = 8
-theme_override_constants/margin_bottom = 8
-
-[node name="QrTexture" type="TextureRect" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay/QrFrame/QrMargin" unique_id=1990100010]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(164, 164)
-layout_mode = 2
-expand_mode = 1
-stretch_mode = 5
-
-[node name="QrHintLabel" type="Label" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100011]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.82, 0.90, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "用手機掃碼編輯題庫"
-horizontal_alignment = 1
-
-[node name="UrlLabel" type="Label" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100012]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.84, 0.3, 1)
-theme_override_font_sizes/font_size = 13
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="QrOfflineLabel" type="Label" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100013]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.76, 0.2, 1)
-theme_override_font_sizes/font_size = 18
-text = "本機控制服務未啟動，暫時無法顯示 QR Code"
-horizontal_alignment = 1
-autowrap_mode = 3
-
-[node name="BtnCloseQr" type="Button" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/QrModalOverlay" unique_id=1990100014]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(180, 44)
-layout_mode = 2
-size_flags_horizontal = 4
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 20
-theme_override_styles/normal = ExtResource("11_royal_blue")
-theme_override_styles/pressed = ExtResource("11_royal_blue")
-theme_override_styles/hover = ExtResource("11_royal_blue")
-text = "完成"
-
-[node name="KeybindsView" type="VBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox" unique_id=1811400009]
-unique_name_in_owner = true
-visible = false
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 6
-
-[node name="KeybindsList" type="VBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/KeybindsView" unique_id=1811400010]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 3
-theme_override_constants/separation = 5
-
-[node name="KeybindsFooter" type="HBoxContainer" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/KeybindsView" unique_id=1811400011]
-layout_mode = 2
-theme_override_constants/separation = 8
-alignment = 1
-
-[node name="BtnResetKeys" type="Button" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/KeybindsView/KeybindsFooter" unique_id=1811400012]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(138, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.92, 0.72, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxFlat_tile_cyan")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_cyan_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_tile_cyan_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_tile_cyan_focus")
-text = "恢復預設"
-
-[node name="BtnCloseKeys" type="Button" parent="SafeMargin/ConsoleLayer/RightScreen/ScreenVBox/KeybindsView/KeybindsFooter" unique_id=1811400013]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(138, 40)
-layout_mode = 2
-size_flags_horizontal = 3
-mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1, 0.96, 0.84, 1)
-theme_override_font_sizes/font_size = 18
-theme_override_styles/normal = SubResource("StyleBoxFlat_tile_gold")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_tile_gold_focus")
-theme_override_styles/hover = SubResource("StyleBoxFlat_tile_gold_focus")
-theme_override_styles/focus = SubResource("StyleBoxFlat_tile_gold_focus")
-text = "完成"

@@ -6,11 +6,11 @@ extends RefCounted
 const CONFIG_PATH := "user://keybinds.cfg"
 
 const ACTIONS: Array[Dictionary] = [
-	{"id": "correct", "label": "答對 ✓", "default_key": KEY_SPACE, "ui_action": "ui_accept"},
-	{"id": "foul", "label": "犯規 ✕", "default_key": KEY_LEFT, "ui_action": "ui_left"},
-	{"id": "skip", "label": "跳過 ⏩", "default_key": KEY_RIGHT, "ui_action": "ui_right"},
-	{"id": "undo", "label": "撤銷 ↶", "default_key": KEY_UP, "ui_action": "ui_up"},
-	{"id": "pause", "label": "暫停 ⏸", "default_key": KEY_ESCAPE, "ui_action": "ui_cancel"},
+	{"id": "correct", "label": "答對", "default_key": KEY_SPACE, "ui_action": "ui_accept"},
+	{"id": "foul", "label": "犯規", "default_key": KEY_LEFT, "ui_action": "ui_left"},
+	{"id": "skip", "label": "跳過", "default_key": KEY_RIGHT, "ui_action": "ui_right"},
+	{"id": "undo", "label": "撤銷", "default_key": KEY_UP, "ui_action": "ui_up"},
+	{"id": "pause", "label": "暫停", "default_key": KEY_ESCAPE, "ui_action": "ui_cancel"},
 ]
 
 static var _loaded := false
@@ -148,7 +148,7 @@ static func match_action(event: InputEvent) -> String:
 				if not ui_act.is_empty() and event.is_action_pressed(ui_act):
 					return aid
 			return ""
-	# 非鍵盤事件（手掣／Android TV D-Pad）：比對預設 ui_* 動作
+	# 非鍵盤裝置（手把／Android TV 遙控器）沿用未重綁的 ui_* 動作
 	for item in ACTIONS:
 		var ui_act: String = str(item["ui_action"])
 		if not ui_act.is_empty() and event.is_action_pressed(ui_act):
