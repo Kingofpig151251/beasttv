@@ -2,23 +2,34 @@ extends Control
 
 const Autoloads := preload("res://scenes/common/autoloads.gd")
 const ConsoleDetent := preload("res://scenes/components/ConsoleDetent.gd")
+const ConsoleRockerSwitch := preload("res://scenes/components/ConsoleRockerSwitch.gd")
 const ConsoleFader := preload("res://scenes/components/ConsoleFader.gd")
 const Keybinds := preload("res://scenes/common/keybinds.gd")
-
-const ICON_MUSIC := preload("res://assets/art/ui/icon-music.png")
-const ICON_SFX := preload("res://assets/art/ui/icon-sfx.png")
 
 signal closed
 
 # 與 ConfigStore 合法範圍對齊（手機控制頁與電視設定共用同一組值）。
-const TURN_SECONDS_OPTIONS: Array[int] = [60, 90]
+const TURN_SECONDS_OPTIONS: Array[int] = [60, 90, 120]
 const ROUNDS_OPTIONS: Array[int] = [1, 2, 3]
 const SKIPS_OPTIONS: Array[int] = [0, 1, 3, 5]
 const FOUL_OPTIONS: Array[int] = [0, -1]
 
+# 1920x1080 backstage-control-royal.webp v4 實測精準座標
+const REF_W := 1920.0
+const REF_H := 1080.0
+const OLED_QUAD_PX := [
+	Vector2(1290.0, 662.0),
+	Vector2(1674.0, 662.0),
+	Vector2(1794.0, 964.0),
+	Vector2(1338.0, 964.0),
+]
+
 @onready var btn_web_close: Button = %BtnWebClose
-@onready var rules_box: VBoxContainer = %RulesBox
-@onready var audio_bay: HBoxContainer = %AudioBay
+@onready var rules_box: Control = %RulesBox
+@onready var audio_bay: Control = %AudioBay
+@onready var oled_sub_viewport: SubViewport = %OledSubViewport
+@onready var oled_quad: Control = %OledQuad
+
 @onready var screen_header: Label = %ScreenHeader
 @onready var screen_menu_view: VBoxContainer = %ScreenMenuView
 @onready var btn_resync: Button = %BtnResync
@@ -40,12 +51,12 @@ const FOUL_OPTIONS: Array[int] = [0, -1]
 
 var _is_web := false
 var _opened_msec := 0
-var _fade_tween: Tween = null
+var _closing := false
 
 var _detent_time: Control = null
 var _detent_rounds: Control = null
 var _detent_skips: Control = null
-var _detent_foul: Control = null
+var _rocker_foul: Control = null
 var _fader_bgm: Control = null
 var _fader_sfx: Control = null
 
@@ -66,6 +77,10 @@ func _ffx() -> Node:
 	return Autoloads.focus_fx(self)
 
 
+func _curtain() -> Node:
+	return Autoloads.get_node_safe(self, "SceneCurtain")
+
+
 func _ready() -> void:
 	_is_web = OS.has_feature("web")
 	_opened_msec = Time.get_ticks_msec()
@@ -77,6 +92,10 @@ func _ready() -> void:
 		ffx.call("register_button", btn_close_qr)
 		ffx.call("register_button", btn_reset_keys)
 		ffx.call("register_button", btn_close_keys)
+
+	if oled_quad != null and oled_sub_viewport != null and oled_quad.has_method("setup_viewport"):
+		var corners := PackedVector2Array(OLED_QUAD_PX)
+		oled_quad.call("setup_viewport", oled_sub_viewport, corners)
 
 	_build_console_detents()
 	_build_console_faders()
@@ -105,16 +124,10 @@ func _ready() -> void:
 	_refresh_sound_faders()
 	_refresh_word_count()
 
-	if DisplayServer.get_name() != "headless":
-		modulate.a = 0.0
-		_fade_tween = create_tween()
-		_fade_tween.tween_property(self, "modulate:a", 1.0, 0.18).set_ease(Tween.EASE_OUT)
-
 	btn_resync.grab_focus()
 
 
 func _exit_tree() -> void:
-	_fade_tween = Autoloads.kill_tween(_fade_tween)
 	var gs := _gs()
 	if gs != null and gs.has_signal("state_changed") and gs.is_connected("state_changed", _on_game_state_changed):
 		gs.disconnect("state_changed", _on_game_state_changed)
@@ -124,50 +137,58 @@ func _exit_tree() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Build Diegetic Perspective Console Hardware (Left Detents / Center Faders / Right Screen)
+# Place Controls Exactly Over v4 Full-Screen Baked Console Hardware
 # ---------------------------------------------------------------------------
+func _anchor_rect(ctrl: Control, x1: float, y1: float, x2: float, y2: float) -> void:
+	ctrl.anchor_left = x1 / REF_W
+	ctrl.anchor_top = y1 / REF_H
+	ctrl.anchor_right = x2 / REF_W
+	ctrl.anchor_bottom = y2 / REF_H
+	ctrl.offset_left = 0.0
+	ctrl.offset_top = 0.0
+	ctrl.offset_right = 0.0
+	ctrl.offset_bottom = 0.0
+
+
 func _build_console_detents() -> void:
 	if rules_box == null:
 		return
 	for child in rules_box.get_children():
 		child.queue_free()
 
-	# 4 條檔位右緣嚴格沿左側 / 斜隔板斜率（dx/dy = -0.1367）逐列向內收斂
+	# Plate 1: 每回合秒數（凹槽 y=653, x=426..640）
 	_detent_time = ConsoleDetent.new()
 	_detent_time.name = "DetentTurnSeconds"
-	_detent_time.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detent_time.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detent_time.call("configure", "每回合秒數", PackedStringArray(["60秒", "90秒"]), 1)
-	_detent_time.call("set_perspective_inset", 0.0, 12.0)
+	_detent_time.call("configure", "每回合秒數", PackedStringArray(["60秒", "90秒", "120秒"]), 1)
+	_detent_time.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
 	_detent_time.connect("index_changed", _on_time_detent_changed)
 	rules_box.add_child(_detent_time)
+	_anchor_rect(_detent_time, 412.0, 634.0, 654.0, 706.0)
 
+	# Plate 2: 回合數（凹槽 y=745, x=395..624）
 	_detent_rounds = ConsoleDetent.new()
 	_detent_rounds.name = "DetentRounds"
-	_detent_rounds.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detent_rounds.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_rounds.call("configure", "回合數", PackedStringArray(["1輪", "2輪", "3輪"]), 1)
-	_detent_rounds.call("set_perspective_inset", 14.0, 26.0)
+	_detent_rounds.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
 	_detent_rounds.connect("index_changed", _on_rounds_detent_changed)
 	rules_box.add_child(_detent_rounds)
+	_anchor_rect(_detent_rounds, 381.0, 726.0, 638.0, 798.0)
 
+	# Plate 3: 跳過次數（凹槽 y=844, x=372..610）
 	_detent_skips = ConsoleDetent.new()
 	_detent_skips.name = "DetentMaxSkips"
-	_detent_skips.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detent_skips.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detent_skips.call("configure", "跳過次數", PackedStringArray(["停用", "1次", "3次", "5次"]), 2)
-	_detent_skips.call("set_perspective_inset", 28.0, 40.0)
+	_detent_skips.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
 	_detent_skips.connect("index_changed", _on_skips_detent_changed)
 	rules_box.add_child(_detent_skips)
+	_anchor_rect(_detent_skips, 358.0, 825.0, 624.0, 898.0)
 
-	_detent_foul = ConsoleDetent.new()
-	_detent_foul.name = "DetentFoulPenalty"
-	_detent_foul.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_detent_foul.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_detent_foul.call("configure", "犯規扣分", PackedStringArray(["不扣", "-1分"]), 1)
-	_detent_foul.call("set_perspective_inset", 42.0, 54.0)
-	_detent_foul.connect("index_changed", _on_foul_detent_changed)
-	rules_box.add_child(_detent_foul)
+	# Plate 4: 犯規扣分 ON/OFF 翹板開關（內凹框 y=935..985, x=494..599）
+	_rocker_foul = ConsoleRockerSwitch.new()
+	_rocker_foul.name = "RockerFoulPenalty"
+	_rocker_foul.connect("toggled_state", _on_foul_rocker_toggled)
+	rules_box.add_child(_rocker_foul)
+	_anchor_rect(_rocker_foul, 480.0, 926.0, 614.0, 996.0)
 
 
 func _build_console_faders() -> void:
@@ -176,24 +197,37 @@ func _build_console_faders() -> void:
 	for child in audio_bay.get_children():
 		child.queue_free()
 
-	# 左右兩組無外盒推桿沿中區梯形一點透視向頂部消失點微傾
+	# BGM 區（Control 矩形 x=780..956, y=680..1015）
 	_fader_bgm = ConsoleFader.new()
 	_fader_bgm.name = "FaderBGM"
-	_fader_bgm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fader_bgm.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_fader_bgm.call("configure", "BGM", ICON_MUSIC, 80)
-	_fader_bgm.call("set_perspective_tilt", 24.0, -8.0)
+	_fader_bgm.call("configure", "BGM", null, 80)
+	_fader_bgm.call(
+		"enable_baked_slot_mode",
+		Vector2(839.5 - 780.0, 705.0 - 680.0),
+		Vector2(823.0 - 780.0, 960.0 - 680.0),
+		Vector2(906.5 - 780.0, 705.0 - 680.0),
+		Vector2(901.5 - 780.0, 960.0 - 680.0),
+		22.0
+	)
 	_fader_bgm.connect("volume_changed", _on_bgm_volume_changed)
 	audio_bay.add_child(_fader_bgm)
+	_anchor_rect(_fader_bgm, 780.0, 680.0, 956.0, 1015.0)
 
+	# SFX 區（Control 矩形 x=1030..1218, y=680..1015）
 	_fader_sfx = ConsoleFader.new()
 	_fader_sfx.name = "FaderSFX"
-	_fader_sfx.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_fader_sfx.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_fader_sfx.call("configure", "SFX", ICON_SFX, 80)
-	_fader_sfx.call("set_perspective_tilt", -24.0, 8.0)
+	_fader_sfx.call("configure", "SFX", null, 80)
+	_fader_sfx.call(
+		"enable_baked_slot_mode",
+		Vector2(1078.0 - 1030.0, 705.0 - 680.0),
+		Vector2(1093.5 - 1030.0, 960.0 - 680.0),
+		Vector2(1152.0 - 1030.0, 705.0 - 680.0),
+		Vector2(1179.0 - 1030.0, 960.0 - 680.0),
+		22.0
+	)
 	_fader_sfx.connect("volume_changed", _on_sfx_volume_changed)
 	audio_bay.add_child(_fader_sfx)
+	_anchor_rect(_fader_sfx, 1030.0, 680.0, 1218.0, 1015.0)
 
 
 func _build_keybind_rows() -> void:
@@ -204,18 +238,18 @@ func _build_keybind_rows() -> void:
 	_keybind_buttons.clear()
 
 	var row_normal := StyleBoxFlat.new()
-	row_normal.bg_color = Color(0.055, 0.135, 0.255, 0.72)
-	row_normal.border_color = Color(0.32, 0.68, 0.92, 0.45)
+	row_normal.bg_color = Color(0.055, 0.135, 0.255, 0.80)
+	row_normal.border_color = Color(0.32, 0.68, 0.92, 0.55)
 	row_normal.set_border_width_all(1)
-	row_normal.set_corner_radius_all(6)
-	row_normal.content_margin_left = 10.0
-	row_normal.content_margin_right = 10.0
-	row_normal.content_margin_top = 2.0
-	row_normal.content_margin_bottom = 2.0
+	row_normal.set_corner_radius_all(8)
+	row_normal.content_margin_left = 14.0
+	row_normal.content_margin_right = 14.0
+	row_normal.content_margin_top = 4.0
+	row_normal.content_margin_bottom = 4.0
 
 	var row_focus := row_normal.duplicate() as StyleBoxFlat
-	row_focus.bg_color = Color(0.14, 0.26, 0.44, 0.92)
-	row_focus.border_color = Color(1.0, 0.85, 0.34, 1.0)
+	row_focus.bg_color = Color(0.14, 0.26, 0.44, 0.96)
+	row_focus.border_color = Color(1.0, 0.86, 0.36, 1.0)
 	row_focus.set_border_width_all(2)
 
 	var actions := Keybinds.get_actions()
@@ -226,10 +260,10 @@ func _build_keybind_rows() -> void:
 		btn.name = "Keybind_" + aid
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 34)
+		btn.custom_minimum_size = Vector2(0, 42)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 15)
+		btn.add_theme_font_size_override("font_size", 19)
 		btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 		btn.add_theme_stylebox_override("normal", row_normal)
 		btn.add_theme_stylebox_override("hover", row_focus)
@@ -242,15 +276,15 @@ func _build_keybind_rows() -> void:
 
 
 func _wire_console_focus_neighbors() -> void:
-	var detents: Array[Control] = [_detent_time, _detent_rounds, _detent_skips, _detent_foul]
-	for i in range(detents.size()):
-		var d := detents[i]
+	var left_ctrls: Array[Control] = [_detent_time, _detent_rounds, _detent_skips, _rocker_foul]
+	for i in range(left_ctrls.size()):
+		var d := left_ctrls[i]
 		if d == null:
 			continue
-		if i > 0 and detents[i - 1] != null:
-			d.focus_neighbor_top = d.get_path_to(detents[i - 1])
-		if i < detents.size() - 1 and detents[i + 1] != null:
-			d.focus_neighbor_bottom = d.get_path_to(detents[i + 1])
+		if i > 0 and left_ctrls[i - 1] != null:
+			d.focus_neighbor_top = d.get_path_to(left_ctrls[i - 1])
+		if i < left_ctrls.size() - 1 and left_ctrls[i + 1] != null:
+			d.focus_neighbor_bottom = d.get_path_to(left_ctrls[i + 1])
 		if _fader_bgm != null:
 			d.focus_neighbor_right = d.get_path_to(_fader_bgm)
 
@@ -274,7 +308,7 @@ func _wire_console_focus_neighbors() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Right Digital Screen View Switching (Zero Popups!)
+# Right Digital OLED Screen View Switching (Projected Inside SubViewport)
 # ---------------------------------------------------------------------------
 func _show_screen_view(mode: String) -> void:
 	_capturing_action = ""
@@ -294,7 +328,7 @@ func _show_screen_view(mode: String) -> void:
 				screen_header.add_theme_color_override("font_color", Color(0.52, 0.88, 1.0, 0.98))
 			_:
 				screen_header.text = "後台系統  ● READY"
-				screen_header.add_theme_color_override("font_color", Color(0.56, 0.92, 0.72, 0.96))
+				screen_header.add_theme_color_override("font_color", Color(0.56, 0.94, 0.74, 0.98))
 
 
 func _open_qr_modal() -> void:
@@ -408,7 +442,7 @@ func _refresh_wordbank_qr() -> void:
 
 
 # ---------------------------------------------------------------------------
-# Rules Detent Handlers & Sync
+# Rules Detent & Rocker Switch Handlers
 # ---------------------------------------------------------------------------
 func _nearest_idx(options: Array[int], val: int) -> int:
 	var best_idx := 0
@@ -438,8 +472,8 @@ func _refresh_rule_labels() -> void:
 	if _detent_skips != null:
 		var skip_val := 5 if skips < 0 else skips
 		_detent_skips.call("set_selected_index", _nearest_idx(SKIPS_OPTIONS, skip_val), false)
-	if _detent_foul != null:
-		_detent_foul.call("set_selected_index", 1 if foul < 0 else 0, false)
+	if _rocker_foul != null:
+		_rocker_foul.call("set_on", foul < 0, false)
 
 
 func _refresh_word_count() -> void:
@@ -471,11 +505,11 @@ func _on_skips_detent_changed(idx: int) -> void:
 		gs.call("set_rule", "max_skips", SKIPS_OPTIONS[idx])
 
 
-func _on_foul_detent_changed(idx: int) -> void:
+func _on_foul_rocker_toggled(is_on: bool) -> void:
 	Autoloads.play_sfx(self, "tap")
 	var gs := _gs()
-	if gs != null and gs.has_method("set_rule") and idx >= 0 and idx < FOUL_OPTIONS.size():
-		gs.call("set_rule", "foul_penalty", FOUL_OPTIONS[idx])
+	if gs != null and gs.has_method("set_rule"):
+		gs.call("set_rule", "foul_penalty", -1 if is_on else 0)
 
 
 func _on_game_state_changed() -> void:
@@ -695,7 +729,18 @@ func _add_web_close_button() -> void:
 
 
 func _close_modal() -> void:
+	if _closing:
+		return
+	_closing = true
 	Autoloads.play_sfx(self, "tap")
+	var curtain := _curtain()
+	if curtain != null and DisplayServer.get_name() != "headless" and curtain.has_method("drop_and_hold"):
+		await curtain.call("drop_and_hold", 0.24, true)
+		closed.emit()
+		queue_free()
+		if curtain.has_method("lift"):
+			curtain.call("lift", 0.30)
+		return
 	closed.emit()
 	queue_free()
 
@@ -708,7 +753,6 @@ func _has_open_dialog() -> bool:
 
 
 func _input(event: InputEvent) -> void:
-	# 正在等待玩家按下自定義快捷鍵時，攔截下一個鍵盤按鍵
 	if not _capturing_action.is_empty():
 		if event is InputEventKey:
 			var kev := event as InputEventKey
@@ -718,7 +762,6 @@ func _input(event: InputEvent) -> void:
 				if kc == 0:
 					kc = int(kev.physical_keycode)
 				if kc == KEY_ESCAPE:
-					# 按 Esc 取消本次錄製，避免誤鎖返回鍵
 					_capturing_action = ""
 					Autoloads.play_sfx(self, "tap")
 					_refresh_keybind_rows()

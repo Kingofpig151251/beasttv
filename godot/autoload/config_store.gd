@@ -7,7 +7,7 @@ signal changed(keys: Array)
 
 const CONFIG_PATH := "user://config.json"
 const DIFFICULTIES: Array[String] = ["all", "easy", "medium", "hard"]
-const TURN_OPTIONS: Array[int] = [60, 90]
+const TURN_OPTIONS: Array[int] = [60, 90, 120]
 const DEFAULT_TEAM_NAMES: Array[String] = ["獅子王子", "熊貓皇帝", "柴犬將軍", "白兔公主"]
 const NUMERIC_RANGES := {
 	"rounds": [1, 3],

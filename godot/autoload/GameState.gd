@@ -159,7 +159,7 @@ func _sync_from_config_store(emit_signals: bool = false) -> bool:
 	var data: Dictionary = store.call("to_dict")
 	_config_syncing = true
 	if data.has("turn_seconds"):
-		rules["round_seconds"] = clampi(int(data.get("turn_seconds", 90)), 60, 90)
+		rules["round_seconds"] = clampi(int(data.get("turn_seconds", 90)), 60, 120)
 	if data.has("rounds"):
 		rules["rounds_per_team"] = clampi(int(data.get("rounds", 2)), 1, 3)
 	if data.has("skip_limit"):
@@ -246,7 +246,7 @@ func apply_config(cfg: Dictionary) -> void:
 	if cfg.has("rules") and typeof(cfg["rules"]) == TYPE_DICTIONARY:
 		var r: Dictionary = cfg["rules"]
 		if r.has("round_seconds"):
-			rules["round_seconds"] = clampi(int(r["round_seconds"]), 60, 90)
+			rules["round_seconds"] = clampi(int(r["round_seconds"]), 60, 120)
 		if r.has("rounds_per_team"):
 			rules["rounds_per_team"] = clampi(int(r["rounds_per_team"]), 1, 3)
 		if r.has("max_skips"):
@@ -332,7 +332,7 @@ func set_rule(key: String, value: Variant) -> void:
 func _apply_single_rule(key: String, value: Variant) -> bool:
 	match key:
 		"round_seconds":
-			rules["round_seconds"] = clampi(int(value), 60, 90)
+			rules["round_seconds"] = clampi(int(value), 60, 120)
 			return true
 		"rounds_per_team":
 			rules["rounds_per_team"] = clampi(int(value), 1, 3)

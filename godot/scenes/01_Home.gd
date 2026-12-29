@@ -10,6 +10,7 @@ const SETTINGS_SCENE_PATH := "res://scenes/05_SettingsBackend.tscn"
 
 var _settings_overlay: Node = null
 var _navigating: bool = false
+var _opening_settings: bool = false
 
 
 func _ready() -> void:
@@ -35,14 +36,25 @@ func _on_start_pressed() -> void:
 
 
 func _on_settings_pressed() -> void:
-	if _settings_overlay != null and is_instance_valid(_settings_overlay):
+	if _opening_settings or (_settings_overlay != null and is_instance_valid(_settings_overlay)):
 		return
 	var packed: PackedScene = load(SETTINGS_SCENE_PATH)
 	if packed == null:
 		return
+	_opening_settings = true
+	var curtain := Autoloads.get_node_safe(self, "SceneCurtain")
+	if curtain != null and DisplayServer.get_name() != "headless" and curtain.has_method("drop_and_hold"):
+		await curtain.call("drop_and_hold", 0.28, true)
+	if not is_inside_tree():
+		_opening_settings = false
+		return
 	_settings_overlay = packed.instantiate()
 	add_child(_settings_overlay)
 	_settings_overlay.tree_exited.connect(_on_settings_closed)
+	_opening_settings = false
+	if curtain != null and DisplayServer.get_name() != "headless" and curtain.has_method("lift"):
+		await get_tree().process_frame
+		curtain.call("lift", 0.34)
 
 
 func _on_settings_closed() -> void:

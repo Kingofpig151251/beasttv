@@ -1,15 +1,18 @@
 extends Control
-## 無外盒透視斜角混音推桿＋即時 10 段 LED VU 音量錶（ConsoleFader）。
-## 直接嵌於中區梯形控台金屬面上（透明背景、零貼紙方盒），
-## 推桿滑槽與 LED 燈柱依一點透視斜率微傾，配自繪向量圖示（零豆腐字）與立體金屬推桿帽。
+## 混音推桿＋10 段 LED 音量錶（ConsoleFader）。
+## 支援 baked_slot_mode = true（v4 全屏控台特寫）：
+## - 背景完全透明，嚴格對齊底圖烤入的推桿軌道與 LED 燈柱槽。
+## - LED 燈條高度完全跟隨實際音量百分比亮起（0% 全暗、60% 亮 6 格、100% 全亮），
+##   絕不做無意義的隨機跳動動畫。
+## - 只繪製 3D 立體黃銅推桿帽、LED 燈格與底部音量狀態標籤。
 
 signal volume_changed(new_volume: int)
 
 const COL_FOCUS_BORDER := Color(1.0, 0.85, 0.34, 0.95)
 const COL_SLOT_BG := Color(0.015, 0.028, 0.065, 0.96)
-const COL_LED_OFF := Color(0.06, 0.10, 0.18, 0.65)
-const COL_LED_GREEN := Color(0.18, 0.92, 0.46, 1.0)
-const COL_LED_AMBER := Color(1.0, 0.76, 0.18, 1.0)
+const COL_LED_OFF := Color(0.06, 0.10, 0.18, 0.55)
+const COL_LED_GREEN := Color(0.18, 0.94, 0.46, 1.0)
+const COL_LED_AMBER := Color(1.0, 0.78, 0.18, 1.0)
 const COL_LED_RED := Color(0.98, 0.24, 0.20, 1.0)
 
 var channel_label: String = "BGM"
@@ -17,28 +20,31 @@ var icon_kind: String = "music"  # "music" | "sfx"
 var volume: int = 80
 var effective_active: bool = true
 
-# 一點透視傾斜量（頂部與底部相對中心水平偏移，單位 px @ 276px 標準寬度）
-# BGM（左聲道）：頂部向右靠、底部向左張（平行左側 / 金隔板）
-# SFX（右聲道）：頂部向左靠、底部向右張（平行右側 \ 金隔板）
+var baked_slot_mode: bool = false
+# 烤入底圖軌道與 LED 燈柱座標（相對本 Control local pixels）
+var baked_slot_top := Vector2(40.0, 20.0)
+var baked_slot_bot := Vector2(24.0, 275.0)
+var baked_led_top := Vector2(107.0, 20.0)
+var baked_led_bot := Vector2(102.0, 275.0)
+var baked_led_w: float = 20.0
+
+# 一點透視傾斜量（僅用於非 baked 模式）
 var tilt_top_dx: float = 0.0
 var tilt_bot_dx: float = 0.0
 
 var _last_nonzero: int = 80
 var _dragging: bool = false
 var _hovered: bool = false
-var _anim_t: float = 0.0
-var _vu_phase: float = 0.0
 
 
 func _init() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	custom_minimum_size = Vector2(140, 260)
+	custom_minimum_size = Vector2(120, 220)
 
 
 func _ready() -> void:
-	_vu_phase = float(get_instance_id() % 97) * 0.19
 	focus_entered.connect(func() -> void: queue_redraw())
 	focus_exited.connect(func() -> void: queue_redraw())
 	mouse_entered.connect(func() -> void:
@@ -49,13 +55,31 @@ func _ready() -> void:
 		_hovered = false
 		queue_redraw()
 	)
-	set_process(DisplayServer.get_name() != "headless")
+	# LED 燈條嚴格反映音量數值，不需要每幀空轉重繪
+	set_process(false)
 
 
 func configure(p_label: String, _p_icon: Texture2D = null, p_vol: int = 80) -> void:
 	channel_label = p_label
 	icon_kind = "sfx" if p_label.to_upper().contains("SFX") else "music"
 	set_volume_state(p_vol, p_vol > 0)
+
+
+func enable_baked_slot_mode(
+	p_slot_top: Vector2,
+	p_slot_bot: Vector2,
+	p_led_top: Vector2,
+	p_led_bot: Vector2,
+	p_led_w: float = 20.0
+) -> void:
+	baked_slot_mode = true
+	baked_slot_top = p_slot_top
+	baked_slot_bot = p_slot_bot
+	baked_led_top = p_led_top
+	baked_led_bot = p_led_bot
+	baked_led_w = p_led_w
+	set_process(false)
+	queue_redraw()
 
 
 func set_perspective_tilt(p_top_dx: float, p_bot_dx: float) -> void:
@@ -72,29 +96,26 @@ func set_volume_state(p_vol: int, p_active: bool) -> void:
 	queue_redraw()
 
 
-func _process(delta: float) -> void:
-	if not visible or not effective_active:
-		return
-	_anim_t += delta
-	queue_redraw()
-
-
 func _ui_font() -> Font:
 	var f := get_theme_default_font()
 	return f if f != null else ThemeDB.fallback_font
 
 
 func _rail_y_bounds() -> Vector2:
+	if baked_slot_mode:
+		return Vector2(baked_slot_top.y, baked_slot_bot.y)
 	var h := size.y
 	return Vector2(maxf(56.0, h * 0.175), h - maxf(38.0, h * 0.115))
 
 
-func _rail_cx_at(frac_top_to_bot: float) -> float:
+func _rail_pos_at(frac_top_to_bot: float) -> Vector2:
+	if baked_slot_mode:
+		return baked_slot_top.lerp(baked_slot_bot, frac_top_to_bot)
 	var w := size.x
+	var yb := _rail_y_bounds()
 	var scale_x := w / 276.0
-	var base_cx := w * 0.45
 	var dx := lerpf(tilt_top_dx, tilt_bot_dx, frac_top_to_bot) * scale_x
-	return base_cx + dx
+	return Vector2(w * 0.45 + dx, lerpf(yb.x, yb.y, frac_top_to_bot))
 
 
 func _vol_from_local_y(ly: float) -> int:
@@ -154,209 +175,149 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
-func _draw_vector_icon(center: Vector2, r: float, col: Color) -> void:
-	if icon_kind == "music":
-		# 自繪雙八分音符（零缺字風險）
-		var n1 := center + Vector2(-r * 0.45, r * 0.42)
-		var n2 := center + Vector2(r * 0.45, r * 0.28)
-		draw_circle(n1, r * 0.28, col)
-		draw_circle(n2, r * 0.28, col)
-		var top1 := Vector2(n1.x + r * 0.20, center.y - r * 0.58)
-		var top2 := Vector2(n2.x + r * 0.20, center.y - r * 0.72)
-		draw_line(Vector2(n1.x + r * 0.20, n1.y), top1, col, 2.0, true)
-		draw_line(Vector2(n2.x + r * 0.20, n2.y), top2, col, 2.0, true)
-		draw_line(top1, top2, col, 3.0, true)
-	else:
-		# 自繪喇叭＋聲波（零缺字風險）
-		var body := PackedVector2Array([
-			center + Vector2(-r * 0.65, -r * 0.28),
-			center + Vector2(-r * 0.22, -r * 0.28),
-			center + Vector2(r * 0.18, -r * 0.64),
-			center + Vector2(r * 0.18, r * 0.64),
-			center + Vector2(-r * 0.22, r * 0.28),
-			center + Vector2(-r * 0.65, r * 0.28),
-		])
-		draw_colored_polygon(body, col)
-		draw_arc(center + Vector2(r * 0.24, 0.0), r * 0.34, -0.78, 0.78, 10, col, 1.8, true)
-		draw_arc(center + Vector2(r * 0.24, 0.0), r * 0.62, -0.78, 0.78, 12, col, 1.8, true)
-
-
 func _draw() -> void:
 	var w := size.x
 	var h := size.y
-	if w < 80.0 or h < 140.0:
+	if w < 60.0 or h < 120.0:
 		return
+	if baked_slot_mode:
+		_draw_baked_slot(w, h)
+		return
+	_draw_legacy_fader(w, h)
 
+
+func _draw_baked_slot(_w: float, _h: float) -> void:
 	var focused := has_focus()
 	var font := _ui_font()
-	var yb := _rail_y_bounds()
-	var top_y := yb.x
-	var bot_y := yb.y
-	var cx_top := _rail_cx_at(0.0)
-	var cx_bot := _rail_cx_at(1.0)
-
-	# 1) 聚焦／懸停時只畫貼合斜率的細緻金銅高光括弧（平時完全透明無外盒！）
-	if focused or _hovered:
-		var half_w_top := w * 0.39
-		var half_w_bot := w * 0.43
-		var mid_top := _rail_cx_at(-0.08) + w * 0.06
-		var mid_bot := _rail_cx_at(1.06) + w * 0.06
-		var frame := PackedVector2Array([
-			Vector2(mid_top - half_w_top, 6.0),
-			Vector2(mid_top + half_w_top, 6.0),
-			Vector2(mid_bot + half_w_bot, h - 6.0),
-			Vector2(mid_bot - half_w_bot, h - 6.0),
-			Vector2(mid_top - half_w_top, 6.0),
-		])
-		if focused:
-			draw_colored_polygon(frame.slice(0, 4), Color(1.0, 0.84, 0.32, 0.06))
-			draw_polyline(frame, COL_FOCUS_BORDER, 2.2, true)
-		else:
-			draw_polyline(frame, Color(0.95, 0.80, 0.36, 0.35), 1.4, true)
-
-	# 2) 頂部鑲嵌式銅質聲道銘牌（居中對齊推桿與 VU 之間）
-	var plaque_w := clampf(w * 0.62, 108.0, 168.0)
-	var plaque_h := clampf(h * 0.095, 28.0, 36.0)
-	var plaque_cx := cx_top + w * 0.07
-	var plaque_rect := Rect2(plaque_cx - plaque_w * 0.5, 12.0, plaque_w, plaque_h)
-	# 銘牌投射陰影
-	var p_sh := StyleBoxFlat.new()
-	p_sh.bg_color = Color(0.0, 0.01, 0.04, 0.55)
-	p_sh.set_corner_radius_all(6)
-	draw_style_box(p_sh, Rect2(plaque_rect.position + Vector2(1.5, 2.5), plaque_rect.size))
-	# 銘牌本體
-	var p_sb := StyleBoxFlat.new()
-	p_sb.bg_color = Color(0.86, 0.70, 0.35, 0.96) if focused else Color(0.72, 0.56, 0.27, 0.92)
-	p_sb.border_color = Color(0.26, 0.17, 0.05, 0.95)
-	p_sb.set_border_width_all(2)
-	p_sb.set_corner_radius_all(6)
-	draw_style_box(p_sb, plaque_rect)
-	draw_line(Vector2(plaque_rect.position.x + 6.0, plaque_rect.position.y + 3.0), Vector2(plaque_rect.end.x - 6.0, plaque_rect.position.y + 3.0), Color(1.0, 0.95, 0.75, 0.6), 1.2)
-
-	var title_fs := clampi(int(round(plaque_h * 0.62)), 15, 21)
-	var lbl_w := font.get_string_size(channel_label, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
-	var icon_r := plaque_h * 0.29
-	var total_w := icon_r * 2.2 + 8.0 + lbl_w
-	var sx := plaque_rect.position.x + (plaque_rect.size.x - total_w) * 0.5
-	var ink := Color(0.13, 0.08, 0.02, 1.0)
-	_draw_vector_icon(Vector2(sx + icon_r, plaque_rect.position.y + plaque_h * 0.5), icon_r, ink)
-	draw_string(font, Vector2(sx + icon_r * 2.2 + 8.0, plaque_rect.position.y + plaque_h * 0.5 + float(title_fs) * 0.35), channel_label, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs, ink)
-
-	# 3) 透視斜角深凹推桿軌道（直接刻入深藍金屬控台面）
-	var half_slot := 6.5
-	var slot_poly := PackedVector2Array([
-		Vector2(cx_top - half_slot, top_y),
-		Vector2(cx_top + half_slot, top_y),
-		Vector2(cx_bot + half_slot, bot_y),
-		Vector2(cx_bot - half_slot, bot_y),
-	])
-	draw_colored_polygon(slot_poly, COL_SLOT_BG)
-	# 軌道金屬切邊高光（右／下亮、左／上暗）
-	draw_line(Vector2(cx_top + half_slot, top_y), Vector2(cx_bot + half_slot, bot_y), Color(0.76, 0.64, 0.36, 0.45), 1.4, true)
-	draw_line(Vector2(cx_top - half_slot, top_y), Vector2(cx_bot - half_slot, bot_y), Color(0.0, 0.01, 0.03, 0.85), 1.4, true)
-
-	# 亮起金色能量槽（自底部至推桿位置）
 	var vol_frac := clampf(float(volume) / 100.0, 0.0, 1.0)
 	var knob_t := 1.0 - vol_frac
-	var knob_y := lerpf(top_y, bot_y, knob_t)
-	var knob_cx := _rail_cx_at(knob_t)
-	if vol_frac > 0.01:
-		var fill_hw := 2.8
-		var fill_col := Color(1.0, 0.80, 0.26, 0.92) if effective_active else Color(0.55, 0.45, 0.25, 0.45)
-		var fill_poly := PackedVector2Array([
-			Vector2(knob_cx - fill_hw, knob_y),
-			Vector2(knob_cx + fill_hw, knob_y),
-			Vector2(cx_bot + fill_hw, bot_y - 2.0),
-			Vector2(cx_bot - fill_hw, bot_y - 2.0),
+	var knob_pos := _rail_pos_at(knob_t)
+
+	# 1) 聚焦／懸停時喺滑槽與燈柱周圍畫微弱暖金外框（平時完全透明）
+	if focused or _hovered:
+		var halo_poly := PackedVector2Array([
+			baked_slot_top + Vector2(-28.0, -14.0),
+			baked_led_top + Vector2(baked_led_w * 0.5 + 10.0, -14.0),
+			baked_led_bot + Vector2(baked_led_w * 0.5 + 10.0, 14.0),
+			baked_slot_bot + Vector2(-28.0, 14.0),
+			baked_slot_top + Vector2(-28.0, -14.0),
 		])
-		draw_colored_polygon(fill_poly, fill_col)
+		draw_polyline(halo_poly, COL_FOCUS_BORDER if focused else Color(1.0, 0.85, 0.36, 0.42), 2.4 if focused else 1.4, true)
 
-	# 4) 左側透視對齊刻度線與 0..100 數字（直接印刷喺控台面板上）
-	var tick_fs := clampi(int(round(h * 0.036)), 11, 14)
-	for pct in [0, 20, 40, 60, 80, 100]:
-		var frac := 1.0 - float(pct) / 100.0
-		var ty := lerpf(top_y, bot_y, frac)
-		var tcx := _rail_cx_at(frac)
-		var tick_len := 12.0 if (pct == 0 or pct == 100) else 8.0
-		draw_line(Vector2(tcx - half_slot - 4.0 - tick_len, ty), Vector2(tcx - half_slot - 4.0, ty), Color(0.84, 0.78, 0.62, 0.68), 1.4)
-		var lbl := str(pct)
-		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, tick_fs).x
-		draw_string(font, Vector2(tcx - half_slot - 8.0 - tick_len - lw, ty + float(tick_fs) * 0.35), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, tick_fs, Color(0.82, 0.88, 0.98, 0.78))
+	# 2) 槽內微弱暖金能量線（從底部到推桿帽中心）
+	if effective_active and vol_frac > 0.01:
+		draw_line(baked_slot_bot, knob_pos, Color(1.0, 0.80, 0.24, 0.72), 4.0, true)
 
-	# 5) 平行透視 10 段嵌入式 LED VU 音量錶
-	var vu_offset_x := clampf(w * 0.21, 34.0, 56.0)
-	var vu_w := clampf(w * 0.068, 12.0, 17.0)
+	# 3) 靜態音量比例 10 段 LED 燈條（零無意義跳動！）
 	var seg_count := 10
-	var seg_gap := 4.5
-	var total_h := bot_y - top_y
-	var seg_h := (total_h - seg_gap * float(seg_count - 1)) / float(seg_count)
-
-	# VU 黑色內凹底槽
-	var vu_bg := PackedVector2Array([
-		Vector2(cx_top + vu_offset_x - 3.0, top_y - 3.0),
-		Vector2(cx_top + vu_offset_x + vu_w + 3.0, top_y - 3.0),
-		Vector2(cx_bot + vu_offset_x + vu_w + 3.0, bot_y + 3.0),
-		Vector2(cx_bot + vu_offset_x - 3.0, bot_y + 3.0),
-	])
-	draw_colored_polygon(vu_bg, Color(0.012, 0.025, 0.06, 0.82))
-
 	var lit_segs := 0
 	if effective_active and volume > 0:
-		var pulse := 0.86 + 0.14 * sin(_anim_t * 6.5 + _vu_phase) + 0.08 * sin(_anim_t * 14.3 + _vu_phase * 2.1)
-		lit_segs = clampi(int(round(float(volume) / 100.0 * float(seg_count) * pulse)), 1, seg_count)
+		lit_segs = clampi(int(round(float(volume) / 10.0)), 1, seg_count)
+
+	var total_led_h := baked_led_bot.y - baked_led_top.y
+	var seg_gap := 4.5
+	var seg_h := maxf(8.0, (total_led_h - seg_gap * float(seg_count - 1)) / float(seg_count))
 
 	for i in range(seg_count):
-		var sy_bot := bot_y - float(i) * (seg_h + seg_gap)
+		var sy_bot := baked_led_bot.y - float(i) * (seg_h + seg_gap)
 		var sy_top := sy_bot - seg_h
-		var frac_mid := clampf(((sy_top + sy_bot) * 0.5 - top_y) / maxf(1.0, total_h), 0.0, 1.0)
-		var vcx := _rail_cx_at(frac_mid) + vu_offset_x
+		var frac_top := clampf((sy_top - baked_led_top.y) / maxf(1.0, total_led_h), 0.0, 1.0)
+		var frac_bot := clampf((sy_bot - baked_led_top.y) / maxf(1.0, total_led_h), 0.0, 1.0)
+		var cx_top := baked_led_top.lerp(baked_led_bot, frac_top).x
+		var cx_bot := baked_led_top.lerp(baked_led_bot, frac_bot).x
+		var hw := baked_led_w * 0.44
 		var is_lit := (i < lit_segs)
-		var col := COL_LED_OFF
-		if is_lit:
-			if i >= 8:
-				col = COL_LED_RED
-			elif i >= 6:
-				col = COL_LED_AMBER
-			else:
-				col = COL_LED_GREEN
-			# 柔和發光暈
-			draw_rect(Rect2(vcx - 2.0, sy_top - 1.5, vu_w + 4.0, seg_h + 3.0), Color(col.r, col.g, col.b, 0.22), true)
-		var seg_sb := StyleBoxFlat.new()
-		seg_sb.bg_color = col
-		seg_sb.set_corner_radius_all(2)
-		draw_style_box(seg_sb, Rect2(vcx, sy_top, vu_w, seg_h))
+		if not is_lit:
+			continue
+		var col := COL_LED_GREEN
+		if i >= 8:
+			col = COL_LED_RED
+		elif i >= 6:
+			col = COL_LED_AMBER
 
-	# 6) 立體金屬推桿帽（含立體陰影、金屬斜面、中央深色指槽）
-	var cap_w := clampf(w * 0.175, 34.0, 46.0)
-	var cap_h := clampf(h * 0.068, 22.0, 28.0)
-	var cap_rect := Rect2(knob_cx - cap_w * 0.5, knob_y - cap_h * 0.5, cap_w, cap_h)
-	# 底部投射陰影
+		# 柔和外暈
+		var glow_poly := PackedVector2Array([
+			Vector2(cx_top - hw - 3.0, sy_top - 2.0),
+			Vector2(cx_top + hw + 3.0, sy_top - 2.0),
+			Vector2(cx_bot + hw + 3.0, sy_bot + 2.0),
+			Vector2(cx_bot - hw - 3.0, sy_bot + 2.0),
+		])
+		draw_colored_polygon(glow_poly, Color(col.r, col.g, col.b, 0.28))
+
+		# LED 主發光面
+		var led_poly := PackedVector2Array([
+			Vector2(cx_top - hw, sy_top),
+			Vector2(cx_top + hw, sy_top),
+			Vector2(cx_bot + hw, sy_bot),
+			Vector2(cx_bot - hw, sy_bot),
+		])
+		draw_colored_polygon(led_poly, col)
+
+		# 頂部微高光條
+		draw_line(
+			Vector2(cx_top - hw + 2.0, sy_top + 2.0),
+			Vector2(cx_top + hw - 2.0, sy_top + 2.0),
+			Color(1.0, 1.0, 1.0, 0.42),
+			1.4
+		)
+
+	# 4) 立體 machined 黃銅推桿帽（直接騎喺底圖滑槽上）
+	var cap_w := 56.0
+	var cap_h := 32.0
+	var cap_rect := Rect2(knob_pos.x - cap_w * 0.5, knob_pos.y - cap_h * 0.5, cap_w, cap_h)
 	var c_sh := StyleBoxFlat.new()
-	c_sh.bg_color = Color(0.0, 0.01, 0.04, 0.68)
+	c_sh.bg_color = Color(0.0, 0.01, 0.04, 0.72)
 	c_sh.set_corner_radius_all(5)
-	draw_style_box(c_sh, Rect2(cap_rect.position + Vector2(2.5, 4.5), cap_rect.size))
-	# 推桿帽主體
+	draw_style_box(c_sh, Rect2(cap_rect.position + Vector2(3.0, 5.0), cap_rect.size))
+
 	var cap_sb := StyleBoxFlat.new()
-	cap_sb.bg_color = Color(0.98, 0.87, 0.50, 1.0) if (focused or _dragging) else Color(0.86, 0.72, 0.38, 1.0)
-	cap_sb.border_color = Color(0.24, 0.16, 0.04, 0.96)
+	cap_sb.bg_color = Color(0.99, 0.89, 0.52, 1.0) if (focused or _dragging) else Color(0.88, 0.72, 0.36, 1.0)
+	cap_sb.border_color = Color(0.22, 0.14, 0.04, 0.98)
 	cap_sb.set_border_width_all(2)
 	cap_sb.set_corner_radius_all(5)
 	draw_style_box(cap_sb, cap_rect)
-	# 頂部高光與中央凹陷防滑線
-	draw_line(Vector2(cap_rect.position.x + 4.0, cap_rect.position.y + 3.5), Vector2(cap_rect.end.x - 4.0, cap_rect.position.y + 3.5), Color(1.0, 0.98, 0.86, 0.88), 1.6)
-	draw_line(Vector2(cap_rect.position.x + 6.0, knob_y), Vector2(cap_rect.end.x - 6.0, knob_y), Color(0.22, 0.14, 0.04, 0.92), 2.6)
-	draw_line(Vector2(cap_rect.position.x + 6.0, knob_y + 2.5), Vector2(cap_rect.end.x - 6.0, knob_y + 2.5), Color(1.0, 0.94, 0.72, 0.65), 1.2)
 
-	# 7) 底部狀態指示燈（MUTE 紅燈 / 即時音量%）
-	var status_y := bot_y + clampf(h * 0.068, 22.0, 28.0)
-	var status_fs := clampi(int(round(h * 0.046)), 14, 18)
+	# 頂部金屬反光＋中央凹陷指槽
+	draw_line(Vector2(cap_rect.position.x + 5.0, cap_rect.position.y + 4.0), Vector2(cap_rect.end.x - 5.0, cap_rect.position.y + 4.0), Color(1.0, 0.98, 0.88, 0.90), 1.8)
+	draw_line(Vector2(cap_rect.position.x + 7.0, knob_pos.y), Vector2(cap_rect.end.x - 7.0, knob_pos.y), Color(0.20, 0.12, 0.03, 0.94), 3.0)
+	draw_line(Vector2(cap_rect.position.x + 7.0, knob_pos.y + 3.0), Vector2(cap_rect.end.x - 7.0, knob_pos.y + 3.0), Color(1.0, 0.94, 0.72, 0.72), 1.2)
+
+	# 5) 底部精緻音量百分比 / MUTE 指示
 	var is_muted := (not effective_active or volume == 0)
 	var status_text := "MUTE" if is_muted else ("%d%%" % volume)
-	var status_col := COL_LED_RED if is_muted else Color(0.62, 0.95, 0.78, 0.96)
+	var status_col := COL_LED_RED if is_muted else Color(0.68, 0.98, 0.80, 0.98)
+	var status_fs := 16
 	var sw := font.get_string_size(status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_fs).x
-	var scx := cx_bot + w * 0.07
-	var led_x := scx - (sw + 14.0) * 0.5
-	draw_circle(Vector2(led_x + 4.0, status_y - float(status_fs) * 0.34), 4.2, status_col)
-	if is_muted:
-		draw_circle(Vector2(led_x + 4.0, status_y - float(status_fs) * 0.34), 7.5, Color(1.0, 0.2, 0.18, 0.26))
-	draw_string(font, Vector2(led_x + 13.0, status_y), status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_fs, status_col)
+	var scx := (baked_slot_bot.x + baked_led_bot.x) * 0.5
+	var sy := baked_slot_bot.y + 30.0
+	var badge := StyleBoxFlat.new()
+	badge.bg_color = Color(0.04, 0.09, 0.18, 0.88)
+	badge.border_color = Color(status_col.r, status_col.g, status_col.b, 0.55)
+	badge.set_border_width_all(1)
+	badge.set_corner_radius_all(6)
+	draw_style_box(badge, Rect2(scx - sw * 0.5 - 12.0, sy - float(status_fs) - 3.0, sw + 24.0, float(status_fs) + 10.0))
+	draw_string(font, Vector2(scx - sw * 0.5, sy), status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, status_fs, status_col)
+
+
+func _draw_legacy_fader(w: float, h: float) -> void:
+	var font := _ui_font()
+	var top_pt := _rail_pos_at(0.0)
+	var bot_pt := _rail_pos_at(1.0)
+	var half_slot := 6.5
+	var slot_poly := PackedVector2Array([
+		top_pt + Vector2(-half_slot, 0.0),
+		top_pt + Vector2(half_slot, 0.0),
+		bot_pt + Vector2(half_slot, 0.0),
+		bot_pt + Vector2(-half_slot, 0.0),
+	])
+	draw_colored_polygon(slot_poly, COL_SLOT_BG)
+
+	var vol_frac := clampf(float(volume) / 100.0, 0.0, 1.0)
+	var knob_pos := _rail_pos_at(1.0 - vol_frac)
+	var cap_rect := Rect2(knob_pos.x - 20.0, knob_pos.y - 12.0, 40.0, 24.0)
+	var cap_sb := StyleBoxFlat.new()
+	cap_sb.bg_color = Color(0.90, 0.74, 0.36, 1.0)
+	cap_sb.set_corner_radius_all(4)
+	draw_style_box(cap_sb, cap_rect)
+	var status_text := "MUTE" if (not effective_active or volume == 0) else ("%d%%" % volume)
+	draw_string(font, Vector2(w * 0.35, h - 10.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.68, 0.96, 0.78, 1.0))
