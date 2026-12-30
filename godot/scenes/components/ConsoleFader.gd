@@ -3,10 +3,11 @@ extends Control
 ## - baked_slot_mode = true（v4 全屏控台特寫）：
 ##   背景完全透明，嚴格對齊底圖烤入的推桿軌道與 LED 燈柱槽。
 ##   LED 燈條高度完全跟隨實際音量百分比亮起（0% 全暗、60% 亮 6 格、100% 全亮），
-##   絕不做無意義的隨機跳動動畫。
-##   繪製 3D 雕塑立體黃銅推桿帽（雙斜面＋凹陷指槽＋金屬高光）、10 段 LED 燈格與底部音量指示。
+##   使用商用級手繪凹面黃銅推桿帽精靈圖（console-fader-cap.webp），絕不做無意義跳動動畫。
 
 signal volume_changed(new_volume: int)
+
+const TEX_FADER_CAP: Texture2D = preload("res://assets/art/ui/console-fader-cap.webp")
 
 const COL_FOCUS_BORDER := Color(1.0, 0.85, 0.34, 0.95)
 const COL_SLOT_BG := Color(0.015, 0.028, 0.065, 0.96)
@@ -210,11 +211,11 @@ func _draw_baked_slot(_w: float, _h: float) -> void:
 	# 1) 聚焦／懸停時畫克制暖金外框
 	if focused or _hovered:
 		var halo_poly := PackedVector2Array([
-			slot_top + Vector2(-26.0 * sx, -12.0 * sy),
+			slot_top + Vector2(-28.0 * sx, -12.0 * sy),
 			led_top + Vector2(led_w * 0.5 + 10.0 * sx, -12.0 * sy),
 			led_bot + Vector2(led_w * 0.5 + 10.0 * sx, 12.0 * sy),
-			slot_bot + Vector2(-26.0 * sx, 12.0 * sy),
-			slot_top + Vector2(-26.0 * sx, -12.0 * sy),
+			slot_bot + Vector2(-28.0 * sx, 12.0 * sy),
+			slot_top + Vector2(-28.0 * sx, -12.0 * sy),
 		])
 		draw_polyline(halo_poly, COL_FOCUS_BORDER if focused else Color(1.0, 0.85, 0.36, 0.40), 2.2 if focused else 1.3, true)
 
@@ -259,7 +260,6 @@ func _draw_baked_slot(_w: float, _h: float) -> void:
 		elif i >= 6:
 			col = COL_LED_AMBER
 
-		# 柔和外暈
 		var glow_poly := PackedVector2Array([
 			Vector2(cx_top - hw - 3.0, sy_top - 1.5),
 			Vector2(cx_top + hw + 3.0, sy_top - 1.5),
@@ -268,7 +268,6 @@ func _draw_baked_slot(_w: float, _h: float) -> void:
 		])
 		draw_colored_polygon(glow_poly, Color(col.r, col.g, col.b, 0.28))
 
-		# LED 主發光面＋中心亮芯
 		draw_colored_polygon(led_poly, col)
 		var inner_poly := PackedVector2Array([
 			Vector2(cx_top - hw * 0.55, sy_top + 2.0),
@@ -278,57 +277,19 @@ func _draw_baked_slot(_w: float, _h: float) -> void:
 		])
 		draw_colored_polygon(inner_poly, Color(1.0, 1.0, 1.0, 0.28))
 
-	# 4) 3D 雕塑立體黃銅推桿帽（雙斜面＋凹陷指槽＋投射陰影，對標審批參考圖！）
-	var cap_w := 50.0 * sx
-	var cap_h := 36.0 * sy
+	# 4) 商用級手繪凹面黃銅推桿帽精靈圖（保持 160:88 比例＋立體投射陰影）
+	var cap_w := 64.0 * sx
+	var cap_h := 35.2 * sy
 	var cap_rect := Rect2(knob_pos.x - cap_w * 0.5, knob_pos.y - cap_h * 0.5, cap_w, cap_h)
 
-	# 柔和深投射陰影
 	var c_sh := StyleBoxFlat.new()
-	c_sh.bg_color = Color(0.0, 0.01, 0.04, 0.68)
-	c_sh.set_corner_radius_all(5)
-	draw_style_box(c_sh, Rect2(cap_rect.position + Vector2(3.0 * sx, 6.0 * sy), cap_rect.size))
+	c_sh.bg_color = Color(0.0, 0.01, 0.04, 0.65)
+	c_sh.set_corner_radius_all(6)
+	draw_style_box(c_sh, Rect2(cap_rect.position + Vector2(3.0 * sx, 7.0 * sy), cap_rect.size * Vector2(0.92, 0.78)))
 
-	# 深古銅外殼底座
-	var base_sb := StyleBoxFlat.new()
-	base_sb.bg_color = Color(0.42, 0.28, 0.08, 1.0)
-	base_sb.border_color = Color(0.18, 0.11, 0.02, 0.98)
-	base_sb.set_border_width_all(2)
-	base_sb.set_corner_radius_all(5)
-	draw_style_box(base_sb, cap_rect)
-
-	var inner := cap_rect.grow(-2.5)
-	var hi_boost := 1.08 if (focused or _dragging) else 1.0
-	# 上斜面（香檳拉絲金）
-	var top_face := Rect2(inner.position.x, inner.position.y, inner.size.x, inner.size.y * 0.36)
-	draw_rect(top_face, Color(minf(1.0, 0.96 * hi_boost), minf(1.0, 0.84 * hi_boost), minf(1.0, 0.50 * hi_boost), 1.0), true)
-	# 中央凹陷指槽（深古銅陰影）
-	var groove_y := inner.position.y + inner.size.y * 0.36
-	var groove_h := inner.size.y * 0.24
-	draw_rect(Rect2(inner.position.x, groove_y, inner.size.x, groove_h), Color(0.32, 0.20, 0.05, 1.0), true)
-	# 下斜面（暖古銅金）
-	var bot_y := groove_y + groove_h
-	var bot_h := inner.end.y - bot_y
-	draw_rect(Rect2(inner.position.x, bot_y, inner.size.x, bot_h * 0.72), Color(minf(1.0, 0.86 * hi_boost), minf(1.0, 0.69 * hi_boost), minf(1.0, 0.30 * hi_boost), 1.0), true)
-	# 最底暗收邊
-	draw_rect(Rect2(inner.position.x, bot_y + bot_h * 0.72, inner.size.x, bot_h * 0.28), Color(0.50, 0.34, 0.10, 1.0), true)
-
-	# 頂緣鏡面高光＋指槽上下銳利反光線
-	draw_line(
-		Vector2(inner.position.x + 2.0, inner.position.y + 1.5),
-		Vector2(inner.end.x - 2.0, inner.position.y + 1.5),
-		Color(1.0, 0.99, 0.90, 0.92), 1.6, true
-	)
-	draw_line(
-		Vector2(inner.position.x + 3.0, groove_y + 1.0),
-		Vector2(inner.end.x - 3.0, groove_y + 1.0),
-		Color(0.14, 0.08, 0.01, 0.92), 1.4, true
-	)
-	draw_line(
-		Vector2(inner.position.x + 3.0, bot_y + 1.0),
-		Vector2(inner.end.x - 3.0, bot_y + 1.0),
-		Color(1.0, 0.96, 0.78, 0.85), 1.5, true
-	)
+	var tint := Color(1.12, 1.08, 0.96, 1.0) if (focused or _dragging) else Color.WHITE
+	if TEX_FADER_CAP != null:
+		draw_texture_rect(TEX_FADER_CAP, cap_rect, false, tint)
 
 	# 5) 底部克制音量百分比指示（收於底板內緣，絕不壓線）
 	var is_muted := (not effective_active or volume == 0)
@@ -362,10 +323,8 @@ func _draw_legacy_fader(w: float, h: float) -> void:
 
 	var vol_frac := clampf(float(volume) / 100.0, 0.0, 1.0)
 	var knob_pos := _rail_pos_at(1.0 - vol_frac)
-	var cap_rect := Rect2(knob_pos.x - 20.0, knob_pos.y - 12.0, 40.0, 24.0)
-	var cap_sb := StyleBoxFlat.new()
-	cap_sb.bg_color = Color(0.90, 0.74, 0.36, 1.0)
-	cap_sb.set_corner_radius_all(4)
-	draw_style_box(cap_sb, cap_rect)
+	var cap_rect := Rect2(knob_pos.x - 24.0, knob_pos.y - 13.0, 48.0, 26.0)
+	if TEX_FADER_CAP != null:
+		draw_texture_rect(TEX_FADER_CAP, cap_rect, false, Color.WHITE)
 	var status_text := "MUTE" if (not effective_active or volume == 0) else ("%d%%" % volume)
 	draw_string(font, Vector2(w * 0.35, h - 10.0), status_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color(0.68, 0.96, 0.78, 1.0))

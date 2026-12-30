@@ -4,39 +4,27 @@
 [ext_resource type="StyleBox" path="res://theme/styleboxes/btn_royal_blue.tres" id="11_royal_blue"]
 [ext_resource type="StyleBox" path="res://theme/styleboxes/panel_qr_card.tres" id="15_qr_card"]
 [ext_resource type="Texture2D" path="res://assets/art/ui/backstage-control-royal.webp" id="16_backstage_bg"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/curtain-panel-royal.webp" id="17_curtain_bg"]
 [ext_resource type="Shader" path="res://shaders/perspective_quad.gdshader" id="18_oled_shader"]
 [ext_resource type="Script" path="res://scenes/components/ConsoleOledProjection.gd" id="19_oled_proj"]
 [ext_resource type="Script" path="res://scenes/components/OledIcon.gd" id="20_oled_icon"]
+[ext_resource type="Shader" path="res://shaders/edge_feather_h.gdshader" id="21_edge_feather"]
+[ext_resource type="Texture2D" path="res://assets/art/ui/console-close-coin.webp" id="22_close_coin"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_gold"]
-bg_color = Color(0.84, 0.67, 0.30, 0.98)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1.0, 0.90, 0.56, 1.0)
-corner_radius_top_left = 36
-corner_radius_top_right = 36
-corner_radius_bottom_right = 36
-corner_radius_bottom_left = 36
-shadow_color = Color(0.0, 0.02, 0.06, 0.58)
-shadow_size = 8
-shadow_offset = Vector2(0, 4)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_close_coin"]
+texture = ExtResource("22_close_coin")
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_close_gold_hover"]
-bg_color = Color(0.96, 0.80, 0.38, 1.0)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1.0, 0.96, 0.72, 1.0)
-corner_radius_top_left = 36
-corner_radius_top_right = 36
-corner_radius_bottom_right = 36
-corner_radius_bottom_left = 36
-shadow_color = Color(1.0, 0.84, 0.30, 0.45)
-shadow_size = 12
-shadow_offset = Vector2(0, 3)
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_close_coin_hover"]
+texture = ExtResource("22_close_coin")
+modulate_color = Color(1.14, 1.09, 0.96, 1.0)
+
+[sub_resource type="StyleBoxTexture" id="StyleBoxTexture_close_coin_pressed"]
+texture = ExtResource("22_close_coin")
+modulate_color = Color(0.86, 0.82, 0.74, 1.0)
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_edge_feather"]
+shader = ExtResource("21_edge_feather")
+shader_parameter/feather_width = 0.024
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_oled"]
 shader = ExtResource("18_oled_shader")
@@ -52,72 +40,72 @@ content_margin_left = 32.0
 content_margin_top = 24.0
 content_margin_right = 32.0
 content_margin_bottom = 24.0
-bg_color = Color(0.075, 0.145, 0.255, 0.72)
+bg_color = Color(0.068, 0.140, 0.252, 0.80)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
-border_color = Color(0.96, 0.82, 0.40, 0.86)
+border_color = Color(0.98, 0.84, 0.42, 0.92)
 corner_radius_top_left = 24
 corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
-shadow_color = Color(1.0, 0.82, 0.28, 0.18)
-shadow_size = 12
+shadow_color = Color(1.0, 0.82, 0.28, 0.22)
+shadow_size = 14
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_gold_focus"]
 content_margin_left = 32.0
 content_margin_top = 24.0
 content_margin_right = 32.0
 content_margin_bottom = 24.0
-bg_color = Color(0.14, 0.23, 0.36, 0.90)
+bg_color = Color(0.135, 0.235, 0.375, 0.94)
 border_width_left = 5
 border_width_top = 5
 border_width_right = 5
 border_width_bottom = 5
-border_color = Color(1.0, 0.90, 0.48, 1.0)
+border_color = Color(1.0, 0.92, 0.52, 1.0)
 corner_radius_top_left = 24
 corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
-shadow_color = Color(1.0, 0.84, 0.30, 0.42)
-shadow_size = 20
+shadow_color = Color(1.0, 0.84, 0.30, 0.48)
+shadow_size = 22
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_cyan"]
 content_margin_left = 32.0
 content_margin_top = 24.0
 content_margin_right = 32.0
 content_margin_bottom = 24.0
-bg_color = Color(0.045, 0.125, 0.240, 0.72)
+bg_color = Color(0.042, 0.122, 0.242, 0.80)
 border_width_left = 4
 border_width_top = 4
 border_width_right = 4
 border_width_bottom = 4
-border_color = Color(0.32, 0.74, 0.96, 0.76)
+border_color = Color(0.36, 0.78, 0.98, 0.84)
 corner_radius_top_left = 24
 corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
-shadow_color = Color(0.28, 0.72, 0.98, 0.14)
-shadow_size = 10
+shadow_color = Color(0.28, 0.72, 0.98, 0.18)
+shadow_size = 12
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_tile_cyan_focus"]
 content_margin_left = 32.0
 content_margin_top = 24.0
 content_margin_right = 32.0
 content_margin_bottom = 24.0
-bg_color = Color(0.09, 0.22, 0.38, 0.92)
+bg_color = Color(0.088, 0.228, 0.392, 0.94)
 border_width_left = 5
 border_width_top = 5
 border_width_right = 5
 border_width_bottom = 5
-border_color = Color(0.56, 0.92, 1.0, 1.0)
+border_color = Color(0.60, 0.94, 1.0, 1.0)
 corner_radius_top_left = 24
 corner_radius_top_right = 24
 corner_radius_bottom_right = 24
 corner_radius_bottom_left = 24
-shadow_color = Color(0.34, 0.82, 1.0, 0.40)
-shadow_size = 18
+shadow_color = Color(0.34, 0.82, 1.0, 0.44)
+shadow_size = 20
 
 [node name="SettingsBackend" type="Control" unique_id=451459162]
 process_mode = 3
@@ -129,7 +117,8 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_script")
 
-[node name="BackdropCurtain" type="ColorRect" parent="." unique_id=1943710530]
+[node name="BackdropCurtain" type="TextureRect" parent="." unique_id=1943710530]
+modulate = Color(0.54, 0.64, 0.86, 1.0)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -137,7 +126,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.025, 0.068, 0.165, 1.0)
+texture = ExtResource("17_curtain_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="ConsoleAspect" type="AspectRatioContainer" parent="." unique_id=1943710531]
 layout_mode = 1
@@ -155,6 +146,7 @@ alignment_vertical = 1
 layout_mode = 2
 
 [node name="BackstageBg" type="TextureRect" parent="ConsoleAspect/StageCanvas" unique_id=1943710537]
+material = SubResource("ShaderMaterial_edge_feather")
 texture_filter = 4
 layout_mode = 1
 anchors_preset = 15
@@ -503,20 +495,16 @@ layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -72.0
-offset_top = 0.0
-offset_right = 0.0
-offset_bottom = 72.0
+offset_left = -22.0
+offset_top = -28.0
+offset_right = 56.0
+offset_bottom = 50.0
 grow_horizontal = 0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(0.22, 0.13, 0.02, 1.0)
-theme_override_colors/font_hover_color = Color(0.14, 0.08, 0.01, 1.0)
-theme_override_colors/font_pressed_color = Color(0.14, 0.08, 0.01, 1.0)
-theme_override_font_sizes/font_size = 42
-theme_override_styles/normal = SubResource("StyleBoxFlat_close_gold")
-theme_override_styles/pressed = SubResource("StyleBoxFlat_close_gold_hover")
-theme_override_styles/hover = SubResource("StyleBoxFlat_close_gold_hover")
-theme_override_styles/disabled = SubResource("StyleBoxFlat_close_gold")
-theme_override_styles/focus = SubResource("StyleBoxFlat_close_gold")
-text = "×"
+theme_override_styles/normal = SubResource("StyleBoxTexture_close_coin")
+theme_override_styles/pressed = SubResource("StyleBoxTexture_close_coin_pressed")
+theme_override_styles/hover = SubResource("StyleBoxTexture_close_coin_hover")
+theme_override_styles/disabled = SubResource("StyleBoxTexture_close_coin")
+theme_override_styles/focus = SubResource("StyleBoxTexture_close_coin_hover")
+text = ""

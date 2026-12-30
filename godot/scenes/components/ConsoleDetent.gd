@@ -1,10 +1,13 @@
 extends Control
 ## 透視貼合式金屬滑動檔位開關（ConsoleDetent）。
 ## - baked_slot_mode = true（v4 全屏控台特寫）：背景完全透明，直接貼合底圖已烤入的
-##   黃銅銘牌、標題與凹槽軌道，只繪製 3D 雕塑拉絲黃銅滑塊與凹槽正下方的蝕刻檔位刻度。
+##   黃銅銘牌、標題與凹槽軌道，使用手繪商用級 3D 雕塑黃銅推鈕素材（console-knob-brass.webp）
+##   搭配凹槽正下方的蝕刻檔位刻度。
 ## - baked_slot_mode = false（舊版兼容）：自繪梯形凹槽＋標題＋刻度＋滑塊。
 
 signal index_changed(new_index: int)
+
+const TEX_KNOB: Texture2D = preload("res://assets/art/ui/console-knob-brass.webp")
 
 const COL_SLOT_BG := Color(0.032, 0.068, 0.145, 0.64)
 const COL_SLOT_HOVER := Color(0.055, 0.108, 0.215, 0.74)
@@ -214,15 +217,10 @@ func _draw_baked_slot(w: float, h: float) -> void:
 		fill_sb.set_corner_radius_all(3)
 		draw_style_box(fill_sb, Rect2(tr.position.x + 2.0, track_cy - fill_h * 0.5, maxf(6.0, knob_x - tr.position.x - 2.0), fill_h))
 
-	# 3) 緊湊 3D 雕塑黃銅滑塊尺寸（先計算，確保下方刻度文字絕對唔會重疊！）
-	var knob_w := 22.0
-	var knob_h := 20.0
-	var knob_bot := track_cy + knob_h * 0.5
-
-	# 4) 刻度圓釘＋凹槽下方清晰蝕刻檔位標籤（與滑塊保留明確呼吸間距）
+	# 3) 刻度圓釘＋凹槽下方清晰蝕刻檔位標籤（與推鈕保持明確間距）
 	var count := options.size()
-	var opt_fs := clampi(int(round(h * 0.31)), 13, 15)
-	var opt_y := h - 4.0
+	var opt_fs := clampi(int(round(h * 0.30)), 13, 15)
+	var opt_y := h - 3.0
 	for i in range(count):
 		var frac := float(i) / float(maxi(1, count - 1)) if count > 1 else 0.5
 		var tx := tr.position.x + tr.size.x * frac
@@ -237,7 +235,6 @@ func _draw_baked_slot(w: float, h: float) -> void:
 		var lw := font.get_string_size(lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs).x
 		var lx := clampf(tx - lw * 0.5, 4.0, w - lw - 4.0)
 		if is_sel:
-			# 暖銅金嵌入式微光標籤（融於黃銅銘牌，絕不用突兀深藍方塊）
 			var pill := StyleBoxFlat.new()
 			pill.bg_color = Color(0.24, 0.14, 0.03, 0.88)
 			pill.border_color = Color(1.0, 0.86, 0.40, 0.92)
@@ -251,41 +248,19 @@ func _draw_baked_slot(w: float, h: float) -> void:
 			draw_string(font, Vector2(lx + 0.8, opt_y + 1.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs, Color(1.0, 0.93, 0.72, 0.36))
 			draw_string(font, Vector2(lx, opt_y), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs, COL_ETCH_DIM)
 
-	# 5) 3D 雕塑拉絲黃銅滑塊（斜面高光＋雙刻紋指槽＋自然投射陰影）
+	# 4) 商用級手繪 3D 拉絲黃銅滑塊精靈圖（保持 4:5 比例＋柔和投影）
+	var knob_h := clampf(h * 0.56, 22.0, 28.0)
+	var knob_w := knob_h * 0.80
 	var knob_rect := Rect2(knob_x - knob_w * 0.5, track_cy - knob_h * 0.5, knob_w, knob_h)
-	# 柔和投射陰影
-	var k_sh := StyleBoxFlat.new()
-	k_sh.bg_color = Color(0.04, 0.02, 0.0, 0.58)
-	k_sh.set_corner_radius_all(4)
-	draw_style_box(k_sh, Rect2(knob_rect.position + Vector2(2.0, 3.5), knob_rect.size))
 
-	# 外框深古銅底座
-	var k_base := StyleBoxFlat.new()
-	k_base.bg_color = Color(0.56, 0.39, 0.12, 1.0)
-	k_base.border_color = Color(0.20, 0.12, 0.02, 0.98)
-	k_base.set_border_width_all(1)
-	k_base.set_corner_radius_all(4)
-	draw_style_box(k_base, knob_rect)
+	var sh_sb := StyleBoxFlat.new()
+	sh_sb.bg_color = Color(0.03, 0.015, 0.0, 0.56)
+	sh_sb.set_corner_radius_all(5)
+	draw_style_box(sh_sb, Rect2(knob_rect.position + Vector2(2.0, 3.5), knob_rect.size * Vector2(0.84, 0.88)))
 
-	# 上半斜面（香檳金高光面）
-	var top_col := Color(1.0, 0.92, 0.62, 1.0) if (focused or _dragging) else Color(0.95, 0.82, 0.46, 1.0)
-	var mid_col := Color(0.92, 0.75, 0.34, 1.0) if (focused or _dragging) else Color(0.82, 0.64, 0.26, 1.0)
-	var bot_col := Color(0.62, 0.44, 0.14, 1.0)
-	var inner := knob_rect.grow(-2.0)
-	draw_rect(Rect2(inner.position.x, inner.position.y, inner.size.x, inner.size.y * 0.38), top_col, true)
-	draw_rect(Rect2(inner.position.x, inner.position.y + inner.size.y * 0.38, inner.size.x, inner.size.y * 0.36), mid_col, true)
-	draw_rect(Rect2(inner.position.x, inner.position.y + inner.size.y * 0.74, inner.size.x, inner.size.y * 0.26), bot_col, true)
-
-	# 頂緣極細高光＋兩條立體縱向防滑刻紋
-	draw_line(
-		Vector2(inner.position.x + 1.0, inner.position.y + 1.0),
-		Vector2(inner.end.x - 1.0, inner.position.y + 1.0),
-		Color(1.0, 0.99, 0.90, 0.92), 1.4, true
-	)
-	for frac_g: float in [0.35, 0.65]:
-		var gx: float = inner.position.x + inner.size.x * frac_g
-		draw_line(Vector2(gx, inner.position.y + 4.0), Vector2(gx, inner.end.y - 4.0), Color(0.24, 0.14, 0.03, 0.82), 1.5)
-		draw_line(Vector2(gx + 1.2, inner.position.y + 4.0), Vector2(gx + 1.2, inner.end.y - 4.0), Color(1.0, 0.95, 0.74, 0.60), 1.0)
+	var tint := Color(1.12, 1.08, 0.98, 1.0) if (focused or _dragging) else Color.WHITE
+	if TEX_KNOB != null:
+		draw_texture_rect(TEX_KNOB, knob_rect, false, tint)
 
 
 func _draw_legacy_plate(w: float, h: float) -> void:
@@ -356,12 +331,8 @@ func _draw_legacy_plate(w: float, h: float) -> void:
 		var lx := clampf(tx - lw * 0.5, tr.position.x - 10.0, tr.end.x - lw + 10.0)
 		draw_string(font, Vector2(lx, opt_y), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs, COL_TICK_ACTIVE if is_sel else COL_TICK_DIM)
 
-	var knob_w := clampf(h * 0.24, 18.0, 24.0)
 	var knob_h := clampf(h * 0.36, 26.0, 34.0)
+	var knob_w := knob_h * 0.80
 	var knob_rect := Rect2(knob_x - knob_w * 0.5, tr.position.y + tr.size.y * 0.5 - knob_h * 0.5, knob_w, knob_h)
-	var k_sb := StyleBoxFlat.new()
-	k_sb.bg_color = Color(0.98, 0.86, 0.48, 1.0) if (focused or _dragging) else Color(0.88, 0.72, 0.34, 1.0)
-	k_sb.border_color = Color(0.28, 0.18, 0.05, 0.96)
-	k_sb.set_border_width_all(2)
-	k_sb.set_corner_radius_all(5)
-	draw_style_box(k_sb, knob_rect)
+	if TEX_KNOB != null:
+		draw_texture_rect(TEX_KNOB, knob_rect, false, Color.WHITE)
