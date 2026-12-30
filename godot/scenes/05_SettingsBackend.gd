@@ -156,39 +156,39 @@ func _build_console_detents() -> void:
 	for child in rules_box.get_children():
 		child.queue_free()
 
-	# Plate 1: 每回合秒數（凹槽 y=653, x=426..640）
+	# Plate 1: 每回合秒數（實測凹槽 x=416..643, cy=662.5）
 	_detent_time = ConsoleDetent.new()
 	_detent_time.name = "DetentTurnSeconds"
 	_detent_time.call("configure", "每回合秒數", PackedStringArray(["60秒", "90秒", "120秒"]), 1)
-	_detent_time.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
+	_detent_time.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
 	_detent_time.connect("index_changed", _on_time_detent_changed)
 	rules_box.add_child(_detent_time)
-	_anchor_rect(_detent_time, 412.0, 634.0, 654.0, 706.0)
+	_anchor_rect(_detent_time, 404.0, 646.0, 656.0, 718.0)
 
-	# Plate 2: 回合數（凹槽 y=745, x=395..624）
+	# Plate 2: 回合數（實測凹槽 x=395..624, cy=749.0）
 	_detent_rounds = ConsoleDetent.new()
 	_detent_rounds.name = "DetentRounds"
 	_detent_rounds.call("configure", "回合數", PackedStringArray(["1輪", "2輪", "3輪"]), 1)
-	_detent_rounds.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
+	_detent_rounds.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
 	_detent_rounds.connect("index_changed", _on_rounds_detent_changed)
 	rules_box.add_child(_detent_rounds)
-	_anchor_rect(_detent_rounds, 381.0, 726.0, 638.0, 798.0)
+	_anchor_rect(_detent_rounds, 383.0, 732.0, 636.0, 804.0)
 
-	# Plate 3: 跳過次數（凹槽 y=844, x=372..610）
+	# Plate 3: 跳過次數（實測凹槽 x=372..609, cy=849.0）
 	_detent_skips = ConsoleDetent.new()
 	_detent_skips.name = "DetentMaxSkips"
 	_detent_skips.call("configure", "跳過次數", PackedStringArray(["停用", "1次", "3次", "5次"]), 2)
-	_detent_skips.call("enable_baked_slot_mode", Rect2(0.06, 0.16, 0.88, 0.24))
+	_detent_skips.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
 	_detent_skips.connect("index_changed", _on_skips_detent_changed)
 	rules_box.add_child(_detent_skips)
-	_anchor_rect(_detent_skips, 358.0, 825.0, 624.0, 898.0)
+	_anchor_rect(_detent_skips, 360.0, 832.0, 622.0, 904.0)
 
-	# Plate 4: 犯規扣分 ON/OFF 翹板開關（內凹框 y=935..985, x=494..599）
+	# Plate 4: 犯規扣分 ON/OFF 翹板開關（實測凹框 x=492..598, y=936..994；左側留白蝕刻狀態）
 	_rocker_foul = ConsoleRockerSwitch.new()
 	_rocker_foul.name = "RockerFoulPenalty"
 	_rocker_foul.connect("toggled_state", _on_foul_rocker_toggled)
 	rules_box.add_child(_rocker_foul)
-	_anchor_rect(_rocker_foul, 480.0, 926.0, 614.0, 996.0)
+	_anchor_rect(_rocker_foul, 430.0, 934.0, 600.0, 996.0)
 
 
 func _build_console_faders() -> void:
@@ -197,33 +197,35 @@ func _build_console_faders() -> void:
 	for child in audio_bay.get_children():
 		child.queue_free()
 
-	# BGM 區（Control 矩形 x=780..956, y=680..1015）
+	# BGM 區（Control 矩形 x=780..956, y=680..1015；實測軌道與 LED 中心線）
 	_fader_bgm = ConsoleFader.new()
 	_fader_bgm.name = "FaderBGM"
 	_fader_bgm.call("configure", "BGM", null, 80)
 	_fader_bgm.call(
 		"enable_baked_slot_mode",
-		Vector2(839.5 - 780.0, 705.0 - 680.0),
-		Vector2(823.0 - 780.0, 960.0 - 680.0),
-		Vector2(906.5 - 780.0, 705.0 - 680.0),
-		Vector2(901.5 - 780.0, 960.0 - 680.0),
-		22.0
+		Vector2(840.0 - 780.0, 705.0 - 680.0),
+		Vector2(828.0 - 780.0, 955.0 - 680.0),
+		Vector2(906.0 - 780.0, 705.0 - 680.0),
+		Vector2(900.0 - 780.0, 955.0 - 680.0),
+		18.0,
+		Vector2(176.0, 335.0)
 	)
 	_fader_bgm.connect("volume_changed", _on_bgm_volume_changed)
 	audio_bay.add_child(_fader_bgm)
 	_anchor_rect(_fader_bgm, 780.0, 680.0, 956.0, 1015.0)
 
-	# SFX 區（Control 矩形 x=1030..1218, y=680..1015）
+	# SFX 區（Control 矩形 x=1030..1218, y=680..1015；實測軌道與 LED 中心線）
 	_fader_sfx = ConsoleFader.new()
 	_fader_sfx.name = "FaderSFX"
 	_fader_sfx.call("configure", "SFX", null, 80)
 	_fader_sfx.call(
 		"enable_baked_slot_mode",
 		Vector2(1078.0 - 1030.0, 705.0 - 680.0),
-		Vector2(1093.5 - 1030.0, 960.0 - 680.0),
-		Vector2(1152.0 - 1030.0, 705.0 - 680.0),
-		Vector2(1179.0 - 1030.0, 960.0 - 680.0),
-		22.0
+		Vector2(1093.0 - 1030.0, 955.0 - 680.0),
+		Vector2(1146.0 - 1030.0, 705.0 - 680.0),
+		Vector2(1170.5 - 1030.0, 955.0 - 680.0),
+		18.0,
+		Vector2(188.0, 335.0)
 	)
 	_fader_sfx.connect("volume_changed", _on_sfx_volume_changed)
 	audio_bay.add_child(_fader_sfx)
@@ -240,17 +242,17 @@ func _build_keybind_rows() -> void:
 	var row_normal := StyleBoxFlat.new()
 	row_normal.bg_color = Color(0.055, 0.135, 0.255, 0.80)
 	row_normal.border_color = Color(0.32, 0.68, 0.92, 0.55)
-	row_normal.set_border_width_all(1)
-	row_normal.set_corner_radius_all(8)
-	row_normal.content_margin_left = 14.0
-	row_normal.content_margin_right = 14.0
+	row_normal.set_border_width_all(2)
+	row_normal.set_corner_radius_all(14)
+	row_normal.content_margin_left = 26.0
+	row_normal.content_margin_right = 26.0
 	row_normal.content_margin_top = 4.0
 	row_normal.content_margin_bottom = 4.0
 
 	var row_focus := row_normal.duplicate() as StyleBoxFlat
 	row_focus.bg_color = Color(0.14, 0.26, 0.44, 0.96)
 	row_focus.border_color = Color(1.0, 0.86, 0.36, 1.0)
-	row_focus.set_border_width_all(2)
+	row_focus.set_border_width_all(4)
 
 	var actions := Keybinds.get_actions()
 	for i in range(actions.size()):
@@ -260,10 +262,10 @@ func _build_keybind_rows() -> void:
 		btn.name = "Keybind_" + aid
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 42)
+		btn.custom_minimum_size = Vector2(0, 82)
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.add_theme_font_size_override("font_size", 19)
+		btn.add_theme_font_size_override("font_size", 36)
 		btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
 		btn.add_theme_stylebox_override("normal", row_normal)
 		btn.add_theme_stylebox_override("hover", row_focus)
@@ -481,7 +483,7 @@ func _refresh_word_count() -> void:
 		return
 	var gs := _gs()
 	var words: PackedStringArray = gs.get("words") if gs != null else PackedStringArray()
-	word_count_label.text = "目前題庫：%d 題" % words.size()
+	word_count_label.text = "%d 題" % words.size()
 
 
 func _on_time_detent_changed(idx: int) -> void:
