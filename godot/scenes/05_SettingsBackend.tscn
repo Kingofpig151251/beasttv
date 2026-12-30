@@ -216,8 +216,10 @@ theme_override_colors/font_color = Color(0, 0, 0, 0)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 0)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 0)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 0)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0)
+theme_override_constants/outline_size = 0
 theme_override_styles/focus = SubResource("StyleBoxFlat_tile_gold_focus")
-text = ""
+text = "編輯題庫"
 
 [node name="TileContent" type="HBoxContainer" parent="ConsoleAspect/StageCanvas/OledSubViewport/RightScreen/ScreenVBox/ScreenMenuView/BtnResync" unique_id=1427319875]
 layout_mode = 1
@@ -279,8 +281,10 @@ theme_override_colors/font_color = Color(0, 0, 0, 0)
 theme_override_colors/font_focus_color = Color(0, 0, 0, 0)
 theme_override_colors/font_hover_color = Color(0, 0, 0, 0)
 theme_override_colors/font_pressed_color = Color(0, 0, 0, 0)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0)
+theme_override_constants/outline_size = 0
 theme_override_styles/focus = SubResource("StyleBoxFlat_tile_cyan_focus")
-text = ""
+text = "自定義快捷鍵"
 
 [node name="TileContent" type="HBoxContainer" parent="ConsoleAspect/StageCanvas/OledSubViewport/RightScreen/ScreenVBox/ScreenMenuView/BtnKeybinds" unique_id=1811400018]
 layout_mode = 1

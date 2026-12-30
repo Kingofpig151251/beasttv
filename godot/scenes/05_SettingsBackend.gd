@@ -117,8 +117,7 @@ func _ready() -> void:
 	if store != null and store.has_signal("changed") and not store.is_connected("changed", _on_config_changed):
 		store.connect("changed", _on_config_changed)
 
-	btn_resync.text = ""
-	btn_keybinds.text = ""
+	btn_resync.text = "編輯題庫"
 	_set_web_close_visible(_is_web)
 	_show_screen_view("menu")
 	_refresh_rule_labels()
