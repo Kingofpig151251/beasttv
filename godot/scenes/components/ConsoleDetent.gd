@@ -215,14 +215,14 @@ func _draw_baked_slot(w: float, h: float) -> void:
 		draw_style_box(fill_sb, Rect2(tr.position.x + 2.0, track_cy - fill_h * 0.5, maxf(6.0, knob_x - tr.position.x - 2.0), fill_h))
 
 	# 3) 緊湊 3D 雕塑黃銅滑塊尺寸（先計算，確保下方刻度文字絕對唔會重疊！）
-	var knob_w := 24.0
-	var knob_h := 26.0
+	var knob_w := 22.0
+	var knob_h := 20.0
 	var knob_bot := track_cy + knob_h * 0.5
 
 	# 4) 刻度圓釘＋凹槽下方清晰蝕刻檔位標籤（與滑塊保留明確呼吸間距）
 	var count := options.size()
-	var opt_fs := clampi(int(round(h * 0.22)), 14, 17)
-	var opt_y := minf(h - 4.0, knob_bot + float(opt_fs) + 7.0)
+	var opt_fs := clampi(int(round(h * 0.31)), 13, 15)
+	var opt_y := h - 4.0
 	for i in range(count):
 		var frac := float(i) / float(maxi(1, count - 1)) if count > 1 else 0.5
 		var tx := tr.position.x + tr.size.x * frac
@@ -245,7 +245,7 @@ func _draw_baked_slot(w: float, h: float) -> void:
 			pill.set_corner_radius_all(5)
 			pill.shadow_color = Color(1.0, 0.78, 0.22, 0.28)
 			pill.shadow_size = 4
-			draw_style_box(pill, Rect2(lx - 6.0, opt_y - float(opt_fs) - 1.0, lw + 12.0, float(opt_fs) + 5.0))
+			draw_style_box(pill, Rect2(lx - 5.0, opt_y - float(opt_fs) + 1.0, lw + 10.0, float(opt_fs) + 3.0))
 			draw_string(font, Vector2(lx, opt_y), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs, COL_ETCH_ACTIVE)
 		else:
 			draw_string(font, Vector2(lx + 0.8, opt_y + 1.0), lbl, HORIZONTAL_ALIGNMENT_LEFT, -1, opt_fs, Color(1.0, 0.93, 0.72, 0.36))

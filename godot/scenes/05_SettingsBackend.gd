@@ -117,7 +117,8 @@ func _ready() -> void:
 	if store != null and store.has_signal("changed") and not store.is_connected("changed", _on_config_changed):
 		store.connect("changed", _on_config_changed)
 
-	btn_resync.text = "編輯題庫"
+	btn_resync.text = ""
+	btn_keybinds.text = ""
 	_set_web_close_visible(_is_web)
 	_show_screen_view("menu")
 	_refresh_rule_labels()
@@ -160,28 +161,28 @@ func _build_console_detents() -> void:
 	_detent_time = ConsoleDetent.new()
 	_detent_time.name = "DetentTurnSeconds"
 	_detent_time.call("configure", "每回合秒數", PackedStringArray(["60秒", "90秒", "120秒"]), 1)
-	_detent_time.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
+	_detent_time.call("enable_baked_slot_mode", Rect2(0.05, 0.22, 0.90, 0.16))
 	_detent_time.connect("index_changed", _on_time_detent_changed)
 	rules_box.add_child(_detent_time)
-	_anchor_rect(_detent_time, 404.0, 646.0, 656.0, 718.0)
+	_anchor_rect(_detent_time, 404.0, 650.0, 656.0, 692.0)
 
 	# Plate 2: 回合數（實測凹槽 x=395..624, cy=749.0）
 	_detent_rounds = ConsoleDetent.new()
 	_detent_rounds.name = "DetentRounds"
 	_detent_rounds.call("configure", "回合數", PackedStringArray(["1輪", "2輪", "3輪"]), 1)
-	_detent_rounds.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
+	_detent_rounds.call("enable_baked_slot_mode", Rect2(0.05, 0.21, 0.90, 0.14))
 	_detent_rounds.connect("index_changed", _on_rounds_detent_changed)
 	rules_box.add_child(_detent_rounds)
-	_anchor_rect(_detent_rounds, 383.0, 732.0, 636.0, 804.0)
+	_anchor_rect(_detent_rounds, 383.0, 735.0, 636.0, 785.0)
 
 	# Plate 3: 跳過次數（實測凹槽 x=372..609, cy=849.0）
 	_detent_skips = ConsoleDetent.new()
 	_detent_skips.name = "DetentMaxSkips"
 	_detent_skips.call("configure", "跳過次數", PackedStringArray(["停用", "1次", "3次", "5次"]), 2)
-	_detent_skips.call("enable_baked_slot_mode", Rect2(0.05, 0.16, 0.90, 0.15))
+	_detent_skips.call("enable_baked_slot_mode", Rect2(0.05, 0.20, 0.90, 0.13))
 	_detent_skips.connect("index_changed", _on_skips_detent_changed)
 	rules_box.add_child(_detent_skips)
-	_anchor_rect(_detent_skips, 360.0, 832.0, 622.0, 904.0)
+	_anchor_rect(_detent_skips, 360.0, 835.0, 622.0, 888.0)
 
 	# Plate 4: 犯規扣分 ON/OFF 翹板開關（實測凹框 x=492..598, y=936..994；左側留白蝕刻狀態）
 	_rocker_foul = ConsoleRockerSwitch.new()
