@@ -282,8 +282,8 @@ func _draw_baked_slot(w: float, h: float) -> void:
 		Vector2(inner.end.x - 1.0, inner.position.y + 1.0),
 		Color(1.0, 0.99, 0.90, 0.92), 1.4, true
 	)
-	for frac_g in [0.35, 0.65]:
-		var gx := inner.position.x + inner.size.x * frac_g
+	for frac_g: float in [0.35, 0.65]:
+		var gx: float = inner.position.x + inner.size.x * frac_g
 		draw_line(Vector2(gx, inner.position.y + 4.0), Vector2(gx, inner.end.y - 4.0), Color(0.24, 0.14, 0.03, 0.82), 1.5)
 		draw_line(Vector2(gx + 1.2, inner.position.y + 4.0), Vector2(gx + 1.2, inner.end.y - 4.0), Color(1.0, 0.95, 0.74, 0.60), 1.0)
 
@@ -316,7 +316,7 @@ func _draw_legacy_plate(w: float, h: float) -> void:
 	else:
 		draw_polyline(outline, COL_BRASS_RIM, 1.4, true)
 
-	for ry in [11.0, h - 11.0]:
+	for ry: float in [11.0, h - 11.0]:
 		var pt := Vector2(10.0, ry)
 		draw_circle(pt, 2.6, COL_RIVET)
 		draw_circle(pt + Vector2(-0.6, -0.6), 1.0, Color(1.0, 0.92, 0.68, 0.65))
